@@ -493,6 +493,111 @@ export function computeMonthSummary(matches, year, monthIndex, settings) {
   };
 }
 
+export function computeRangeDailySeries(matches) {
+  const valid = (matches || []).filter((m) => m && m.date);
+  if (valid.length === 0) return [];
+
+  const byDate = groupMatchesByDate(valid);
+  const sortedDates = Array.from(byDate.keys()).sort();
+  const firstDate = sortedDates[0];
+  const lastDate = sortedDates[sortedDates.length - 1];
+
+  const [y1, m1, d1] = firstDate.split('-').map(Number);
+  const [y2, m2, d2] = lastDate.split('-').map(Number);
+  const startUtc = Date.UTC(y1, m1 - 1, d1);
+  const endUtc = Date.UTC(y2, m2 - 1, d2);
+  const spanDays = Math.round((endUtc - startUtc) / 86400000) + 1;
+
+  const keysToEmit = [];
+  if (spanDays <= 65) {
+    const cursor = new Date(y1, m1 - 1, d1);
+    for (let i = 0; i < spanDays; i++) {
+      keysToEmit.push(formatDateKey(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  } else {
+    keysToEmit.push(...sortedDates);
+  }
+
+  let cumulative = 0;
+  return keysToEmit.map((dateKey) => {
+    const list = byDate.get(dateKey) || [];
+    const dayNet = list.reduce((sum, m) => sum + (Number(m.kp) || 0), 0);
+    cumulative += dayNet;
+    const [, mm, dd] = dateKey.split('-');
+    return {
+      day: `${dd}.${mm}`,
+      date: dateKey,
+      dailyKp: dayNet,
+      cumulativeKp: cumulative,
+      matches: list.length,
+      wins: list.filter((m) => m.result === 'win').length,
+      losses: list.filter((m) => m.result === 'loss').length,
+    };
+  });
+}
+
+export function computeSessionFatigueStats(matches) {
+  const byDate = groupMatchesByDate(matches || []);
+  const buckets = [
+    { slot: 1, labelKey: 'fatigueMatch1', matches: 0, wins: 0, losses: 0, netKp: 0 },
+    { slot: 2, labelKey: 'fatigueMatch2', matches: 0, wins: 0, losses: 0, netKp: 0 },
+    { slot: 3, labelKey: 'fatigueMatch3', matches: 0, wins: 0, losses: 0, netKp: 0 },
+    { slot: 4, labelKey: 'fatigueMatch4Plus', matches: 0, wins: 0, losses: 0, netKp: 0 },
+  ];
+
+  for (const list of byDate.values()) {
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      const b = buckets[Math.min(i, 3)];
+      b.matches += 1;
+      if (m.result === 'win') b.wins += 1;
+      else if (m.result === 'loss') b.losses += 1;
+      b.netKp += Number(m.kp) || 0;
+    }
+  }
+
+  for (const b of buckets) {
+    const decided = b.wins + b.losses;
+    b.winrate = decided > 0 ? Math.round((b.wins / decided) * 100) : null;
+    b.avgKp = b.matches > 0 ? Math.round((b.netKp / b.matches) * 10) / 10 : 0;
+  }
+
+  const totalMatches = buckets.reduce((s, b) => s + b.matches, 0);
+  let takeaway = t('fatigueNeedMore');
+  let takeawayType = 'neutral';
+
+  if (totalMatches >= 4) {
+    const fourth = buckets[3];
+    if (fourth.matches >= 2 && fourth.avgKp < -2 && (buckets[0].avgKp > 0 || buckets[1].avgKp > 0)) {
+      takeawayType = 'warn';
+      takeaway = t('fatigueDropWarn', {
+        avg: fourth.avgKp,
+        wr: fourth.winrate ?? 0,
+        n: fourth.matches,
+      });
+    } else {
+      const eligible = buckets.filter((b) => b.matches >= 2);
+      const candidates = eligible.length ? eligible : buckets.filter((b) => b.matches > 0);
+      candidates.sort((a, b) => b.avgKp - a.avgKp || b.matches - a.matches);
+      if (candidates.length > 0 && candidates[0].avgKp > 0) {
+        const best = candidates[0];
+        takeawayType = 'good';
+        takeaway = t('fatigueBestSlot', {
+          slot: t(best.labelKey),
+          wr: best.winrate ?? 0,
+          avg: best.avgKp > 0 ? `+${best.avgKp}` : `${best.avgKp}`,
+        });
+      } else {
+        takeawayType = 'neutral';
+        takeaway = t('fatigueBalanced');
+      }
+    }
+  }
+
+  return { buckets, totalMatches, takeaway, takeawayType };
+}
+
 export function computeMapAndAgentStats(matches) {
   const mapAcc = new Map();
   const agentAcc = new Map();

@@ -21,6 +21,8 @@ import {
 import {
   computeMapAndAgentStats,
   computeMonthSummary,
+  computeRangeDailySeries,
+  computeSessionFatigueStats,
   computeStreaks,
   computeTargetRankPlan,
   computeTiltStatus,
@@ -846,30 +848,82 @@ export function renderAnalytics(
 
   const monthName = getMonthName(viewMonth);
   monthLabel.textContent = `${monthName} ${viewYear}`;
-  chartSubtitle.textContent =
-    chartMode === 'cumulative'
-      ? t('chartSubCumulative', { month: monthName, year: viewYear })
-      : t('chartSubDaily', {
-          month: monthName,
-          year: viewYear,
-          goal: profile.settings.dailyGoal,
-          limit: profile.settings.stopLossLimit,
-        });
-
-  const monthSum = computeMonthSummary(profile.matches, viewYear, viewMonth, profile.settings);
-  renderKpChart(chartContainer, monthSum.dailySeries, {
-    mode: chartMode,
-    dailyGoal: profile.settings.dailyGoal,
-    stopLossLimit: profile.settings.stopLossLimit,
-    todayKey: getTodayKey(),
-  });
 
   const scopedMatches =
-    selectedSeason && selectedSeason !== 'all'
-      ? profile.matches.filter((m) => getMatchSeason(m) === selectedSeason)
+    activeVal && activeVal !== 'all'
+      ? profile.matches.filter((m) => getMatchSeason(m) === activeVal)
       : scope === 'month'
       ? getMonthMatches(profile.matches, viewYear, viewMonth)
       : profile.matches;
+
+  const isSeasonFilter = Boolean(activeVal && activeVal !== 'all');
+  const isMonthChart = !isSeasonFilter && scope === 'month';
+  const todayKey = getTodayKey();
+  const monthSum = computeMonthSummary(profile.matches, viewYear, viewMonth, profile.settings);
+  const chartSeries = isMonthChart ? monthSum.dailySeries : computeRangeDailySeries(scopedMatches);
+  const allowFutureProjection = isMonthChart;
+
+  const chartTitleEl = document.getElementById('chartTitle');
+  if (chartTitleEl) {
+    chartTitleEl.textContent = isSeasonFilter
+      ? t('chartTitleSeason', { season: activeVal })
+      : isMonthChart
+      ? t('chartTitle')
+      : t('chartTitleAll');
+  }
+
+  if (chartSubtitle) {
+    if (isMonthChart) {
+      chartSubtitle.textContent =
+        chartMode === 'cumulative'
+          ? t('chartSubCumulative', { month: monthName, year: viewYear })
+          : t('chartSubDaily', {
+              month: monthName,
+              year: viewYear,
+              goal: profile.settings.dailyGoal,
+              limit: profile.settings.stopLossLimit,
+            });
+    } else {
+      const playedDays = new Set(scopedMatches.map((m) => m.date).filter(Boolean)).size;
+      chartSubtitle.textContent = t('chartSubRange', {
+        matches: scopedMatches.length,
+        days: playedDays,
+      });
+    }
+  }
+
+  let rankAnchor = null;
+  const curId = Number(profile.settings.currentRankId);
+  if (curId >= 3) {
+    const curKp = Math.max(0, Number(profile.settings.currentKp) || 0);
+    const currentAbsKp =
+      curId >= 24 ? (24 - 3) * 100 + curKp : (curId - 3) * 100 + Math.min(99, curKp);
+    let lastActualDate = null;
+    for (let i = chartSeries.length - 1; i >= 0; i--) {
+      const dt = chartSeries[i]?.date;
+      if (dt && (!allowFutureProjection || dt <= todayKey)) {
+        lastActualDate = dt;
+        break;
+      }
+    }
+    const kpAfterSeries = lastActualDate
+      ? profile.matches
+          .filter((m) => m.date && m.date > lastActualDate)
+          .reduce((s, m) => s + (Number(m.kp) || 0), 0)
+      : 0;
+    rankAnchor = { seriesEndAbsKp: currentAbsKp - kpAfterSeries };
+  }
+
+  renderKpChart(chartContainer, chartSeries, {
+    mode: chartMode,
+    dailyGoal: profile.settings.dailyGoal,
+    stopLossLimit: profile.settings.stopLossLimit,
+    todayKey,
+    allowFutureProjection,
+    rankAnchor,
+  });
+
+  renderSessionFatigue(scopedMatches);
   const stats = computeMapAndAgentStats(scopedMatches);
 
   const missingBannerEl = document.getElementById('analyticsMissingBanner');
@@ -1056,4 +1110,72 @@ export function renderAnalytics(
   }
 
   renderInsightsSection(profile, scopedMatches);
+}
+
+function renderSessionFatigue(matches) {
+  const el = document.getElementById('sessionFatiguePanel');
+  if (!el) return;
+
+  const stats = computeSessionFatigueStats(matches);
+  const maxAbsAvg = Math.max(12, ...stats.buckets.map((b) => Math.abs(b.avgKp)));
+
+  const cardsHtml =
+    stats.totalMatches === 0
+      ? `<p class="text-muted" style="font-size:13px;margin:0;">${t('fatigueNoData')}</p>`
+      : `<div class="fatigue-grid">
+          ${stats.buckets
+            .map((b) => {
+              const hasMatches = b.matches > 0;
+              const avgTxt = hasMatches ? fmtSigned(b.avgKp) : '—';
+              const avgCls = !hasMatches
+                ? 'text-muted'
+                : b.avgKp >= 5
+                ? 'text-green'
+                : b.avgKp < 0
+                ? 'text-red'
+                : 'text-amber';
+              const barPct = hasMatches ? Math.max(8, Math.round((Math.abs(b.avgKp) / maxAbsAvg) * 100)) : 0;
+              const barCls = b.avgKp >= 0 ? 'is-pos' : 'is-neg';
+              const wrTxt = b.winrate === null ? '—' : `%${b.winrate}`;
+              return `
+                <article class="fatigue-card ${hasMatches ? '' : 'is-empty'}">
+                  <div class="fatigue-card-top">
+                    <span class="fatigue-slot">${escapeHtml(t(b.labelKey))}</span>
+                    <span class="fatigue-count">${escapeHtml(t('matchesShort', { n: b.matches }))}</span>
+                  </div>
+                  <div class="fatigue-avg-row">
+                    <strong class="fatigue-avg ${avgCls}">${avgTxt} KP</strong>
+                    <span class="fatigue-avg-sub">${escapeHtml(t('fatigueAvgLabel'))}</span>
+                  </div>
+                  <div class="fatigue-bar-track">
+                    <div class="fatigue-bar-fill ${barCls}" style="width:${barPct}%;"></div>
+                  </div>
+                  <div class="fatigue-meta">
+                    <span>${escapeHtml(t('winRateLabel'))}: <strong>${wrTxt}</strong></span>
+                    <span class="${b.netKp >= 0 ? 'text-green' : 'text-red'}">${hasMatches ? `${fmtSigned(b.netKp)} KP` : '—'}</span>
+                  </div>
+                </article>
+              `;
+            })
+            .join('')}
+        </div>`;
+
+  const toneCls =
+    stats.takeawayType === 'warn'
+      ? 'is-warn'
+      : stats.takeawayType === 'good'
+      ? 'is-good'
+      : 'is-neutral';
+
+  el.innerHTML = `
+    <div class="fatigue-head">
+      <div>
+        <h3 class="ws-title">${escapeHtml(t('fatigueTitle'))}</h3>
+        <p class="panel-sub">${escapeHtml(t('fatigueSub'))}</p>
+      </div>
+      <span class="profile-count-pill">${escapeHtml(t('matchesShort', { n: stats.totalMatches }))}</span>
+    </div>
+    ${cardsHtml}
+    ${stats.totalMatches > 0 ? `<div class="fatigue-takeaway ${toneCls}">${escapeHtml(stats.takeaway)}</div>` : ''}
+  `;
 }
