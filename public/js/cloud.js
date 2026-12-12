@@ -171,6 +171,21 @@ export async function signInWithMagicLink(email) {
   return { ok: true };
 }
 
+export async function updateCloudPassword(newPassword) {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+  return data;
+}
+
+export async function sendPasswordResetEmail(email) {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl });
+  if (error) throw error;
+  return { ok: true };
+}
+
 export async function signOutCloud() {
   if (!supabase) return;
   const { error } = await supabase.auth.signOut();

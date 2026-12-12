@@ -560,6 +560,8 @@
             <span data-i18n="btnMagicLink">Tek Tıkla E-posta Bağlantısı (Magic Link) Gönder</span>
           </button>
 
+          <button type="button" id="btnForgotPassword" class="btn btn-xs btn-ghost auth-forgot-btn" data-i18n="btnForgotPassword">Şifremi unuttum / şifrem yok</button>
+
           <p id="authInlineMsg" class="auth-inline-msg" hidden></p>
           <p class="form-hint auth-privacy-hint" data-i18n="cloudPrivacyHint">Verilerin Row Level Security (RLS) ile korunur; yalnızca kendi hesabın erişebilir.</p>
         </div>
@@ -588,6 +590,18 @@
                 <span data-i18n="btnSignOut">Çıkış Yap</span>
               </button>
             </div>
+            <form id="setPasswordForm" class="auth-form set-password-form">
+              <label class="form-label" for="newPasswordInput" data-i18n="lblSetPassword">Şifre Belirle / Değiştir</label>
+              <p class="form-hint" data-i18n="hintSetPassword">Magic Link ile girdiysen burada bir şifre belirle; diğer cihazlarda e-posta + şifreyle mail beklemeden girebilirsin.</p>
+              <div class="set-password-row">
+                <input type="password" id="newPasswordInput" class="input input-rounded" minlength="6" required placeholder="••••••••" autocomplete="new-password" />
+                <button type="submit" id="btnSetPassword" class="btn btn-sm btn-secondary btn-rounded">
+                  <span class="icon-slot" data-icon="lock"></span>
+                  <span data-i18n="btnSetPassword">Şifreyi Kaydet</span>
+                </button>
+              </div>
+              <p id="setPasswordMsg" class="auth-inline-msg" hidden></p>
+            </form>
           </div>
         </div>
 

@@ -315,6 +315,10 @@ const DICT = {
     rsoConnectedBadge: 'RSO Doğrulandı',
     settingsRsoHint: 'Resmi Riot OAuth2 (PUUID doğrulama) ve bulut senkronizasyonu için Bulut / RSO panelini kullan.',
     btnOpenCloudModal: 'Bulut & RSO Yönetimi',
+    lblSetPassword: 'Şifre Belirle / Değiştir',
+    hintSetPassword: 'Magic Link ile girdiysen burada bir şifre belirle; diğer cihazlarda e-posta + şifreyle mail beklemeden girebilirsin.',
+    btnSetPassword: 'Şifreyi Kaydet',
+    btnForgotPassword: 'Şifremi unuttum / şifrem yok',
   },
 
   en: {
@@ -608,6 +612,10 @@ const DICT = {
     rsoConnectedBadge: 'RSO Verified',
     settingsRsoHint: 'Manage Supabase Cloud sync and official Riot OAuth2 (PUUID verification) in the Cloud & RSO modal.',
     btnOpenCloudModal: 'Cloud & RSO Panel',
+    lblSetPassword: 'Set / Change Password',
+    hintSetPassword: 'Signed in with a Magic Link? Set a password here to sign in on other devices with email + password, no email wait.',
+    btnSetPassword: 'Save Password',
+    btnForgotPassword: 'Forgot password / no password',
   },
 };
 

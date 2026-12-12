@@ -2686,6 +2686,29 @@ html, body {
   }
 }
 
+.set-password-form {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  gap: 8px;
+}
+
+.set-password-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.set-password-row .input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.auth-forgot-btn {
+  display: block;
+  margin: 10px auto 0;
+}
+
 /* ==================== SLEEK SEASON PILL & POPOVER ==================== */
 .season-menu-wrap {
   position: relative;
