@@ -129,7 +129,7 @@ export function renderKpChart(
   const zeroLine = `<line x1="${pad.left}" y1="${zeroY}" x2="${width - pad.right}" y2="${zeroY}" stroke="rgba(236,232,225,0.22)" stroke-width="1.2"/>`;
 
   let xLabelsSvg = '';
-  const maxXTicks = dailySeries[0]?.day?.includes('.') ? 6 : 8;
+  const maxXTicks = String(dailySeries[0]?.day ?? '').includes('.') ? 6 : 8;
   const step = Math.max(1, Math.ceil(dailySeries.length / maxXTicks));
   dailySeries.forEach((d, idx) => {
     if (idx % step === 0 || idx === dailySeries.length - 1 || (hasFuture && idx === actualEndIdx)) {
