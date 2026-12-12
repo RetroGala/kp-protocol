@@ -1454,6 +1454,10 @@ html, body {
   color: var(--text-muted);
 }
 
+.form-hint-warn {
+  color: var(--amber);
+}
+
 .form-row-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1481,6 +1485,12 @@ html, body {
 
 .input:focus {
   border-color: var(--val-red);
+}
+
+.input:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .input-kp {

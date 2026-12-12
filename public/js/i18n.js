@@ -227,6 +227,7 @@ const DICT = {
     lblCurrentRank: 'Mevcut Rank',
     lblCurrentKp: 'Mevcut KP (0-100)',
     lblTargetRank: 'Hedef Rank (Planlayıcı)',
+    hintRankAutoApi: 'Mevcut Rank ve KP yalnızca Riot API senkronizasyonu ile otomatik güncellenir.',
 
     secProfiles: 'Hesap Profilleri (Main / Alt)',
     lblProfileName: 'Aktif Profil Adı',
@@ -246,6 +247,7 @@ const DICT = {
 
     secAutomation: 'Otomasyon, Bildirimler & Discord Webhook',
     lblAutoSync: 'Arka Plan Otomatik Kontrol',
+    hintAutoSyncByok: 'Arka plan otomatik kontrolü için yukarıda kendi HenrikDev API anahtarını eklemen gerekir.',
     optSyncOff: 'Kapalı (Yalnızca manuel)',
     optSync5: 'Her 5 dakikada bir',
     optSync10: 'Her 10 dakikada bir',
@@ -257,7 +259,7 @@ const DICT = {
     btnSendDiscordNow: 'Şimdi Discord\'a Günlük Özet Gönder',
     btnTestNotification: 'Deneme Bildirimi Gönder',
 
-    secData: 'Veri Yönetimi (Yedekle / Geri Yükle)',
+    secData: 'Veri Yönetimi & Önbellek',
     btnExportJson: 'JSON İndir',
     btnImportJson: 'JSON Yükle',
     btnLoadDemo: 'Örnek Veri Yükle',
@@ -643,6 +645,7 @@ const DICT = {
     lblCurrentRank: 'Current Rank',
     lblCurrentKp: 'Current KP (0-100)',
     lblTargetRank: 'Target Rank (Planner)',
+    hintRankAutoApi: 'Current Rank and KP are updated automatically via Riot API sync.',
 
     secProfiles: 'Account Profiles (Main / Alt)',
     lblProfileName: 'Active Profile Name',
@@ -662,6 +665,7 @@ const DICT = {
 
     secAutomation: 'Automation, Notifications & Discord Webhook',
     lblAutoSync: 'Background Auto-Sync',
+    hintAutoSyncByok: 'Add your own HenrikDev API key above to enable background auto-sync.',
     optSyncOff: 'Off (Manual only)',
     optSync5: 'Every 5 minutes',
     optSync10: 'Every 10 minutes',
@@ -673,7 +677,7 @@ const DICT = {
     btnSendDiscordNow: 'Send Today\'s Summary to Discord Now',
     btnTestNotification: 'Send Test Notification',
 
-    secData: 'Data Management (Backup / Restore)',
+    secData: 'Data Management & Cache',
     btnExportJson: 'Export JSON',
     btnImportJson: 'Import JSON',
     btnLoadDemo: 'Load Sample Data',
