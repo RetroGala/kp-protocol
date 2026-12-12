@@ -417,6 +417,8 @@ const DICT = {
     pubMonthlyKp: 'Bu Ay KP',
     pubBestStreak: 'En İyi Seri',
     pubDailyGoal: 'Günlük Hedef',
+    btnFactoryReset: 'Önbelleği & Tarayıcı Verisini Sıfırla',
+    factoryResetConfirm: 'Bu tarayıcıdaki tüm yerel ayarlar, kayıtlı API anahtarı, önbellek ve bulut oturumu temizlenecek (Supabase bulutundaki verilerin silinmez, tekrar giriş yapınca geri gelir). Devam edilsin mi?',
   },
 
   en: {
@@ -812,6 +814,8 @@ const DICT = {
     pubMonthlyKp: 'This Month KP',
     pubBestStreak: 'Best Streak',
     pubDailyGoal: 'Daily Goal',
+    btnFactoryReset: 'Reset Cache & Browser Data',
+    factoryResetConfirm: 'This will clear local settings, saved API key, browser caches, and sign out on this device (your Supabase cloud data stays safe). Continue?',
   },
 };
 

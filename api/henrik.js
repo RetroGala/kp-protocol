@@ -5,6 +5,7 @@
 const ALLOWED_SHARED_PATH_RE =
   /^\/valorant\/(v1\/account|v2\/mmr|v1\/mmr-history|v1\/stored-mmr-history|v2\/stored-mmr-history|v1\/stored-matches|v3\/matches|v2\/match|v4\/match)\//;
 const IMMUTABLE_MATCH_RE = /^\/valorant\/v[24]\/match\//;
+const ARCHIVE_PATH_RE = /^\/valorant\/v[12]\/stored-/;
 
 const SHARED_RATE_WINDOW_MS = 60_000;
 const SHARED_RATE_MAX_REQ = 45;
@@ -101,8 +102,10 @@ export default async function handler(req, res) {
     if (usingSharedKey && upstream.status === 200) {
       if (IMMUTABLE_MATCH_RE.test(cleanPath)) {
         res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=600');
+      } else if (ARCHIVE_PATH_RE.test(cleanPath)) {
+        res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
       } else {
-        res.setHeader('Cache-Control', 'public, s-maxage=45, stale-while-revalidate=60');
+        res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60');
       }
     }
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

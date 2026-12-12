@@ -4,6 +4,7 @@
 const ALLOWED_SHARED_PATH_RE =
   /^\/valorant\/(v1\/account|v2\/mmr|v1\/mmr-history|v1\/stored-mmr-history|v2\/stored-mmr-history|v1\/stored-matches|v3\/matches|v2\/match|v4\/match)\//;
 const IMMUTABLE_MATCH_RE = /^\/valorant\/v[24]\/match\//;
+const ARCHIVE_PATH_RE = /^\/valorant\/v[12]\/stored-/;
 
 export async function onRequest(context) {
   const { request, params, env } = context;
@@ -77,7 +78,9 @@ export async function onRequest(context) {
       'Cache-Control',
       IMMUTABLE_MATCH_RE.test(cleanPath)
         ? 'public, s-maxage=3600, stale-while-revalidate=600'
-        : 'public, s-maxage=45, stale-while-revalidate=60'
+        : ARCHIVE_PATH_RE.test(cleanPath)
+        ? 'public, s-maxage=300, stale-while-revalidate=600'
+        : 'public, s-maxage=60, stale-while-revalidate=60'
     );
   }
 
