@@ -481,6 +481,7 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
 
   const unknownTip = t('unknownTip');
   const dayIncompleteCount = dayMatches.filter(isMatchIncomplete).length;
+  const hasApiMatches = dayMatches.some((m) => m.source === 'api');
 
   const listHtml =
     dayMatches.length === 0
@@ -490,9 +491,9 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
           ${
             isFuture
               ? ''
-              : `<button type="button" class="btn btn-sm btn-primary" data-add-for-date="${selectedDate}">
+              : `<button type="button" class="btn btn-sm btn-secondary" data-add-for-date="${selectedDate}">
                    ${ICONS.plus}
-                   <span>${t('btnAddForDate')}</span>
+                   <span>${t('btnAddMissingDayFull')}</span>
                  </button>`
           }
         </div>
@@ -536,8 +537,12 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
                     <div class="career-right">
                       <span class="match-kp-badge ${kpClass}">${fmtSigned(m.kp)} KP</span>
                       <div class="match-actions">
-                        <button type="button" class="icon-action" data-edit-match="${escapeHtml(m.id)}" title="${t('editTitle')}">${ICONS.edit}</button>
-                        <button type="button" class="icon-action delete" data-delete-match="${escapeHtml(m.id)}" title="${t('deleteTitle')}">${ICONS.trash}</button>
+                        <button type="button" class="icon-action" data-edit-match="${escapeHtml(m.id)}" title="${escapeHtml(m.source === 'api' ? t('apiTagNoteTitle') : t('editTitle'))}">${ICONS.edit}</button>
+                        ${
+                          m.source === 'api'
+                            ? ''
+                            : `<button type="button" class="icon-action delete" data-delete-match="${escapeHtml(m.id)}" title="${t('deleteTitle')}">${ICONS.trash}</button>`
+                        }
                       </div>
                     </div>
                   </div>
@@ -557,11 +562,11 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
         <p class="day-sub">${weekday}${isToday ? ` • ${t('todayMarker')}` : ''}</p>
       </div>
       ${
-        isFuture
+        isFuture || hasApiMatches || dayMatches.length === 0
           ? ''
-          : `<button type="button" class="btn btn-sm btn-primary" data-add-for-date="${selectedDate}">
+          : `<button type="button" class="btn btn-sm btn-secondary" data-add-for-date="${selectedDate}">
                <span class="icon-slot" style="width:14px;height:14px;">${ICONS.plus}</span>
-               <span>${t('btnAddShort')}</span>
+               <span>${t('btnAddMissingDay')}</span>
              </button>`
       }
     </div>
