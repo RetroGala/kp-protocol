@@ -287,11 +287,11 @@
     <section id="viewSquad" class="view-section" hidden></section>
   </main>
 
-  <!-- MODAL: Quick Add / Edit Match -->
+  <!-- MODAL: Match Tags & Note -->
   <div id="matchModal" class="modal-backdrop" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle">
       <div class="modal-header">
-        <h3 id="matchModalTitle" class="modal-title" data-i18n="matchModalAdd">Yeni Dereceli Maç Ekle</h3>
+        <h3 id="matchModalTitle" class="modal-title" data-i18n="apiTagNoteTitle">Etiket &amp; Not Ekle</h3>
         <button class="btn btn-icon-sm modal-close" data-close="matchModal" aria-label="Kapat">
           <span class="icon-slot" data-icon="close"></span>
         </button>
@@ -299,63 +299,6 @@
       <form id="matchForm" class="modal-body">
         <input type="hidden" id="matchEditId" value="" />
         <div id="apiMatchLockedBanner" class="api-locked-banner" hidden></div>
-
-        <div id="manualMatchFields">
-          <div class="form-group">
-            <label class="form-label" data-i18n="matchResultLabel">Maç Sonucu</label>
-            <div class="result-toggle" id="resultToggle">
-              <button type="button" class="res-btn active" data-result="win" data-i18n="resWin">Galibiyet (+)</button>
-              <button type="button" class="res-btn" data-result="loss" data-i18n="resLoss">Mağlubiyet (-)</button>
-              <button type="button" class="res-btn" data-result="draw" data-i18n="resDraw">Beraberlik</button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="matchKpInput" data-i18n="matchKpLabel">KP Değişimi</label>
-            <div class="kp-input-row">
-              <input type="number" id="matchKpInput" class="input input-kp" value="21" min="-50" max="60" required />
-              <div class="kp-presets" id="kpPresets"></div>
-            </div>
-          </div>
-
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label" for="matchMapSelect" data-i18n="matchMapLabel">Harita</label>
-              <select id="matchMapSelect" class="input"></select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="matchAgentSelect" data-i18n="matchAgentLabel">Ajan</label>
-              <select id="matchAgentSelect" class="input"></select>
-            </div>
-          </div>
-
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label" for="matchDateInput" data-i18n="matchDateLabel">Tarih</label>
-              <input type="date" id="matchDateInput" class="input" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="matchTimeInput" data-i18n="matchTimeLabel">Saat</label>
-              <input type="time" id="matchTimeInput" class="input" required />
-            </div>
-          </div>
-
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label" for="matchScoreInput" data-i18n="matchScoreLabel">Skor (İsteğe Bağlı)</label>
-              <input type="text" id="matchScoreInput" class="input" placeholder="13-8" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="matchKdaInput" data-i18n="matchKdaLabel">K/D/A (İsteğe Bağlı)</label>
-              <input type="text" id="matchKdaInput" class="input" placeholder="22/14/6" />
-            </div>
-          </div>
-
-          <label class="checkbox-row" id="autoRankCheckboxWrap">
-            <input type="checkbox" id="matchUpdateRank" checked />
-            <span data-i18n="matchUpdateRankLabel">Bu maçtaki KP değişimini mevcut Rank &amp; KP durumuma otomatik yansıt</span>
-          </label>
-        </div>
 
         <!-- 1-click Queue & Mood Tags -->
         <div class="form-group">
@@ -370,7 +313,7 @@
 
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close="matchModal" data-i18n="btnCancel">Vazgeç</button>
-          <button type="submit" class="btn btn-primary" id="matchSubmitBtn" data-i18n="btnSaveMatch">Maçı Kaydet</button>
+          <button type="submit" class="btn btn-primary" id="matchSubmitBtn" data-i18n="btnSaveEdit">Değişiklikleri Kaydet</button>
         </div>
       </form>
     </div>
