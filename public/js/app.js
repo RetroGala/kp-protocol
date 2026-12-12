@@ -12,6 +12,7 @@ import {
   getRankById,
 } from './constants.js';
 import { createDemoMatches } from './demoData.js';
+import { loadValorantAssets } from './assets.js';
 import {
   enrichMissingMatchesById,
   sendDiscordImage,
@@ -90,6 +91,7 @@ let autoResumeState = null;
 let backgroundSyncTimer = null;
 let authMode = 'signin';
 let lastSyncedUserId = null;
+let analyticsSubTab = 'overview';
 
 function activeProfile() {
   return getActiveProfile(rootState);
@@ -315,7 +317,6 @@ function renderAll() {
 
   renderStatusBanner(profile, dismissedBannerLevel);
   renderKpiStrip(profile, viewYear, viewMonth);
-  renderWeeklySummary(profile);
 
   const calSection = document.getElementById('viewCalendar');
   const anaSection = document.getElementById('viewAnalytics');
@@ -326,6 +327,7 @@ function renderAll() {
     renderCalendar(profile, viewYear, viewMonth, selectedDate);
     renderDayDetail(profile, selectedDate, { autoResumeState });
   } else {
+    renderWeeklySummary(profile);
     renderAnalytics(profile, viewYear, viewMonth, {
       chartMode,
       scope: analyticsScope,
@@ -1312,6 +1314,23 @@ function bindEvents() {
     });
   });
 
+  const anaSubTabs = document.getElementById('analyticsSubTabs');
+  if (anaSubTabs) {
+    anaSubTabs.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-ana-tab]');
+      if (!tabBtn) return;
+      analyticsSubTab = tabBtn.dataset.anaTab || 'overview';
+      anaSubTabs.querySelectorAll('[data-ana-tab]').forEach((b) => {
+        const active = b.dataset.anaTab === analyticsSubTab;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      document.querySelectorAll('[data-ana-pane]').forEach((pane) => {
+        pane.hidden = pane.dataset.anaPane !== analyticsSubTab;
+      });
+    });
+  }
+
   // Calendar day selection
   document.getElementById('calendarGrid').addEventListener('click', (e) => {
     const cell = e.target.closest('.cal-day[data-date]');
@@ -1900,6 +1919,7 @@ async function init() {
   bindEvents();
   renderAll();
   setupBackgroundSyncTimer();
+  loadValorantAssets(() => renderAll());
 
   const dbSync = await syncStateFromLocalDb(rootState);
   if (dbSync.adopted && dbSync.state) {
