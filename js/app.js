@@ -39,6 +39,7 @@ import {
   pushCloudState,
   sendPasswordResetEmail,
   signInWithMagicLink,
+  signInWithOAuthProvider,
   signInWithPassword,
   signOutCloud,
   signUpWithPassword,
@@ -116,6 +117,11 @@ function formatAuthError(err, isTr) {
       ? 'E-posta adresin henüz doğrulanmamış. Gelen kutunu ve Spam klasörünü kontrol et.'
       : 'Your email is not confirmed yet. Check your inbox and Spam folder.';
   }
+  if (msg.includes('provider is not enabled') || msg.includes('unsupported provider')) {
+    return isTr
+      ? 'Bu giriş sağlayıcısı (Discord / Google) Supabase Authentication → Providers panelinde henüz aktif edilmemiş.'
+      : 'This OAuth provider (Discord / Google) is not enabled in Supabase Authentication → Providers yet.';
+  }
   return err?.message || (isTr ? 'Giriş başarısız.' : 'Authentication failed.');
 }
 
@@ -168,8 +174,11 @@ function renderCloudStatusUi() {
   }
   if (labelEl) {
     if (user) {
-      const shortName = (user.email || '').split('@')[0];
-      labelEl.textContent = shortName ? shortName.slice(0, 14) : t('cloudSyncedLabel');
+      const displayName =
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        (user.email || '').split('@')[0];
+      labelEl.textContent = displayName ? String(displayName).slice(0, 14) : t('cloudSyncedLabel');
     } else {
       labelEl.textContent = t('btnCloudSignIn');
     }
@@ -184,7 +193,13 @@ function renderCloudStatusUi() {
 
   if (user) {
     const emailEl = document.getElementById('cloudUserEmail');
-    if (emailEl) emailEl.textContent = user.email || user.id;
+    if (emailEl) {
+      emailEl.textContent =
+        user.email ||
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        user.id;
+    }
 
     const pillEl = document.getElementById('cloudSyncPill');
     if (pillEl) {
@@ -1419,6 +1434,25 @@ function bindEvents() {
     tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode));
   });
 
+  const handleOAuthClick = async (provider, btnId) => {
+    const isTr = getLang() === 'tr';
+    const btn = document.getElementById(btnId);
+    if (btn) btn.disabled = true;
+    setAuthInlineMsg('');
+    try {
+      await signInWithOAuthProvider(provider);
+    } catch (err) {
+      setAuthInlineMsg(formatAuthError(err, isTr), 'error');
+      if (btn) btn.disabled = false;
+    }
+  };
+  document.getElementById('btnOAuthDiscord')?.addEventListener('click', () =>
+    handleOAuthClick('discord', 'btnOAuthDiscord')
+  );
+  document.getElementById('btnOAuthGoogle')?.addEventListener('click', () =>
+    handleOAuthClick('google', 'btnOAuthGoogle')
+  );
+
   document.getElementById('authEmailForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const isTr = getLang() === 'tr';
@@ -1560,7 +1594,7 @@ function bindEvents() {
     if (!user) return;
     const isTr = getLang() === 'tr';
     try {
-      await pushCloudState(user.id, rootState);
+      await pushCloudState(user.id, rootState, { forceFull: true });
       showToast(isTr ? 'Veriler Supabase bulutuna kaydedildi!' : 'Saved to Supabase Cloud!', 'success');
     } catch (err) {
       showToast(err?.message || 'Bulut kaydı başarısız.', 'error');

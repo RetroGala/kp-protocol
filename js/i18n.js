@@ -317,6 +317,9 @@ const DICT = {
     // Cloud Auth (Supabase)
     btnCloudSignIn: 'Bulut Giriş',
     cloudSyncedLabel: 'Bulut Aktif',
+    btnOAuthDiscord: 'Discord ile Devam Et',
+    btnOAuthGoogle: 'Google ile Devam Et',
+    authEmailDivider: 'veya e-posta ile',
     authModalTitle: 'Bulut Hesabı',
     authModalSub: 'Maç geçmişini Supabase PostgreSQL bulutunda güvenle sakla ve cihazlar arasında senkronize et.',
     tabSignIn: 'Giriş Yap',
@@ -635,6 +638,9 @@ const DICT = {
     // Cloud Auth (Supabase)
     btnCloudSignIn: 'Cloud Sign In',
     cloudSyncedLabel: 'Cloud Synced',
+    btnOAuthDiscord: 'Continue with Discord',
+    btnOAuthGoogle: 'Continue with Google',
+    authEmailDivider: 'or with email',
     authModalTitle: 'Cloud Account',
     authModalSub: 'Save your multi-season match history in Supabase PostgreSQL and sync across devices.',
     tabSignIn: 'Sign In',

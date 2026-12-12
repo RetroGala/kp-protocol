@@ -550,6 +550,21 @@
       <div class="modal-body">
         <!-- Signed-Out View -->
         <div id="authSignedOutView">
+          <div class="oauth-btn-row">
+            <button type="button" id="btnOAuthDiscord" class="btn btn-rounded btn-oauth btn-oauth-discord">
+              <span class="icon-slot" data-icon="discord"></span>
+              <span data-i18n="btnOAuthDiscord">Discord ile Devam Et</span>
+            </button>
+            <button type="button" id="btnOAuthGoogle" class="btn btn-rounded btn-oauth btn-oauth-google">
+              <span class="icon-slot" data-icon="google"></span>
+              <span data-i18n="btnOAuthGoogle">Google ile Devam Et</span>
+            </button>
+          </div>
+
+          <div class="auth-divider">
+            <span data-i18n="authEmailDivider">veya e-posta ile</span>
+          </div>
+
           <div class="auth-tabs" role="tablist">
             <button type="button" class="auth-tab active" data-auth-mode="signin" data-i18n="tabSignIn">Giriş Yap</button>
             <button type="button" class="auth-tab" data-auth-mode="signup" data-i18n="tabSignUp">Kayıt Ol</button>
