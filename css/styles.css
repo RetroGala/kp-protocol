@@ -1095,6 +1095,23 @@ html, body {
   width: 100%;
   height: auto;
   display: block;
+  touch-action: manipulation;
+}
+
+.chart-hit {
+  cursor: pointer;
+}
+
+.chart-bar.is-active {
+  filter: brightness(1.22);
+  stroke: #ECE8E1;
+  stroke-width: 1.4;
+}
+
+.chart-dot.is-active {
+  r: 6;
+  stroke: #ECE8E1;
+  stroke-width: 2.2;
 }
 
 .chart-tooltip {
@@ -2777,6 +2794,145 @@ html, body {
 .ws-bar-empty { background: var(--bg-hover); }
 .ws-notes { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); }
 @media (max-width: 720px) { .ws-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ==================== SESSION FATIGUE & MATCH ORDER ==================== */
+.fatigue-panel {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fatigue-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fatigue-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.fatigue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: rgba(11, 18, 25, 0.56);
+  border: 1px solid var(--border);
+}
+
+.fatigue-card.is-empty {
+  opacity: 0.55;
+}
+
+.fatigue-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fatigue-slot {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.fatigue-count {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.fatigue-avg-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fatigue-avg {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.fatigue-avg-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.fatigue-bar-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.fatigue-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.fatigue-bar-fill.is-pos {
+  background: var(--emerald);
+}
+
+.fatigue-bar-fill.is-neg {
+  background: var(--crimson);
+}
+
+.fatigue-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.fatigue-takeaway {
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: rgba(11, 18, 25, 0.45);
+  color: var(--text-secondary);
+}
+
+.fatigue-takeaway.is-warn {
+  border-color: rgba(255, 70, 85, 0.35);
+  background: rgba(255, 70, 85, 0.08);
+  color: #FCA5A5;
+}
+
+.fatigue-takeaway.is-good {
+  border-color: rgba(0, 229, 160, 0.3);
+  background: rgba(0, 229, 160, 0.07);
+  color: #6EE7B7;
+}
+
+@media (max-width: 720px) {
+  .fatigue-panel {
+    padding: 14px;
+  }
+  .fatigue-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+}
 
 /* ==================== PRO REDESIGN: HERO BAR, ASSETS, CAREER CARDS & SUBTABS ==================== */
 body {

@@ -1759,8 +1759,18 @@ function bindEvents() {
     renderAll();
   });
 
-  document.getElementById('btnAnalyticsPrevMonth').addEventListener('click', () => shiftMonth(-1));
-  document.getElementById('btnAnalyticsNextMonth').addEventListener('click', () => shiftMonth(1));
+  const switchToMonthScope = (delta) => {
+    if (analyticsScope !== 'month' || selectedSeason !== 'all') {
+      analyticsScope = 'month';
+      selectedSeason = 'all';
+      document.querySelectorAll('[data-scope]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.scope === 'month');
+      });
+    }
+    shiftMonth(delta);
+  };
+  document.getElementById('btnAnalyticsPrevMonth').addEventListener('click', () => switchToMonthScope(-1));
+  document.getElementById('btnAnalyticsNextMonth').addEventListener('click', () => switchToMonthScope(1));
 
   document.querySelectorAll('[data-chart-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {

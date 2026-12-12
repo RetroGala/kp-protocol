@@ -1,15 +1,29 @@
 // Custom zero-dependency interactive SVG charts (localized via i18n):
-// 1) Cumulative Monthly KP Progression Area/Line Chart (solid to today + dashed projection for rest of month)
+// 1) Cumulative KP Progression Area/Line Chart (with Rank Threshold Lines & optional dashed month projection)
 // 2) Daily Net KP Bar Chart with +Goal, -StopLoss guides, and upcoming day slots
+// Supports both desktop hover and mobile touch/tap tooltips with outside dismissal.
 
-import { t } from './i18n.js';
+import { RANKS } from './constants.js';
+import { getRankLabel, t } from './i18n.js';
 
 export function renderKpChart(
   container,
   dailySeries,
-  { mode = 'cumulative', dailyGoal = 25, stopLossLimit = 30, todayKey = null }
+  {
+    mode = 'cumulative',
+    dailyGoal = 25,
+    stopLossLimit = 30,
+    todayKey = null,
+    allowFutureProjection = true,
+    rankAnchor = null,
+  }
 ) {
   if (!container) return;
+
+  if (container._outsideDismiss) {
+    document.removeEventListener('pointerdown', container._outsideDismiss);
+    container._outsideDismiss = null;
+  }
 
   if (!dailySeries || dailySeries.length === 0) {
     container.innerHTML = `<div class="chart-empty"><p>${t('chartEmpty')}</p></div>`;
@@ -20,7 +34,7 @@ export function renderKpChart(
   const firstDate = dailySeries[0].date;
   const lastDate = dailySeries[dailySeries.length - 1].date;
 
-  if (firstDate > effectiveToday) {
+  if (allowFutureProjection && firstDate > effectiveToday) {
     container.innerHTML = `
       <div class="chart-empty">
         <p>${t('chartNotStarted')}</p>
@@ -30,7 +44,7 @@ export function renderKpChart(
   }
 
   let actualEndIdx = dailySeries.length - 1;
-  if (lastDate >= effectiveToday) {
+  if (allowFutureProjection && lastDate >= effectiveToday) {
     const idx = dailySeries.findIndex((d) => d.date === effectiveToday);
     if (idx !== -1) actualEndIdx = idx;
   }
@@ -45,7 +59,7 @@ export function renderKpChart(
     return;
   }
 
-  const hasFuture = actualEndIdx >= 0 && actualEndIdx < dailySeries.length - 1;
+  const hasFuture = allowFutureProjection && actualEndIdx >= 0 && actualEndIdx < dailySeries.length - 1;
 
   // Compute dashed projection values for future days (Cumulative mode)
   const projectedCum = new Array(dailySeries.length).fill(null);
@@ -115,9 +129,10 @@ export function renderKpChart(
   const zeroLine = `<line x1="${pad.left}" y1="${zeroY}" x2="${width - pad.right}" y2="${zeroY}" stroke="rgba(236,232,225,0.22)" stroke-width="1.2"/>`;
 
   let xLabelsSvg = '';
-  const step = Math.max(1, Math.ceil(dailySeries.length / 8));
+  const maxXTicks = dailySeries[0]?.day?.includes('.') ? 6 : 8;
+  const step = Math.max(1, Math.ceil(dailySeries.length / maxXTicks));
   dailySeries.forEach((d, idx) => {
-    if (idx % step === 0 || idx === dailySeries.length - 1 || idx === actualEndIdx) {
+    if (idx % step === 0 || idx === dailySeries.length - 1 || (hasFuture && idx === actualEndIdx)) {
       const x = xFor(idx);
       const isTodayTick = hasFuture && idx === actualEndIdx;
       xLabelsSvg += `<text x="${x}" y="${height - 10}" text-anchor="middle" fill="${isTodayTick ? '#38BDF8' : '#8B9BB4'}" font-weight="${isTodayTick ? '700' : '400'}" font-size="11" font-family="Inter, sans-serif">${d.day}</text>`;
@@ -135,17 +150,79 @@ export function renderKpChart(
     `;
   }
 
+  // Horizontal Rank Threshold Estimator (Cumulative Mode)
+  const hasRankAnchor = Boolean(
+    mode === 'cumulative' && rankAnchor && typeof rankAnchor.seriesEndAbsKp === 'number'
+  );
+  const baseAbsKp = hasRankAnchor ? rankAnchor.seriesEndAbsKp - todayCum : 0;
+
+  const estimateRankAtCum = (cumVal) => {
+    if (!hasRankAnchor) return null;
+    const abs = Math.max(0, Math.round(baseAbsKp + cumVal));
+    let rank = null;
+    let kp = 0;
+    if (abs >= 2100) {
+      rank = RANKS.find((r) => r.id === 24);
+      kp = abs - 2100;
+    } else {
+      const rankId = Math.max(3, Math.min(23, Math.floor(abs / 100) + 3));
+      rank = RANKS.find((r) => r.id === rankId);
+      kp = abs % 100;
+    }
+    return rank ? { rank, label: getRankLabel(rank), kp } : null;
+  };
+
   let seriesSvg = '';
   let refLinesSvg = '';
+  let hasRankThresholds = false;
   const strokeColor = todayCum >= 0 ? '#00E5A0' : '#FF4655';
 
   if (mode === 'cumulative') {
+    if (hasRankAnchor) {
+      const candidates = [];
+      for (const r of RANKS) {
+        if (r.id < 3 || r.id > 24) continue;
+        const threshCum = (r.id - 3) * 100 - baseAbsKp;
+        if (threshCum >= minVal + range * 0.06 && threshCum <= maxVal - range * 0.06) {
+          candidates.push({ rank: r, threshCum, y: yFor(threshCum) });
+        }
+      }
+
+      let pool = candidates;
+      if (pool.length > 4) {
+        const major = pool.filter((c) => c.rank.id % 3 === 0);
+        if (major.length > 0) pool = major;
+      }
+      // Enforce >= 24px vertical gap between rendered rank labels
+      const chosen = [];
+      for (const c of pool) {
+        if (chosen.every((prev) => Math.abs(prev.y - c.y) >= 24)) {
+          chosen.push(c);
+        }
+      }
+
+      if (chosen.length > 0) {
+        hasRankThresholds = true;
+        refLinesSvg = chosen
+          .map(
+            (c) => `
+              <line x1="${pad.left}" y1="${c.y.toFixed(1)}" x2="${width - pad.right}" y2="${c.y.toFixed(1)}" stroke="${c.rank.color}" stroke-opacity="0.34" stroke-dasharray="3 4" stroke-width="1.1"/>
+              <text x="${(width - pad.right - 2).toFixed(1)}" y="${Math.max(pad.top + 10, c.y - 4).toFixed(1)}" text-anchor="end" fill="${c.rank.color}" fill-opacity="0.92" font-size="9.5" font-weight="700" font-family="Inter, sans-serif">${getRankLabel(c.rank)}</text>
+            `
+          )
+          .join('');
+      }
+    }
+
     const actualSlice = dailySeries.slice(0, actualEndIdx + 1);
     const actualPoints = actualSlice.map(
       (d, i) => `${xFor(i).toFixed(1)},${yFor(d.cumulativeKp).toFixed(1)}`
     );
     const actualLinePath = `M ${actualPoints.join(' L ')}`;
-    const actualAreaPath = `${actualLinePath} L ${xFor(actualEndIdx).toFixed(1)},${zeroY.toFixed(1)} L ${xFor(0).toFixed(1)},${zeroY.toFixed(1)} Z`;
+    const actualAreaPath =
+      actualSlice.length > 1
+        ? `${actualLinePath} L ${xFor(actualEndIdx).toFixed(1)},${zeroY.toFixed(1)} L ${xFor(0).toFixed(1)},${zeroY.toFixed(1)} Z`
+        : '';
 
     const dots = actualSlice
       .map((d, i) => {
@@ -184,8 +261,8 @@ export function renderKpChart(
     }
 
     seriesSvg = `
-      <path d="${actualAreaPath}" fill="url(#kpAreaGrad)"/>
-      <path d="${actualLinePath}" fill="none" stroke="${strokeColor}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+      ${actualAreaPath ? `<path d="${actualAreaPath}" fill="url(#kpAreaGrad)"/>` : ''}
+      ${actualSlice.length > 1 ? `<path d="${actualLinePath}" fill="none" stroke="${strokeColor}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
       ${futureLineSvg}
       ${dots}
     `;
@@ -199,7 +276,7 @@ export function renderKpChart(
       <text x="${width - pad.right}" y="${stopY + 12}" text-anchor="end" fill="#FF4655" font-size="10" font-weight="600">${t('chartStopLoss', { limit: Math.abs(stopLossLimit) })}</text>
     `;
 
-    const barW = Math.max(6, Math.min(18, plotW / dailySeries.length - 4));
+    const barW = Math.max(5, Math.min(18, plotW / Math.max(1, dailySeries.length) - 4));
     seriesSvg = dailySeries
       .map((d, i) => {
         if (i > actualEndIdx) {
@@ -224,7 +301,7 @@ export function renderKpChart(
       .join('');
   }
 
-  const colW = plotW / Math.max(1, dailySeries.length);
+  const colW = Math.max(16, plotW / Math.max(1, dailySeries.length));
   const hitAreas = dailySeries
     .map((_, i) => {
       const x = xFor(i) - colW / 2;
@@ -243,6 +320,14 @@ export function renderKpChart(
           ? `<span class="chart-legend-item">
                <span class="chart-swatch-dashed" style="border-color:${mode === 'cumulative' ? strokeColor : '#98A8BD'};"></span>
                <span>${mode === 'cumulative' ? t('chartLegendProj') : t('chartLegendUpcoming')}</span>
+             </span>`
+          : ''
+      }
+      ${
+        hasRankThresholds
+          ? `<span class="chart-legend-item">
+               <span class="chart-swatch-dashed" style="border-color:#FFB800;"></span>
+               <span>${t('chartLegendRankLines')}</span>
              </span>`
           : ''
       }
@@ -281,56 +366,139 @@ export function renderKpChart(
   const wrap = container.querySelector('.chart-wrap');
   const hits = container.querySelectorAll('.chart-hit');
 
+  let lockedIdx = null;
+  let lastTouchTs = 0;
+
+  const setActiveShape = (idx) => {
+    container.querySelectorAll('.chart-dot.is-active, .chart-bar.is-active').forEach((n) => {
+      n.classList.remove('is-active');
+    });
+    if (idx !== null && idx !== undefined) {
+      container
+        .querySelectorAll(`.chart-dot[data-idx="${idx}"], .chart-bar[data-idx="${idx}"]`)
+        .forEach((n) => n.classList.add('is-active'));
+    }
+  };
+
+  const hideTooltip = () => {
+    lockedIdx = null;
+    if (tooltip) tooltip.hidden = true;
+    if (crosshair) crosshair.setAttribute('hidden', '');
+    setActiveShape(null);
+  };
+
+  const showTooltipFor = (idx, { clientX = null, clientY = null } = {}) => {
+    const d = dailySeries[idx];
+    if (!d || !tooltip || !wrap) return;
+
+    const cx = xFor(idx).toFixed(1);
+    if (crosshair) {
+      crosshair.setAttribute('x1', cx);
+      crosshair.setAttribute('x2', cx);
+      crosshair.removeAttribute('hidden');
+    }
+    setActiveShape(idx);
+
+    if (idx > actualEndIdx) {
+      const proj = projectedCum[idx];
+      const projSign = proj > 0 ? `+${proj}` : `${proj}`;
+      tooltip.innerHTML = `
+        <div class="tt-date">${d.date} <span class="text-muted">${t('ttUpcoming')}</span></div>
+        ${
+          mode === 'cumulative' && proj !== null
+            ? `<div class="tt-row"><span>${t('ttEstCum')}</span><strong>${projSign} KP</strong></div>`
+            : `<div class="tt-row"><span>${t('ttStatus')}</span><span class="text-muted">${t('ttNotPlayed')}</span></div>`
+        }
+      `;
+    } else {
+      const dailySign = d.dailyKp > 0 ? `+${d.dailyKp}` : `${d.dailyKp}`;
+      const cumSign = d.cumulativeKp > 0 ? `+${d.cumulativeKp}` : `${d.cumulativeKp}`;
+      const estRank = estimateRankAtCum(d.cumulativeKp);
+      tooltip.innerHTML = `
+        <div class="tt-date">${d.date}</div>
+        <div class="tt-row"><span>${t('ttDailyNet')}</span><strong class="${d.dailyKp >= 0 ? 'text-green' : 'text-red'}">${dailySign} KP</strong></div>
+        <div class="tt-row"><span>${t('ttCumulative')}</span><strong>${cumSign} KP</strong></div>
+        ${
+          estRank
+            ? `<div class="tt-row"><span>${t('ttEstRank')}</span><strong style="color:${estRank.rank.color};">${estRank.label} (${estRank.kp})</strong></div>`
+            : ''
+        }
+        <div class="tt-row"><span>${t('ttMatches')}</span><span>${t('ttMatchWl', { total: d.matches, w: d.wins, l: d.losses })}</span></div>
+      `;
+    }
+
+    tooltip.hidden = false;
+    const rect = wrap.getBoundingClientRect();
+    const ttW = tooltip.offsetWidth || 175;
+    const ttH = tooltip.offsetHeight || 92;
+
+    if (clientX !== null && clientY !== null) {
+      let left = clientX - rect.left + 14;
+      if (left + ttW > rect.width - 6) left = clientX - rect.left - ttW - 14;
+      left = Math.max(6, Math.min(left, Math.max(6, rect.width - ttW - 6)));
+      let top = clientY - rect.top - 12;
+      top = Math.max(6, Math.min(top, Math.max(6, rect.height - ttH - 6)));
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    } else {
+      const pxX = (xFor(idx) / width) * rect.width;
+      const left = Math.max(6, Math.min(pxX - ttW / 2, Math.max(6, rect.width - ttW - 6)));
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = '8px';
+    }
+  };
+
   hits.forEach((el) => {
-    el.addEventListener('mouseenter', () => {
-      const idx = Number(el.dataset.idx);
-      const d = dailySeries[idx];
-      if (!d) return;
+    const idx = Number(el.dataset.idx);
 
-      const cx = xFor(idx).toFixed(1);
-      if (crosshair) {
-        crosshair.setAttribute('x1', cx);
-        crosshair.setAttribute('x2', cx);
-        crosshair.removeAttribute('hidden');
+    el.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'touch' || ev.pointerType === 'pen') {
+        lastTouchTs = Date.now();
+        ev.stopPropagation();
+        if (lockedIdx === idx) {
+          hideTooltip();
+        } else {
+          lockedIdx = idx;
+          showTooltipFor(idx);
+        }
       }
+    });
 
-      if (idx > actualEndIdx) {
-        const proj = projectedCum[idx];
-        const projSign = proj > 0 ? `+${proj}` : `${proj}`;
-        tooltip.innerHTML = `
-          <div class="tt-date">${d.date} <span class="text-muted">${t('ttUpcoming')}</span></div>
-          ${
-            mode === 'cumulative' && proj !== null
-              ? `<div class="tt-row"><span>${t('ttEstCum')}</span><strong>${projSign} KP</strong></div>`
-              : `<div class="tt-row"><span>${t('ttStatus')}</span><span class="text-muted">${t('ttNotPlayed')}</span></div>`
-          }
-        `;
+    el.addEventListener('click', (ev) => {
+      if (Date.now() - lastTouchTs < 450) return;
+      ev.stopPropagation();
+      if (lockedIdx === idx) {
+        hideTooltip();
       } else {
-        const dailySign = d.dailyKp > 0 ? `+${d.dailyKp}` : `${d.dailyKp}`;
-        const cumSign = d.cumulativeKp > 0 ? `+${d.cumulativeKp}` : `${d.cumulativeKp}`;
-        tooltip.innerHTML = `
-          <div class="tt-date">${d.date}</div>
-          <div class="tt-row"><span>${t('ttDailyNet')}</span><strong class="${d.dailyKp >= 0 ? 'text-green' : 'text-red'}">${dailySign} KP</strong></div>
-          <div class="tt-row"><span>${t('ttCumulative')}</span><strong>${cumSign} KP</strong></div>
-          <div class="tt-row"><span>${t('ttMatches')}</span><span>${t('ttMatchWl', { total: d.matches, w: d.wins, l: d.losses })}</span></div>
-        `;
+        lockedIdx = idx;
+        showTooltipFor(idx, { clientX: ev.clientX, clientY: ev.clientY });
       }
-      tooltip.hidden = false;
+    });
+
+    el.addEventListener('mouseenter', () => {
+      if (Date.now() - lastTouchTs < 600) return;
+      if (lockedIdx === null) showTooltipFor(idx);
     });
 
     el.addEventListener('mousemove', (ev) => {
-      const rect = wrap.getBoundingClientRect();
-      let left = ev.clientX - rect.left + 14;
-      let top = ev.clientY - rect.top - 12;
-      if (left + 195 > rect.width) left = ev.clientX - rect.left - 205;
-      if (top < 6) top = 6;
-      tooltip.style.left = `${left}px`;
-      tooltip.style.top = `${top}px`;
+      if (Date.now() - lastTouchTs < 600) return;
+      if (lockedIdx === null) showTooltipFor(idx, { clientX: ev.clientX, clientY: ev.clientY });
     });
 
     el.addEventListener('mouseleave', () => {
-      tooltip.hidden = true;
-      if (crosshair) crosshair.setAttribute('hidden', '');
+      if (lockedIdx === null) hideTooltip();
     });
   });
+
+  const outsideDismiss = (ev) => {
+    if (!container.isConnected) {
+      document.removeEventListener('pointerdown', outsideDismiss);
+      return;
+    }
+    if (!wrap.contains(ev.target)) {
+      hideTooltip();
+    }
+  };
+  document.addEventListener('pointerdown', outsideDismiss);
+  container._outsideDismiss = outsideDismiss;
 }
