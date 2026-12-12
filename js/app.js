@@ -31,10 +31,16 @@ import {
 import { renderWeeklySummary } from './weekly.js';
 import { buildShareCard, downloadShareBlob } from './shareCard.js';
 import {
+  createSquad,
+  fetchMySnapshot,
+  fetchMySquadsWithMembers,
+  fetchPublicSnapshotBySlug,
   getCloudConfig,
   getCloudSyncStatus,
   getCloudUser,
   initCloud,
+  joinSquadByCode,
+  leaveSquad,
   pullCloudState,
   pushCloudState,
   sendPasswordResetEmail,
@@ -46,9 +52,11 @@ import {
   subscribeAuthState,
   subscribeSyncStatus,
   updateCloudPassword,
+  upsertPublicSnapshot,
 } from './cloud.js';
 import {
   applyKpDeltaToRank,
+  buildPublicSnapshotPayload,
   computeTiltStatus,
   createProfile,
   deleteProfile,
@@ -57,10 +65,15 @@ import {
   loadRootState,
   registerCloudSaveHook,
   renameProfile,
+  sanitizePublicSlug,
   saveRootState,
   summarizeDay,
   syncStateFromLocalDb,
 } from './store.js';
+import {
+  renderPublicProfileView,
+  renderSquadView,
+} from './squad.js';
 import {
   hydrateStaticIcons,
   renderAnalytics,
@@ -93,6 +106,14 @@ let backgroundSyncTimer = null;
 let authMode = 'signin';
 let lastSyncedUserId = null;
 let analyticsSubTab = 'overview';
+let welcomeDismissed = false;
+let myPublicSnapshot = null;
+let mySquads = [];
+let activeSquadId = null;
+let squadSortBy = 'week_kp';
+let squadLoading = false;
+let activePublicProfileSlug = null;
+let publicViewState = { loading: false, snapshot: null, error: '' };
 
 function activeProfile() {
   return getActiveProfile(rootState);
@@ -267,6 +288,11 @@ async function reconcileCloudOnSignIn(user, { showNotification = true } = {}) {
         );
       }
     }
+    await syncPublicSnapshotInBackground({ ensureCreated: true });
+    await checkPendingSquadJoin();
+    if (currentView === 'squad') {
+      await loadSquadAndSnapshotData();
+    }
   } catch (err) {
     console.warn('Supabase reconcile hatası:', err);
     if (showNotification) {
@@ -311,7 +337,205 @@ function showToast(message, type = 'info', { actionLabel = null, onAction = null
   }, actionLabel ? 5500 : 4000);
 }
 
+// ==================== SQUAD & PUBLIC PROFILE CONTROLLERS ====================
+function switchView(nextView) {
+  const valid = nextView === 'analytics' || nextView === 'squad' ? nextView : 'calendar';
+  currentView = valid;
+  document.querySelectorAll('.nav-tab').forEach((tEl) => {
+    const active = tEl.dataset.view === currentView;
+    tEl.classList.toggle('active', active);
+    tEl.setAttribute('aria-selected', String(active));
+  });
+  renderAll();
+  if (currentView === 'squad' && getCloudUser()) {
+    loadSquadAndSnapshotData();
+  }
+}
+
+async function copyTextWithToast(text, successMsg) {
+  const isTr = getLang() === 'tr';
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    showToast(successMsg || (isTr ? 'Panoya kopyalandı!' : 'Copied to clipboard!'), 'success');
+  } catch {
+    showToast(isTr ? 'Kopyalanamadı, manuel kopyala.' : 'Could not copy automatically.', 'warn');
+  }
+}
+
+async function syncPublicSnapshotInBackground({ ensureCreated = false } = {}) {
+  const user = getCloudUser();
+  if (!user?.id) return null;
+  try {
+    if (!myPublicSnapshot) {
+      myPublicSnapshot = await fetchMySnapshot(user.id);
+    }
+    if (!myPublicSnapshot && !ensureCreated) return null;
+
+    const payload = buildPublicSnapshotPayload(activeProfile(), user, {
+      slug: myPublicSnapshot?.slug || '',
+      isPublic: Boolean(myPublicSnapshot?.is_public),
+    });
+    const saved = await upsertPublicSnapshot(payload);
+    myPublicSnapshot = saved;
+    return saved;
+  } catch (err) {
+    console.warn('Snapshot güncelleme atlandı:', err?.message || err);
+    return null;
+  }
+}
+
+async function loadSquadAndSnapshotData({ refreshSnapshot = true } = {}) {
+  const user = getCloudUser();
+  if (!user?.id) return;
+  squadLoading = true;
+  if (currentView === 'squad') renderAll();
+
+  try {
+    const [snap, squads] = await Promise.all([
+      fetchMySnapshot(user.id),
+      fetchMySquadsWithMembers(user.id),
+    ]);
+    myPublicSnapshot = snap;
+    if (refreshSnapshot) {
+      const fresh = await syncPublicSnapshotInBackground({ ensureCreated: true });
+      if (fresh) myPublicSnapshot = fresh;
+      mySquads = await fetchMySquadsWithMembers(user.id);
+    } else {
+      mySquads = squads;
+    }
+    if (!mySquads.some((s) => s.id === activeSquadId)) {
+      activeSquadId = mySquads[0]?.id || null;
+    }
+  } catch (err) {
+    console.warn('Ekip verileri alınamadı:', err?.message || err);
+  } finally {
+    squadLoading = false;
+    if (currentView === 'squad') renderAll();
+  }
+}
+
+async function openPublicProfileSlug(slug, { pushHistory = true } = {}) {
+  const clean = sanitizePublicSlug(slug);
+  activePublicProfileSlug = clean;
+  publicViewState = { loading: true, snapshot: null, error: '' };
+  if (pushHistory && typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('u', clean);
+    url.searchParams.delete('join');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+  }
+  renderAll();
+  try {
+    const snap = await fetchPublicSnapshotBySlug(clean);
+    if (!snap) {
+      publicViewState = {
+        loading: false,
+        snapshot: null,
+        error: t('pubViewNotFoundSub'),
+      };
+    } else {
+      publicViewState = { loading: false, snapshot: snap, error: '' };
+    }
+  } catch (err) {
+    publicViewState = {
+      loading: false,
+      snapshot: null,
+      error: err?.message || t('pubViewNotFoundSub'),
+    };
+  }
+  renderAll();
+}
+
+function exitPublicProfileView() {
+  activePublicProfileSlug = null;
+  publicViewState = { loading: false, snapshot: null, error: '' };
+  if (typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('u');
+    const qs = url.searchParams.toString();
+    window.history.replaceState({}, '', `${url.pathname}${qs ? `?${qs}` : ''}`);
+  }
+  renderAll();
+}
+
+function formatSquadRpcError(err) {
+  const msg = String(err?.message || '').toUpperCase();
+  const isTr = getLang() === 'tr';
+  if (msg.includes('INVALID_INVITE_CODE')) {
+    return isTr ? 'Geçersiz davet kodu. Kodu kontrol edip tekrar dene.' : 'Invalid invite code.';
+  }
+  if (msg.includes('SQUAD_FULL')) {
+    return isTr ? 'Bu ekip maksimum üye limitine (25 kişi) ulaşmış.' : 'This squad is full (25 members max).';
+  }
+  if (msg.includes('SQUAD_LIMIT_REACHED')) {
+    return isTr ? 'Aynı anda en fazla 5 ekipte yer alabilirsin.' : 'You can be in at most 5 squads at once.';
+  }
+  if (msg.includes('INVALID_SQUAD_NAME')) {
+    return isTr ? 'Ekip adı 2 ile 40 karakter arasında olmalıdır.' : 'Squad name must be 2 to 40 characters.';
+  }
+  return err?.message || (isTr ? 'Ekip işlemi başarısız oldu.' : 'Squad action failed.');
+}
+
+async function checkPendingSquadJoin() {
+  let code = '';
+  try {
+    code = sessionStorage.getItem('kp_pending_join_code') || '';
+  } catch {
+    return;
+  }
+  if (!code) return;
+  const user = getCloudUser();
+  if (!user) return;
+  try {
+    sessionStorage.removeItem('kp_pending_join_code');
+    await syncPublicSnapshotInBackground({ ensureCreated: true });
+    const joined = await joinSquadByCode(code);
+    if (joined?.id) activeSquadId = joined.id;
+    currentView = 'squad';
+    document.querySelectorAll('.nav-tab').forEach((tEl) => {
+      const active = tEl.dataset.view === 'squad';
+      tEl.classList.toggle('active', active);
+      tEl.setAttribute('aria-selected', String(active));
+    });
+    await loadSquadAndSnapshotData();
+    const isTr = getLang() === 'tr';
+    showToast(
+      isTr ? `"${joined?.name || code}" ekibine katıldın!` : `Joined squad "${joined?.name || code}"!`,
+      'success'
+    );
+  } catch (err) {
+    showToast(formatSquadRpcError(err), 'error');
+  }
+}
+
 // ==================== RENDER ALL ====================
+function renderWelcomeHero(profile) {
+  const welcomeHero = document.getElementById('welcomeHero');
+  if (!welcomeHero) return;
+  const shouldShow =
+    !activePublicProfileSlug &&
+    !welcomeDismissed &&
+    (profile.isDemoMode || (profile.matches.length === 0 && !profile.settings.riotName));
+  welcomeHero.hidden = !shouldShow;
+  if (shouldShow) {
+    const goalInput = document.getElementById('quickDailyGoal');
+    if (goalInput && document.activeElement !== goalInput) {
+      goalInput.value = profile.settings.dailyGoal || 25;
+    }
+  }
+}
+
 function renderAll() {
   const profile = activeProfile();
 
@@ -325,29 +549,63 @@ function renderAll() {
 
   renderProfileMenu(rootState);
 
-  const demoBanner = document.getElementById('demoBanner');
-  if (demoBanner) {
-    demoBanner.hidden = !profile.isDemoMode;
+  const calSection = document.getElementById('viewCalendar');
+  const anaSection = document.getElementById('viewAnalytics');
+  const squadSection = document.getElementById('viewSquad');
+  const pubSection = document.getElementById('publicProfileView');
+  const kpiSection = document.getElementById('kpiStrip');
+
+  if (activePublicProfileSlug) {
+    renderWelcomeHero(profile);
+    document.getElementById('statusBanner').hidden = true;
+    kpiSection.hidden = true;
+    calSection.hidden = true;
+    anaSection.hidden = true;
+    if (squadSection) squadSection.hidden = true;
+    if (pubSection) {
+      pubSection.hidden = false;
+      renderPublicProfileView({
+        container: pubSection,
+        snapshot: publicViewState.snapshot,
+        loading: publicViewState.loading,
+        error: publicViewState.error,
+      });
+    }
+    return;
   }
 
+  if (pubSection) pubSection.hidden = true;
+  kpiSection.hidden = false;
+
+  renderWelcomeHero(profile);
   renderStatusBanner(profile, dismissedBannerLevel);
   renderKpiStrip(profile, viewYear, viewMonth);
 
-  const calSection = document.getElementById('viewCalendar');
-  const anaSection = document.getElementById('viewAnalytics');
   calSection.hidden = currentView !== 'calendar';
   anaSection.hidden = currentView !== 'analytics';
+  if (squadSection) squadSection.hidden = currentView !== 'squad';
 
   if (currentView === 'calendar') {
     renderCalendar(profile, viewYear, viewMonth, selectedDate);
     renderDayDetail(profile, selectedDate, { autoResumeState });
-  } else {
+  } else if (currentView === 'analytics') {
     renderWeeklySummary(profile);
     renderAnalytics(profile, viewYear, viewMonth, {
       chartMode,
       scope: analyticsScope,
       selectedSeason,
       autoResumeState,
+    });
+  } else if (currentView === 'squad' && squadSection) {
+    renderSquadView({
+      container: squadSection,
+      profile,
+      user: getCloudUser(),
+      mySnapshot: myPublicSnapshot,
+      squads: mySquads,
+      activeSquadId,
+      sortBy: squadSortBy,
+      loading: squadLoading,
     });
   }
 }
@@ -382,10 +640,13 @@ function populateSelects() {
   if (newProfRank) newProfRank.innerHTML = rankOptionsHtml;
 
   const regionSelect = document.getElementById('setRegion');
+  const quickRegionSelect = document.getElementById('quickRegion');
   const isEn = getLang() === 'en';
-  regionSelect.innerHTML = REGIONS.map(
+  const regionHtml = REGIONS.map(
     (r) => `<option value="${r.id}">${isEn ? r.labelEn : r.label}</option>`
   ).join('');
+  regionSelect.innerHTML = regionHtml;
+  if (quickRegionSelect) quickRegionSelect.innerHTML = regionHtml;
 }
 
 function renderTagChipsPicker() {
@@ -581,6 +842,19 @@ function openSettingsModal() {
   document.getElementById('setDiscordWebhook').value = s.discordWebhookUrl || '';
   document.getElementById('setDiscordAutoGoal').checked = Boolean(s.discordAutoSendOnGoal);
 
+  const hasServerKey = getCloudConfig().hasServerHenrikKey;
+  const serverBadge = document.getElementById('henrikServerStatusBadge');
+  if (serverBadge) {
+    serverBadge.hidden = false;
+    serverBadge.textContent = hasServerKey ? t('henrikServerReadyBadge') : t('henrikServerWaitingBadge');
+    serverBadge.className = `henrik-status-badge ${hasServerKey ? 'is-ready' : 'is-byok'}`;
+  }
+  const byokDetails = document.getElementById('byokApiDetails');
+  if (byokDetails) {
+    const userKey = s.apiKey || rootState.sharedApiKey || '';
+    byokDetails.open = !hasServerKey || Boolean(userKey);
+  }
+
   document.getElementById('settingsModal').hidden = false;
   renderCloudStatusUi();
 }
@@ -771,11 +1045,17 @@ async function handleApiSync({ silent = false } = {}) {
   const labelEl = btn.querySelector('.btn-label');
   const { riotName, riotTag, region, platform } = profile.settings;
   const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
+  const canUseServerKey = getCloudConfig().hasServerHenrikKey;
 
-  if (!riotName || !riotTag || !apiKey) {
+  if (!riotName || !riotTag || (!apiKey && !canUseServerKey)) {
     if (!silent) {
       openSettingsModal();
-      showToast('Otomatik senkronizasyon için önce Riot ID ve HenrikDev API anahtarını gir.', 'warn');
+      showToast(
+        canUseServerKey
+          ? 'Otomatik senkronizasyon için önce Riot ID ve #TAG bilgini gir.'
+          : 'Otomatik senkronizasyon için önce Riot ID ve HenrikDev API anahtarını gir.',
+        'warn'
+      );
     }
     return;
   }
@@ -797,6 +1077,7 @@ async function handleApiSync({ silent = false } = {}) {
       region,
       platform: platform || 'pc',
       apiKey,
+      allowServerKey: canUseServerKey,
       existingMissingMatchIds,
       unavailableMatchIds,
       maxLookups: silent ? 4 : 10,
@@ -886,11 +1167,17 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
   const profile = activeProfile();
   const { riotName, riotTag, region, puuid } = profile.settings;
   const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
+  const canUseServerKey = getCloudConfig().hasServerHenrikKey;
 
-  if (!riotName || !riotTag || !apiKey) {
+  if (!riotName || !riotTag || (!apiKey && !canUseServerKey)) {
     if (!isAuto) {
       openSettingsModal();
-      showToast('Eksik detayları çekmek için önce Riot ID ve HenrikDev API anahtarını gir.', 'warn');
+      showToast(
+        canUseServerKey
+          ? 'Eksik detayları çekmek için önce Riot ID ve #TAG bilgini gir.'
+          : 'Eksik detayları çekmek için önce Riot ID ve HenrikDev API anahtarını gir.',
+        'warn'
+      );
     }
     return;
   }
@@ -915,6 +1202,7 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
       riotTag,
       puuid: puuid || null,
       apiKey,
+      allowServerKey: canUseServerKey,
       maxLookups: 12,
       delayMs: 350,
       onProgress: (msg) => {
@@ -1008,14 +1296,75 @@ function bindEvents() {
   // View tabs
   document.querySelectorAll('.nav-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      currentView = tab.dataset.view;
-      document.querySelectorAll('.nav-tab').forEach((tEl) => {
-        const active = tEl.dataset.view === currentView;
-        tEl.classList.toggle('active', active);
-        tEl.setAttribute('aria-selected', String(active));
-      });
-      renderAll();
+      switchView(tab.dataset.view);
     });
+  });
+
+  // Welcome Hero: Instant Quick-Start Onboarding
+  document.getElementById('btnDismissWelcome')?.addEventListener('click', () => {
+    welcomeDismissed = true;
+    renderWelcomeHero(activeProfile());
+  });
+
+  document.getElementById('btnQuickCloudAuth')?.addEventListener('click', () => {
+    openAuthModal();
+  });
+
+  document.getElementById('quickConnectForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const isTr = getLang() === 'tr';
+    let rName = document.getElementById('quickRiotName').value.trim();
+    let rTag = document.getElementById('quickRiotTag').value.trim().replace(/^#/, '');
+    if (rName.includes('#') && !rTag) {
+      const idx = rName.lastIndexOf('#');
+      rTag = rName.slice(idx + 1).trim();
+      rName = rName.slice(0, idx).trim();
+    }
+    if (!rName || !rTag) {
+      showToast(
+        isTr
+          ? 'Riot ID ve #TAG bilgini gir (ör. Oyuncu ve TR1).'
+          : 'Enter both your Riot ID and #TAG (e.g. Player and EUW).',
+        'warn'
+      );
+      return;
+    }
+
+    const profile = activeProfile();
+    profile.matches = profile.matches.filter((m) => m.source !== 'demo');
+    profile.isDemoMode = false;
+    profile.settings.riotName = rName;
+    profile.settings.riotTag = rTag;
+    profile.settings.region = document.getElementById('quickRegion')?.value || 'eu';
+    profile.settings.dailyGoal = Math.max(
+      5,
+      Number(document.getElementById('quickDailyGoal')?.value) || 25
+    );
+    profile.settings.puuid = null;
+    if (!profile.label || profile.label === 'Ana Hesap') {
+      profile.label = `${rName}#${rTag}`;
+    }
+
+    welcomeDismissed = true;
+    dismissedBannerLevel = null;
+    persistAndRender();
+
+    const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
+    const canUseServerKey = getCloudConfig().hasServerHenrikKey;
+    if (apiKey || canUseServerKey) {
+      await handleApiSync({ silent: false });
+    } else {
+      openSettingsModal();
+      const detailsEl = document.getElementById('byokApiDetails');
+      if (detailsEl) detailsEl.open = true;
+      document.getElementById('setApiKey')?.focus();
+      showToast(
+        isTr
+          ? `${rName}#${rTag} kaydedildi! Maçları otomatik çekmek için ücretsiz HenrikDev API anahtarını ekle ya da kapatıp manuel maç gir.`
+          : `${rName}#${rTag} saved! Add your free HenrikDev API key to auto-sync, or close and add matches manually.`,
+        'info'
+      );
+    }
   });
 
   // Language Toggle (TR <-> EN)
@@ -1281,6 +1630,7 @@ function bindEvents() {
     const profile = activeProfile();
     profile.matches = profile.matches.filter((m) => m.source !== 'demo');
     profile.isDemoMode = false;
+    welcomeDismissed = true;
     dismissedBannerLevel = null;
     persistAndRender();
     showToast('Örnek veriler temizlendi. Kendi KP yolculuğuna başlayabilirsin!', 'success');
@@ -1606,12 +1956,163 @@ function bindEvents() {
     try {
       await signOutCloud();
       lastSyncedUserId = null;
-      renderCloudStatusUi();
+      myPublicSnapshot = null;
+      mySquads = [];
+      activeSquadId = null;
+      renderAll();
       showToast(isTr ? 'Bulut oturumundan çıkış yapıldı.' : 'Signed out of Supabase Cloud.', 'info');
     } catch (err) {
       showToast(err?.message || 'Çıkış yapılamadı.', 'error');
     }
   });
+
+  // Squad & Public Profile interactive wiring
+  const viewSquadEl = document.getElementById('viewSquad');
+  if (viewSquadEl) {
+    viewSquadEl.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-open-auth-modal]')) {
+        openAuthModal();
+        return;
+      }
+
+      const copyBtn = e.target.closest('[data-copy-text]');
+      if (copyBtn) {
+        await copyTextWithToast(copyBtn.dataset.copyText || '');
+        return;
+      }
+
+      const prevBtn = e.target.closest('[data-preview-slug]');
+      if (prevBtn) {
+        openPublicProfileSlug(prevBtn.dataset.previewSlug);
+        return;
+      }
+
+      const selectSquadBtn = e.target.closest('[data-select-squad]');
+      if (selectSquadBtn) {
+        activeSquadId = selectSquadBtn.dataset.selectSquad;
+        renderAll();
+        return;
+      }
+
+      const sortBtn = e.target.closest('[data-squad-sort]');
+      if (sortBtn) {
+        squadSortBy = sortBtn.dataset.squadSort || 'week_kp';
+        renderAll();
+        return;
+      }
+
+      if (e.target.closest('#btnRefreshSquads')) {
+        await loadSquadAndSnapshotData();
+        return;
+      }
+
+      const leaveBtn = e.target.closest('[data-leave-squad]');
+      if (leaveBtn) {
+        const sqId = leaveBtn.dataset.leaveSquad;
+        const isTr = getLang() === 'tr';
+        leaveBtn.disabled = true;
+        try {
+          await leaveSquad(sqId);
+          await loadSquadAndSnapshotData({ refreshSnapshot: false });
+          showToast(isTr ? 'Ekipten ayrıldın.' : 'Left the squad.', 'info');
+        } catch (err) {
+          showToast(formatSquadRpcError(err), 'error');
+        }
+      }
+    });
+
+    viewSquadEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = getCloudUser();
+      const isTr = getLang() === 'tr';
+      if (!user) {
+        openAuthModal();
+        return;
+      }
+
+      if (e.target.id === 'publicProfileForm') {
+        const isPublic = Boolean(document.getElementById('togglePublicProfile')?.checked);
+        const rawSlug = document.getElementById('publicSlugInput')?.value || '';
+        const slug = sanitizePublicSlug(rawSlug, String(user.id).slice(0, 4));
+        const btn = document.getElementById('btnSavePublicProfile');
+        if (btn) btn.disabled = true;
+        try {
+          const payload = buildPublicSnapshotPayload(activeProfile(), user, { slug, isPublic });
+          myPublicSnapshot = await upsertPublicSnapshot(payload);
+          renderAll();
+          showToast(
+            isPublic
+              ? isTr
+                ? `Profilin ?u=${myPublicSnapshot.slug} adresinde yayınlandı!`
+                : `Public profile live at ?u=${myPublicSnapshot.slug}!`
+              : isTr
+              ? 'Profil ayarların kaydedildi (gizli mod).'
+              : 'Profile settings saved (private).',
+            'success'
+          );
+        } catch (err) {
+          const msg = String(err?.message || '');
+          if (msg.toLowerCase().includes('duplicate') || msg.toLowerCase().includes('unique')) {
+            showToast(
+              isTr ? 'Bu kullanıcı adı başka biri tarafından kullanılıyor. Farklı bir isim dene.' : 'That handle is already taken. Try another.',
+              'error'
+            );
+          } else {
+            showToast(err?.message || 'Profil kaydedilemedi.', 'error');
+          }
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+        return;
+      }
+
+      if (e.target.id === 'createSquadForm') {
+        const name = document.getElementById('createSquadNameInput')?.value.trim() || '';
+        if (name.length < 2) return;
+        try {
+          await syncPublicSnapshotInBackground({ ensureCreated: true });
+          const created = await createSquad(name);
+          if (created?.id) activeSquadId = created.id;
+          await loadSquadAndSnapshotData({ refreshSnapshot: false });
+          showToast(
+            isTr
+              ? `"${created?.name || name}" ekibi kuruldu! Davet kodu: ${created?.invite_code || ''}`
+              : `Squad "${created?.name || name}" created! Invite code: ${created?.invite_code || ''}`,
+            'success'
+          );
+        } catch (err) {
+          showToast(formatSquadRpcError(err), 'error');
+        }
+        return;
+      }
+
+      if (e.target.id === 'joinSquadForm') {
+        const code = (document.getElementById('joinSquadCodeInput')?.value || '').trim().toUpperCase();
+        if (!code) return;
+        try {
+          await syncPublicSnapshotInBackground({ ensureCreated: true });
+          const joined = await joinSquadByCode(code);
+          if (joined?.id) activeSquadId = joined.id;
+          await loadSquadAndSnapshotData({ refreshSnapshot: false });
+          showToast(
+            isTr ? `"${joined?.name || code}" ekibine katıldın!` : `Joined "${joined?.name || code}"!`,
+            'success'
+          );
+        } catch (err) {
+          showToast(formatSquadRpcError(err), 'error');
+        }
+      }
+    });
+  }
+
+  const pubViewEl = document.getElementById('publicProfileView');
+  if (pubViewEl) {
+    pubViewEl.addEventListener('click', (e) => {
+      if (e.target.closest('#btnExitPublicProfile')) {
+        exitPublicProfileView();
+      }
+    });
+  }
 
   // Match modal result toggle & KP presets
   document.getElementById('resultToggle').addEventListener('click', (e) => {
@@ -1948,9 +2449,38 @@ function bindEvents() {
 
 // ==================== INIT ====================
 async function init() {
+  const urlParams =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const initialSlug = urlParams.get('u');
+  const initialJoin = urlParams.get('join');
+  if (initialJoin) {
+    try {
+      sessionStorage.setItem('kp_pending_join_code', initialJoin.trim().toUpperCase());
+    } catch {
+      // Ignore storage failures
+    }
+    if (typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('join');
+      const qs = cleanUrl.searchParams.toString();
+      window.history.replaceState({}, '', `${cleanUrl.pathname}${qs ? `?${qs}` : ''}`);
+    }
+  }
+
   hydrateStaticIcons();
   populateSelects();
   bindEvents();
+  if (initialSlug) {
+    activePublicProfileSlug = sanitizePublicSlug(initialSlug);
+    publicViewState = { loading: true, snapshot: null, error: '' };
+  } else if (initialJoin) {
+    currentView = 'squad';
+    document.querySelectorAll('.nav-tab').forEach((tEl) => {
+      const active = tEl.dataset.view === 'squad';
+      tEl.classList.toggle('active', active);
+      tEl.setAttribute('aria-selected', String(active));
+    });
+  }
   renderAll();
   setupBackgroundSyncTimer();
   loadValorantAssets(() => renderAll());
@@ -1968,12 +2498,18 @@ async function init() {
   const cloudInit = await initCloud();
   subscribeSyncStatus(() => renderCloudStatusUi());
 
+  if (initialSlug) {
+    openPublicProfileSlug(initialSlug, { pushHistory: false });
+  }
+
   registerCloudSaveHook((nextState) => {
     const user = getCloudUser();
     if (!user) return;
-    pushCloudState(user.id, nextState).catch((err) => {
-      console.warn('Otomatik bulut kaydı hatası:', err);
-    });
+    pushCloudState(user.id, nextState)
+      .then(() => syncPublicSnapshotInBackground())
+      .catch((err) => {
+        console.warn('Otomatik bulut kaydı hatası:', err);
+      });
   });
 
   subscribeAuthState(async (event, _session, user) => {
@@ -1994,12 +2530,23 @@ async function init() {
       await reconcileCloudOnSignIn(user);
     } else if (event === 'SIGNED_OUT') {
       lastSyncedUserId = null;
+      myPublicSnapshot = null;
+      mySquads = [];
+      activeSquadId = null;
     }
-    renderCloudStatusUi();
+    renderAll();
   });
 
   if (cloudInit.user) {
     await reconcileCloudOnSignIn(cloudInit.user, { showNotification: false });
+  } else if (initialJoin && !initialSlug) {
+    openAuthModal();
+    setAuthInlineMsg(
+      getLang() === 'tr'
+        ? `Davet kodu (${initialJoin.toUpperCase()}) kaydedildi! Ekibe otomatik katılmak için giriş yap.`
+        : `Invite code (${initialJoin.toUpperCase()}) saved! Sign in to join automatically.`,
+      'info'
+    );
   }
   renderCloudStatusUi();
 }

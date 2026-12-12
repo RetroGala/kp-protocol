@@ -16,6 +16,7 @@ let supabase = null;
 let cloudConfig = {
   configured: false,
   hasBackendApi: false,
+  hasServerHenrikKey: false,
   supabaseUrl: '',
 };
 let currentSession = null;
@@ -78,6 +79,7 @@ export async function initCloud() {
   cloudConfig = {
     configured: Boolean(cfg.supabaseUrl && cfg.supabasePublishableKey),
     hasBackendApi,
+    hasServerHenrikKey: Boolean(cfg.hasServerHenrikKey),
     supabaseUrl: String(cfg.supabaseUrl || ''),
   };
 
@@ -624,4 +626,117 @@ export async function pushCloudState(userId, rootState, { forceFull = false } = 
     emitSyncStatus();
     throw err;
   }
+}
+
+// ==================== PUBLIC SNAPSHOTS & SQUADS ====================
+
+export async function fetchMySnapshot(userId) {
+  if (!supabase || !userId) return null;
+  const { data, error } = await supabase
+    .from('public_snapshots')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
+export async function upsertPublicSnapshot(payload) {
+  if (!supabase || !payload?.user_id) return null;
+  const { data, error } = await supabase
+    .from('public_snapshots')
+    .upsert(payload, { onConflict: 'user_id' })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchPublicSnapshotBySlug(slug) {
+  if (!supabase || !slug) return null;
+  const clean = String(slug).trim().toLowerCase();
+  const { data, error } = await supabase
+    .from('public_snapshots')
+    .select('*')
+    .eq('slug', clean)
+    .eq('is_public', true)
+    .maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
+export async function fetchMySquadsWithMembers(userId) {
+  if (!supabase || !userId) return [];
+
+  const { data: myRows, error: myErr } = await supabase
+    .from('squad_members')
+    .select('squad_id, role, joined_at, squads(id, name, invite_code, created_by, created_at)')
+    .eq('user_id', userId)
+    .order('joined_at', { ascending: true });
+  if (myErr) throw myErr;
+
+  const squadIds = (myRows || []).map((r) => r.squad_id).filter(Boolean);
+  if (squadIds.length === 0) return [];
+
+  const { data: allMembers, error: memErr } = await supabase
+    .from('squad_members')
+    .select('squad_id, user_id, role, joined_at')
+    .in('squad_id', squadIds);
+  if (memErr) throw memErr;
+
+  const userIds = Array.from(new Set((allMembers || []).map((m) => m.user_id).filter(Boolean)));
+  let snapByUser = new Map();
+  if (userIds.length > 0) {
+    const { data: snaps, error: snapErr } = await supabase
+      .from('public_snapshots')
+      .select('*')
+      .in('user_id', userIds);
+    if (snapErr) throw snapErr;
+    snapByUser = new Map((snaps || []).map((s) => [s.user_id, s]));
+  }
+
+  return (myRows || [])
+    .filter((r) => r.squads)
+    .map((r) => {
+      const members = (allMembers || [])
+        .filter((m) => m.squad_id === r.squad_id)
+        .map((m) => ({
+          user_id: m.user_id,
+          role: m.role,
+          joined_at: m.joined_at,
+          snapshot: snapByUser.get(m.user_id) || null,
+        }));
+      return {
+        id: r.squads.id,
+        name: r.squads.name,
+        invite_code: r.squads.invite_code,
+        created_by: r.squads.created_by,
+        created_at: r.squads.created_at,
+        myRole: r.role,
+        members,
+      };
+    });
+}
+
+export async function createSquad(name) {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const { data, error } = await supabase.rpc('create_squad', { p_name: String(name || '').trim() });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
+export async function joinSquadByCode(code) {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const { data, error } = await supabase.rpc('join_squad_by_code', {
+    p_code: String(code || '').trim().toUpperCase(),
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
+export async function leaveSquad(squadId) {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const { data, error } = await supabase.rpc('leave_squad', { p_squad_id: squadId });
+  if (error) throw error;
+  return Boolean(data);
 }

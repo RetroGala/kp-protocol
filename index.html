@@ -38,6 +38,10 @@
           <span class="icon-slot" data-icon="chart"></span>
           <span data-i18n="navAnalytics">Analitik &amp; Grafik</span>
         </button>
+        <button class="nav-tab" data-view="squad" role="tab" aria-selected="false">
+          <span class="icon-slot" data-icon="users"></span>
+          <span data-i18n="navSquad">Ekip &amp; Profil</span>
+        </button>
       </nav>
 
       <div class="topbar-actions">
@@ -78,16 +82,75 @@
   </header>
 
   <main class="container">
-    <!-- Demo Mode Banner (shown only while sample data is active) -->
-    <div id="demoBanner" class="demo-banner" hidden>
-      <div class="demo-banner-text">
-        <span class="demo-pill" data-i18n="demoPill">ÖRNEK VERİ</span>
-        <span data-i18n="demoText">Uygulamayı hemen keşfedebilmen için örnek maçlar yüklendi. Kendi maçlarını eklemek veya Riot hesabını bağlamak için temizleyebilirsin.</span>
+    <!-- 5-Second Value Proposition & Instant Quick-Start Onboarding -->
+    <section id="welcomeHero" class="welcome-hero" hidden aria-label="Hızlı Başlangıç">
+      <button type="button" id="btnDismissWelcome" class="btn btn-icon-sm btn-ghost welcome-dismiss" aria-label="Kapat">
+        <span class="icon-slot" data-icon="close"></span>
+      </button>
+      <div class="welcome-hero-main">
+        <span class="welcome-badge" data-i18n="welcomeBadge">30 GÜNLÜK +25 KP PROTOKOLÜ</span>
+        <h2 class="welcome-title" data-i18n="welcomeTitle">Rank tırmanışını şansa bırakma — her gün net +25 KP al, serini koru.</h2>
+        <p class="welcome-sub" data-i18n="welcomeSub">Tracker.gg sadece geçmişi gösterir; KP // PROTOCOL ise tilt olup eksiye düşmeni engelleyen günlük disiplin, hedef rank geri sayımı ve ekip yarışması sunar.</p>
+        <div class="welcome-features">
+          <div class="welcome-feat">
+            <span class="welcome-feat-icon"><span class="icon-slot" data-icon="flame"></span></span>
+            <div>
+              <strong data-i18n="welcomeFeat1Title">Günlük Disiplin &amp; Seri</strong>
+              <span data-i18n="welcomeFeat1Desc">Hedefi tuttur, masadan zamanında kalk ve serini uzat.</span>
+            </div>
+          </div>
+          <div class="welcome-feat">
+            <span class="welcome-feat-icon"><span class="icon-slot" data-icon="target"></span></span>
+            <div>
+              <strong data-i18n="welcomeFeat2Title">Hedef Rank Geri Sayımı</strong>
+              <span data-i18n="welcomeFeat2Desc">Gerçek günlük hızına göre hedef rankına kaç gün kaldığını gör.</span>
+            </div>
+          </div>
+          <div class="welcome-feat">
+            <span class="welcome-feat-icon"><span class="icon-slot" data-icon="users"></span></span>
+            <div>
+              <strong data-i18n="welcomeFeat3Title">Ekip (Squad) Ligi</strong>
+              <span data-i18n="welcomeFeat3Desc">Arkadaşlarınla haftalık +KP ve seri sıralamasında yarış.</span>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="demo-banner-actions">
-        <button id="btnClearDemo" class="btn btn-sm btn-danger-outline" data-i18n="btnClearDemo">Temizle &amp; Sıfırdan Başla</button>
-      </div>
-    </div>
+
+      <form id="quickConnectForm" class="welcome-connect-card">
+        <div class="welcome-connect-grid">
+          <div class="form-group">
+            <label class="form-label" for="quickRiotName">Riot ID</label>
+            <input type="text" id="quickRiotName" class="input input-rounded" placeholder="TenZ veya TenZ#TR1" autocomplete="off" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="quickRiotTag">#TAG</label>
+            <input type="text" id="quickRiotTag" class="input input-rounded" placeholder="TR1" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="quickRegion" data-i18n="lblRegion">Bölge</label>
+            <select id="quickRegion" class="input input-rounded"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="quickDailyGoal" data-i18n="quickGoalLabel">Günlük Hedef</label>
+            <input type="number" id="quickDailyGoal" class="input input-rounded" value="25" min="5" max="200" required />
+          </div>
+        </div>
+        <div class="welcome-connect-actions">
+          <button type="submit" id="btnQuickStart" class="btn btn-primary btn-rounded">
+            <span class="icon-slot" data-icon="sync"></span>
+            <span data-i18n="btnQuickStart">Hemen Başla &amp; Maçlarımı Çek</span>
+          </button>
+          <button type="button" id="btnQuickCloudAuth" class="btn btn-secondary btn-rounded">
+            <span class="icon-slot" data-icon="cloud"></span>
+            <span data-i18n="btnQuickCloudAuth">Discord / Google ile Bulut Aç</span>
+          </button>
+          <button type="button" id="btnClearDemo" class="btn btn-sm btn-ghost btn-rounded" data-i18n="btnClearDemoManual">Manuel Başla (Örnek Veriyi Sil)</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Read-only Standalone Public Player Profile (?u=<slug>) -->
+    <section id="publicProfileView" class="view-section" hidden></section>
 
     <!-- Dynamic Tilt / Stop-Loss / Goal Hit Banner -->
     <div id="statusBanner" class="status-banner" hidden></div>
@@ -224,6 +287,9 @@
         <div id="insightsPanel" class="panel insights-panel"></div>
       </div>
     </section>
+
+    <!-- VIEW 3: Squads, 30-Day Challenge Badges & Shareable Public Profile -->
+    <section id="viewSquad" class="view-section" hidden></section>
   </main>
 
   <!-- MODAL: Quick Add / Edit Match -->
@@ -365,23 +431,9 @@
         </div>
 
         <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secHenrik">HenrikDev API (Otomatik Senkronizasyon)</h4>
-          <p class="settings-info" data-i18n="henrikInfo" data-i18n-html="true">
-            Valorant dereceli maçlarını ve anlık KP durumunu otomatik çekmek için
-            <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ücretsiz bir API anahtarı alabilirsin. Anahtar yalnızca kendi tarayıcında saklanır.
-          </p>
-          <div class="api-shortcuts-row">
-            <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
-              <span class="icon-slot" data-icon="externalLink"></span>
-              <span data-i18n="btnGetApiKey">HenrikDev API Anahtarı Al</span>
-            </a>
-            <a href="https://discord.com/invite/X3GaVkX2YN" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
-              <span class="icon-slot" data-icon="externalLink"></span>
-              <span data-i18n="btnDiscordKey">Discord (#get-a-key)</span>
-            </a>
-            <a href="https://docs.henrikdev.xyz" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">
-              <span data-i18n="btnApiDocs">Dokümantasyon</span>
-            </a>
+          <div class="settings-heading-row">
+            <h4 class="settings-heading" data-i18n="secHenrik">HenrikDev API (Otomatik Senkronizasyon)</h4>
+            <span id="henrikServerStatusBadge" class="henrik-status-badge" hidden></span>
           </div>
           <div class="form-row-3">
             <div class="form-group">
@@ -397,10 +449,30 @@
               <select id="setRegion" class="input"></select>
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="setApiKey" data-i18n="lblApiKey">HenrikDev API Anahtarı</label>
-            <input type="password" id="setApiKey" class="input" placeholder="HDEV-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" />
-          </div>
+          <details id="byokApiDetails" class="byok-details" open>
+            <summary class="byok-summary" data-i18n="henrikByokSummary">Kendi API Anahtarını Kullan (İsteğe Bağlı / Gelişmiş)</summary>
+            <p class="settings-info" data-i18n="henrikInfo" data-i18n-html="true">
+              Valorant dereceli maçlarını ve anlık KP durumunu otomatik çekmek için
+              <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ücretsiz bir API anahtarı alabilirsin. Anahtar yalnızca kendi tarayıcında saklanır.
+            </p>
+            <div class="api-shortcuts-row">
+              <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
+                <span class="icon-slot" data-icon="externalLink"></span>
+                <span data-i18n="btnGetApiKey">HenrikDev API Anahtarı Al</span>
+              </a>
+              <a href="https://discord.com/invite/X3GaVkX2YN" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
+                <span class="icon-slot" data-icon="externalLink"></span>
+                <span data-i18n="btnDiscordKey">Discord (#get-a-key)</span>
+              </a>
+              <a href="https://docs.henrikdev.xyz" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">
+                <span data-i18n="btnApiDocs">Dokümantasyon</span>
+              </a>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setApiKey" data-i18n="lblApiKey">HenrikDev API Anahtarı</label>
+              <input type="password" id="setApiKey" class="input" placeholder="HDEV-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" />
+            </div>
+          </details>
           <div id="settingsCloudRow" class="settings-cloud-row">
             <div class="settings-cloud-info">
               <span class="icon-slot" data-icon="link"></span>
