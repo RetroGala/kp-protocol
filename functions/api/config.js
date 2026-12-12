@@ -7,11 +7,14 @@ export async function onRequestGet(context) {
     env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || ''
   ).trim();
 
+  const hasServerHenrikKey = Boolean(String(env.HENRIK_API_KEY || '').trim());
+
   return new Response(
     JSON.stringify({
       ok: true,
       supabaseUrl,
       supabasePublishableKey,
+      hasServerHenrikKey,
     }),
     {
       status: 200,

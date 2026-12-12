@@ -16,9 +16,12 @@ export default function handler(req, res) {
     ''
   ).trim();
 
+  const hasServerHenrikKey = Boolean((process.env.HENRIK_API_KEY || '').trim());
+
   return res.status(200).json({
     ok: true,
     supabaseUrl,
     supabasePublishableKey,
+    hasServerHenrikKey,
   });
 }

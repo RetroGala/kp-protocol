@@ -25,13 +25,16 @@ function parseRetryAfterSeconds(res) {
   return Math.max(10, Math.min(70, seconds));
 }
 
-async function henrikFetch(path, apiKey) {
+async function henrikFetch(path, apiKey, { allowServerKey = false } = {}) {
+  const cleanKey = (apiKey || '').trim();
   const headers = {
-    Authorization: apiKey.trim(),
     Accept: 'application/json',
   };
+  if (cleanKey) {
+    headers.Authorization = cleanKey;
+  }
 
-  // Try local proxy first when served via http(s)://
+  // Try local/Vercel proxy first when served via http(s)://
   const canUseProxy = window.location.protocol.startsWith('http');
   if (canUseProxy) {
     try {
@@ -41,9 +44,19 @@ async function henrikFetch(path, apiKey) {
       if (!(res.status === 404 && !contentType.includes('application/json'))) {
         return await parseHenrikResponse(res);
       }
-    } catch {
-      // Network failure on local proxy — fall through to direct fetch
+    } catch (err) {
+      if (err instanceof HenrikHttpError) throw err;
+      // Network failure on local proxy — fall through to direct fetch when user key is present
     }
+  }
+
+  if (!cleanKey) {
+    throw new HenrikHttpError(
+      400,
+      allowServerKey
+        ? 'Sunucu paylaşımlı HenrikDev API anahtarı henüz tanımlı değil. Ayarlar bölümünden kendi anahtarını ekleyebilirsin.'
+        : 'HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.'
+    );
   }
 
   const res = await fetch(`${DIRECT_BASE}${path}`, { headers });
@@ -57,6 +70,13 @@ async function parseHenrikResponse(res) {
     json = text ? JSON.parse(text) : null;
   } catch {
     json = null;
+  }
+
+  if (res.status === 400 && json?.code === 'SERVER_KEY_NOT_CONFIGURED') {
+    throw new HenrikHttpError(
+      400,
+      'HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.'
+    );
   }
 
   if (res.status === 401 || res.status === 403) {
@@ -266,7 +286,7 @@ function mergeDetails(targetMap, parsed) {
   });
 }
 
-async function fetchSingleMatchDetails({ matchId, region, riotName, riotTag, puuid, apiKey }) {
+async function fetchSingleMatchDetails({ matchId, region, riotName, riotTag, puuid, apiKey, allowServerKey = false }) {
   const idEnc = encodeURIComponent(matchId);
   const regEnc = encodeURIComponent(region || 'eu');
 
@@ -275,7 +295,7 @@ async function fetchSingleMatchDetails({ matchId, region, riotName, riotTag, puu
 
   // Primary: v2/match/{matchid}
   try {
-    const resp = await henrikFetch(`/valorant/v2/match/${idEnc}`, apiKey);
+    const resp = await henrikFetch(`/valorant/v2/match/${idEnc}`, apiKey, { allowServerKey });
     const parsed = extractStoredMatchDetails(resp?.data, riotName, riotTag, puuid);
     if (parsed && (parsed.agent || parsed.map || parsed.score || parsed.kda)) {
       return { status: 'found', details: parsed };
@@ -292,7 +312,7 @@ async function fetchSingleMatchDetails({ matchId, region, riotName, riotTag, puu
 
   // Fallback: v4/match/{region}/{matchid}
   try {
-    const resp = await henrikFetch(`/valorant/v4/match/${regEnc}/${idEnc}`, apiKey);
+    const resp = await henrikFetch(`/valorant/v4/match/${regEnc}/${idEnc}`, apiKey, { allowServerKey });
     const parsed = extractStoredMatchDetails(resp?.data, riotName, riotTag, puuid);
     if (parsed && (parsed.agent || parsed.map || parsed.score || parsed.kda)) {
       return { status: 'found', details: parsed };
@@ -313,12 +333,13 @@ export async function enrichMissingMatchesById({
   riotName,
   riotTag,
   puuid = null,
-  apiKey,
+  apiKey = '',
+  allowServerKey = false,
   maxLookups = 12,
   delayMs = 350,
   onProgress,
 }) {
-  if (!apiKey) {
+  if (!apiKey && !allowServerKey) {
     throw new Error('HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.');
   }
 
@@ -345,7 +366,7 @@ export async function enrichMissingMatchesById({
       const nameEnc = encodeURIComponent(riotName.trim());
       const tagEnc = encodeURIComponent(riotTag.trim().replace(/^#/, ''));
       const regEnc = encodeURIComponent(region || 'eu');
-      const mmrResp = await henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey);
+      const mmrResp = await henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey });
       resolvedPuuid = mmrResp?.data?.puuid || null;
     } catch {
       // Fall back to name+tag matching
@@ -368,6 +389,7 @@ export async function enrichMissingMatchesById({
         riotTag,
         puuid: resolvedPuuid,
         apiKey,
+        allowServerKey,
       });
 
       if (res.status === 'found' && res.details) {
@@ -406,11 +428,11 @@ export async function enrichMissingMatchesById({
   };
 }
 
-async function fetchPaginated(buildPath, apiKey, { maxPages = 4, pageSize = 100 } = {}) {
+async function fetchPaginated(buildPath, apiKey, { maxPages = 4, pageSize = 100, allowServerKey = false } = {}) {
   const all = [];
   for (let page = 1; page <= maxPages; page++) {
     try {
-      const resp = await henrikFetch(buildPath(page, pageSize), apiKey);
+      const resp = await henrikFetch(buildPath(page, pageSize), apiKey, { allowServerKey });
       const chunk = Array.isArray(resp?.data) ? resp.data : [];
       if (chunk.length === 0) break;
       all.push(...chunk);
@@ -429,7 +451,8 @@ export async function syncFromHenrikApi({
   riotTag,
   region,
   platform = 'pc',
-  apiKey,
+  apiKey = '',
+  allowServerKey = false,
   existingMissingMatchIds = [],
   unavailableMatchIds = [],
   maxLookups = 10,
@@ -438,7 +461,7 @@ export async function syncFromHenrikApi({
   if (!riotName || !riotTag) {
     throw new Error('Senkronizasyon için Ayarlar bölümünden Riot ID ve Etiket (#Tag) girmelisin.');
   }
-  if (!apiKey) {
+  if (!apiKey && !allowServerKey) {
     throw new Error('HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.');
   }
 
@@ -450,8 +473,8 @@ export async function syncFromHenrikApi({
   // 1. Fetch current MMR + live MMR History (~20 newest games) in parallel
   onProgress?.('Mevcut rank ve son maçlar çekiliyor...');
   const [mmrResp, historyResp] = await Promise.all([
-    henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey),
-    henrikFetch(`/valorant/v1/mmr-history/${regEnc}/${nameEnc}/${tagEnc}`, apiKey),
+    henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
+    henrikFetch(`/valorant/v1/mmr-history/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
   ]);
 
   const puuid = mmrResp?.data?.puuid || null;
@@ -464,7 +487,7 @@ export async function syncFromHenrikApi({
       (page, size) =>
         `/valorant/v2/stored-mmr-history/${regEnc}/${platEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
       apiKey,
-      { maxPages: 10, pageSize: 100 }
+      { maxPages: 10, pageSize: 100, allowServerKey }
     );
   } catch (err) {
     console.warn('v2 stored-mmr-history atlandı, v1 deneniyor:', err.message);
@@ -476,7 +499,7 @@ export async function syncFromHenrikApi({
         (page, size) =>
           `/valorant/v1/stored-mmr-history/${regEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
         apiKey,
-        { maxPages: 10, pageSize: 100 }
+        { maxPages: 10, pageSize: 100, allowServerKey }
       );
     } catch (err) {
       console.warn('v1 stored-mmr-history atlandı:', err.message);
@@ -492,7 +515,7 @@ export async function syncFromHenrikApi({
       (page, size) =>
         `/valorant/v1/stored-matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&page=${page}&size=${size}`,
       apiKey,
-      { maxPages: 10, pageSize: 100 }
+      { maxPages: 10, pageSize: 100, allowServerKey }
     );
     for (const match of storedMatches) {
       mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
@@ -504,7 +527,8 @@ export async function syncFromHenrikApi({
   try {
     const matchResp = await henrikFetch(
       `/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`,
-      apiKey
+      apiKey,
+      { allowServerKey }
     );
     const list = Array.isArray(matchResp?.data) ? matchResp.data : [];
     for (const match of list) {
@@ -562,6 +586,7 @@ export async function syncFromHenrikApi({
       riotTag,
       puuid,
       apiKey,
+      allowServerKey,
       maxLookups,
       delayMs: 350,
       onProgress,

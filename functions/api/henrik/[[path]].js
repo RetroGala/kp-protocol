@@ -1,7 +1,12 @@
 // Cloudflare Pages Function proxy for /api/henrik/*
+// Supports BYOK (user's Authorization header) and optional shared server HENRIK_API_KEY fallback.
+
+const ALLOWED_SHARED_PATH_RE =
+  /^\/valorant\/(v1\/account|v2\/mmr|v1\/mmr-history|v1\/stored-mmr-history|v2\/stored-mmr-history|v1\/stored-matches|v3\/matches|v2\/match|v4\/match)\//;
+const IMMUTABLE_MATCH_RE = /^\/valorant\/v[24]\/match\//;
 
 export async function onRequest(context) {
-  const { request, params } = context;
+  const { request, params, env } = context;
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -13,12 +18,22 @@ export async function onRequest(context) {
     return new Response(null, { status: 204, headers: corsHeaders });
   }
 
-  const apiKey = (request.headers.get('Authorization') || '').trim();
+  const userKey = (request.headers.get('Authorization') || '').trim();
+  const serverKey = String(env?.HENRIK_API_KEY || '').trim();
+  const usingSharedKey = !userKey;
+  const apiKey = userKey || serverKey;
+
   if (!apiKey) {
-    return new Response(JSON.stringify({ error: 'Missing Authorization API key.' }), {
-      status: 400,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({
+        error: 'HenrikDev API key required.',
+        code: 'SERVER_KEY_NOT_CONFIGURED',
+      }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
   }
 
   const parts = Array.isArray(params.path) ? params.path.join('/') : params.path || '';
@@ -28,6 +43,16 @@ export async function onRequest(context) {
       status: 403,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
+  }
+
+  if (usingSharedKey && !ALLOWED_SHARED_PATH_RE.test(cleanPath)) {
+    return new Response(
+      JSON.stringify({ error: 'Endpoint not permitted with shared server key.' }),
+      {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
   }
 
   const reqUrl = new URL(request.url);
@@ -46,6 +71,14 @@ export async function onRequest(context) {
   for (const h of ['retry-after', 'x-ratelimit-reset']) {
     const v = upstream.headers.get(h);
     if (v) respHeaders.set(h, v);
+  }
+  if (usingSharedKey && upstream.status === 200) {
+    respHeaders.set(
+      'Cache-Control',
+      IMMUTABLE_MATCH_RE.test(cleanPath)
+        ? 'public, s-maxage=3600, stale-while-revalidate=600'
+        : 'public, s-maxage=45, stale-while-revalidate=60'
+    );
   }
 
   return new Response(await upstream.text(), {

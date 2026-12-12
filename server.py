@@ -163,9 +163,14 @@ class TrackerHandler(SimpleHTTPRequestHandler):
             self._send_json(500, {"error": f"Veritabanı yazma hatası: {exc}"})
 
     def _proxy_henrik(self):
-        api_key = self.headers.get("Authorization", "").strip()
+        user_key = self.headers.get("Authorization", "").strip()
+        server_key = os.environ.get("HENRIK_API_KEY", "").strip()
+        api_key = user_key or server_key
         if not api_key:
-            self._send_json(400, {"error": "API anahtarı (Authorization header) eksik."})
+            self._send_json(400, {
+                "error": "HenrikDev API anahtarı eksik.",
+                "code": "SERVER_KEY_NOT_CONFIGURED",
+            })
             return
 
         upstream_path = self.path[len("/api/henrik"):]
@@ -295,12 +300,14 @@ class TrackerHandler(SimpleHTTPRequestHandler):
             os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
             or os.environ.get("SUPABASE_ANON_KEY", "").strip()
         )
+        has_server_henrik_key = bool(os.environ.get("HENRIK_API_KEY", "").strip())
         self._send_json(
             200,
             {
                 "ok": True,
                 "supabaseUrl": supabase_url,
                 "supabasePublishableKey": supabase_pub_key,
+                "hasServerHenrikKey": has_server_henrik_key,
             },
         )
 

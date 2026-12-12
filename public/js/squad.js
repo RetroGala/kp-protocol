@@ -1,0 +1,485 @@
+// 30-Day Challenge Badges, Shareable Public Profile (?u=<slug>), & Friends Squads Leaderboard (?join=<CODE>).
+
+import { getRankById } from './constants.js';
+import { renderRankVisual } from './assets.js';
+import { ICONS } from './icons.js';
+import { getLang, getRankLabel, t } from './i18n.js';
+import { computeChallengeBadges, getDefaultPublicSlug } from './store.js';
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function fmtSigned(num) {
+  const n = Number(num) || 0;
+  return n > 0 ? `+${n}` : `${n}`;
+}
+
+function getBaseShareUrl() {
+  if (typeof window === 'undefined') return 'https://kp-protocol.vercel.app';
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
+function renderBadgesHtml(unlockedSet, progressMap = null) {
+  const badgeOrder = [
+    { id: 'streak_3', icon: ICONS.flame },
+    { id: 'streak_7', icon: ICONS.flame },
+    { id: 'streak_14', icon: ICONS.crown },
+    { id: 'goal_30', icon: ICONS.trophy },
+    { id: 'iron_mental', icon: ICONS.shield },
+    { id: 'climber_200', icon: ICONS.award },
+  ];
+
+  return badgeOrder
+    .map((b) => {
+      const unlocked = unlockedSet.has(b.id);
+      const prog = progressMap?.get(b.id);
+      const progText = prog ? `${prog.progress}/${prog.target}` : unlocked ? t('badgeUnlocked') : t('badgeLocked');
+      return `
+        <div class="badge-card ${unlocked ? 'is-unlocked' : 'is-locked'}">
+          <div class="badge-icon-wrap">${b.icon}</div>
+          <div class="badge-body">
+            <div class="badge-title-row">
+              <span class="badge-title">${esc(t(`badge_${b.id}_title`))}</span>
+              <span class="badge-state-pill">${esc(progText)}</span>
+            </div>
+            <div class="badge-desc">${esc(t(`badge_${b.id}_desc`))}</div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+export function renderSquadView({
+  container,
+  profile,
+  user,
+  mySnapshot,
+  squads = [],
+  activeSquadId = null,
+  sortBy = 'week_kp',
+  loading = false,
+}) {
+  if (!container) return;
+
+  const isTr = getLang() === 'tr';
+  const challenge = computeChallengeBadges(profile?.matches || [], profile?.settings || {});
+  const progressMap = new Map(challenge.badges.map((b) => [b.id, b]));
+  const unlockedSet = new Set(challenge.badges.filter((b) => b.unlocked).map((b) => b.id));
+
+  const effectiveSlug =
+    mySnapshot?.slug || (user ? getDefaultPublicSlug(profile, user) : 'player');
+  const isPublic = Boolean(mySnapshot?.is_public);
+  const publicUrl = `${getBaseShareUrl()}?u=${encodeURIComponent(effectiveSlug)}`;
+
+  // 1. Challenge & Public Profile Left Column
+  const publicProfileCardHtml = user
+    ? `
+      <form id="publicProfileForm" class="public-profile-form">
+        <label class="checkbox-row public-toggle-row">
+          <input type="checkbox" id="togglePublicProfile" ${isPublic ? 'checked' : ''} />
+          <span>${esc(t('pubToggleLabel'))}</span>
+        </label>
+        <div class="form-group">
+          <label class="form-label" for="publicSlugInput">${esc(t('pubSlugLabel'))}</label>
+          <div class="slug-input-row">
+            <span class="slug-prefix">?u=</span>
+            <input
+              type="text"
+              id="publicSlugInput"
+              class="input input-rounded"
+              value="${esc(effectiveSlug)}"
+              minlength="3"
+              maxlength="29"
+              pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{2,29}"
+              required
+            />
+          </div>
+        </div>
+        <div class="public-link-box">
+          <span class="public-link-text" title="${esc(publicUrl)}">${esc(publicUrl)}</span>
+        </div>
+        <div class="public-actions-row">
+          <button type="submit" id="btnSavePublicProfile" class="btn btn-sm btn-primary btn-rounded">
+            <span>${esc(t('btnSavePublic'))}</span>
+          </button>
+          <button type="button" id="btnCopyProfileLink" class="btn btn-sm btn-secondary btn-rounded" data-copy-text="${esc(publicUrl)}">
+            <span class="icon-slot" style="width:14px;height:14px;">${ICONS.copy}</span>
+            <span>${esc(t('btnCopyLink'))}</span>
+          </button>
+          <button type="button" id="btnPreviewPublicProfile" class="btn btn-sm btn-ghost btn-rounded" ${isPublic ? '' : 'disabled'} data-preview-slug="${esc(effectiveSlug)}">
+            <span class="icon-slot" style="width:14px;height:14px;">${ICONS.externalLink}</span>
+            <span>${esc(t('btnPreviewPublic'))}</span>
+          </button>
+        </div>
+      </form>
+    `
+    : `
+      <div class="squad-signin-box">
+        <p class="form-hint">${esc(t('pubSignInCta'))}</p>
+        <button type="button" class="btn btn-sm btn-primary btn-rounded" data-open-auth-modal>
+          <span class="icon-slot" style="width:14px;height:14px;">${ICONS.cloud}</span>
+          <span>${esc(t('btnCloudSignIn'))}</span>
+        </button>
+      </div>
+    `;
+
+  // 2. Squads Leaderboard Right Column
+  const selectedSquad =
+    squads.find((s) => s.id === activeSquadId) || squads[0] || null;
+
+  let squadBodyHtml = '';
+  if (!user) {
+    squadBodyHtml = `
+      <div class="squad-signin-box is-featured">
+        <div class="squad-signin-icon">${ICONS.users}</div>
+        <p>${esc(t('squadSignInCta'))}</p>
+        <button type="button" class="btn btn-primary btn-rounded" data-open-auth-modal>
+          <span class="icon-slot" style="width:15px;height:15px;">${ICONS.cloud}</span>
+          <span>${esc(t('btnCloudSignIn'))}</span>
+        </button>
+      </div>
+    `;
+  } else {
+    const formsHtml = `
+      <div class="squad-forms-grid">
+        <form id="createSquadForm" class="squad-inline-form">
+          <input
+            type="text"
+            id="createSquadNameInput"
+            class="input input-rounded"
+            minlength="2"
+            maxlength="40"
+            required
+            placeholder="${esc(t('squadCreatePlaceholder'))}"
+          />
+          <button type="submit" class="btn btn-sm btn-primary btn-rounded">
+            <span class="icon-slot" style="width:14px;height:14px;">${ICONS.plus}</span>
+            <span>${esc(t('btnCreateSquad'))}</span>
+          </button>
+        </form>
+        <form id="joinSquadForm" class="squad-inline-form">
+          <input
+            type="text"
+            id="joinSquadCodeInput"
+            class="input input-rounded squad-code-input"
+            minlength="4"
+            maxlength="10"
+            required
+            placeholder="${esc(t('squadJoinPlaceholder'))}"
+          />
+          <button type="submit" class="btn btn-sm btn-secondary btn-rounded">
+            <span>${esc(t('btnJoinSquad'))}</span>
+          </button>
+        </form>
+      </div>
+    `;
+
+    const tabsHtml =
+      squads.length > 0
+        ? `
+          <div class="squad-pills-row">
+            ${squads
+              .map(
+                (sq) => `
+                  <button
+                    type="button"
+                    class="squad-pill ${selectedSquad?.id === sq.id ? 'active' : ''}"
+                    data-select-squad="${esc(sq.id)}"
+                  >
+                    <span>${esc(sq.name)}</span>
+                    <span class="squad-pill-count">${sq.members?.length || 0}</span>
+                  </button>
+                `
+              )
+              .join('')}
+          </div>
+        `
+        : '';
+
+    let boardHtml = '';
+    if (loading) {
+      boardHtml = `<div class="squad-empty-state"><p>${isTr ? 'Ekipler yükleniyor...' : 'Loading squads...'}</p></div>`;
+    } else if (!selectedSquad) {
+      boardHtml = `
+        <div class="squad-empty-state">
+          <div class="squad-empty-icon">${ICONS.trophy}</div>
+          <h4>${esc(t('squadEmptyTitle'))}</h4>
+          <p>${esc(t('squadEmptySub'))}</p>
+        </div>
+      `;
+    } else {
+      const inviteLink = `${getBaseShareUrl()}?join=${encodeURIComponent(selectedSquad.invite_code)}`;
+      const sortedMembers = [...(selectedSquad.members || [])].sort((a, b) => {
+        const sa = a.snapshot || {};
+        const sb = b.snapshot || {};
+        if (sortBy === 'current_streak') {
+          return (sb.current_streak || 0) - (sa.current_streak || 0) || (sb.week_kp || 0) - (sa.week_kp || 0);
+        }
+        if (sortBy === 'today_kp') {
+          return (sb.today_kp || 0) - (sa.today_kp || 0) || (sb.week_kp || 0) - (sa.week_kp || 0);
+        }
+        return (sb.week_kp || 0) - (sa.week_kp || 0) || (sb.current_streak || 0) - (sa.current_streak || 0);
+      });
+
+      const rowsHtml = sortedMembers
+        .map((mem, idx) => {
+          const snap = mem.snapshot;
+          const isMe = mem.user_id === user.id;
+          const rank = getRankById(snap?.current_rank_id || 19);
+          const name = snap?.display_name || (isMe ? (profile?.label || 'Sen') : (isTr ? 'Oyuncu' : 'Player'));
+          const weekKp = Number(snap?.week_kp) || 0;
+          const todayKp = Number(snap?.today_kp) || 0;
+          const streak = Number(snap?.current_streak) || 0;
+          const goalHit = Boolean(snap?.today_goal_hit);
+          const todayBadge = goalHit
+            ? `<span class="lb-today-badge is-goal">${esc(t('squadGoalHit'))} (${fmtSigned(todayKp)})</span>`
+            : todayKp !== 0
+            ? `<span class="lb-today-badge ${todayKp > 0 ? 'is-pos' : 'is-neg'}">${fmtSigned(todayKp)} KP</span>`
+            : `<span class="lb-today-badge is-idle">${esc(t('squadNoMatch'))}</span>`;
+
+          const pubBtn = snap?.is_public && snap?.slug
+            ? `<button type="button" class="btn btn-icon-sm btn-ghost" data-preview-slug="${esc(snap.slug)}" title="${esc(t('btnPreviewPublic'))}">${ICONS.externalLink}</button>`
+            : '';
+
+          return `
+            <div class="lb-row ${isMe ? 'is-me' : ''} ${idx < 3 ? `is-top-${idx + 1}` : ''}">
+              <div class="lb-pos">#${idx + 1}</div>
+              <div class="lb-player">
+                ${renderRankVisual(rank, { size: 34 })}
+                <div class="lb-player-meta">
+                  <div class="lb-player-name">
+                    <span>${esc(name)}</span>
+                    ${isMe ? `<span class="lb-me-tag">${isTr ? 'SEN' : 'YOU'}</span>` : ''}
+                    ${pubBtn}
+                  </div>
+                  <div class="lb-player-sub">
+                    <span>${esc(getRankLabel(rank))} (${snap?.current_kp ?? 0} KP)</span>
+                    <span>•</span>
+                    <span>${snap?.week_wins ?? 0}${isTr ? 'G' : 'W'}-${snap?.week_losses ?? 0}${isTr ? 'M' : 'L'}</span>
+                    <span>•</span>
+                    <span>${esc(t('squadWeekGoalDays', { n: snap?.week_goal_days ?? 0 }))}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="lb-metrics">
+                ${todayBadge}
+                <span class="lb-streak-pill" title="Streak">🔥 ${streak}${isTr ? 'g' : 'd'}</span>
+                <div class="lb-week-kp ${weekKp >= 0 ? 'pos' : 'neg'}">${fmtSigned(weekKp)} KP</div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      boardHtml = `
+        <div class="squad-active-header">
+          <div class="squad-active-meta">
+            <h4 class="squad-active-title">${esc(selectedSquad.name)}</h4>
+            <div class="squad-code-chips">
+              <span class="squad-member-chip">${esc(t('squadMembersCount', { n: sortedMembers.length }))}</span>
+              <button type="button" class="squad-code-chip" data-copy-text="${esc(selectedSquad.invite_code)}" title="Kopyala">
+                <span>${esc(t('squadInviteCodeLabel'))} <strong>${esc(selectedSquad.invite_code)}</strong></span>
+                <span class="icon-slot" style="width:12px;height:12px;">${ICONS.copy}</span>
+              </button>
+              <button type="button" class="btn btn-xs btn-secondary btn-rounded" data-copy-text="${esc(inviteLink)}">
+                <span class="icon-slot" style="width:12px;height:12px;">${ICONS.share}</span>
+                <span>${esc(t('btnCopyInviteLink'))}</span>
+              </button>
+            </div>
+          </div>
+          <div class="squad-header-actions">
+            <button type="button" id="btnRefreshSquads" class="btn btn-xs btn-ghost btn-rounded" title="Yenile">
+              <span class="icon-slot" style="width:13px;height:13px;">${ICONS.sync}</span>
+            </button>
+            <button type="button" class="btn btn-xs btn-danger-outline btn-rounded" data-leave-squad="${esc(selectedSquad.id)}">
+              <span>${esc(t('btnLeaveSquad'))}</span>
+            </button>
+          </div>
+        </div>
+        <div class="squad-sort-bar">
+          <button type="button" class="seg-btn ${sortBy === 'week_kp' ? 'active' : ''}" data-squad-sort="week_kp">${esc(t('squadSortWeek'))}</button>
+          <button type="button" class="seg-btn ${sortBy === 'current_streak' ? 'active' : ''}" data-squad-sort="current_streak">${esc(t('squadSortStreak'))}</button>
+          <button type="button" class="seg-btn ${sortBy === 'today_kp' ? 'active' : ''}" data-squad-sort="today_kp">${esc(t('squadSortToday'))}</button>
+        </div>
+        <div class="lb-list">${rowsHtml}</div>
+      `;
+    }
+
+    squadBodyHtml = `${formsHtml}${tabsHtml}${boardHtml}`;
+  }
+
+  container.innerHTML = `
+    <div class="squad-grid">
+      <div class="squad-left-col">
+        <div class="panel challenge-panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">${esc(t('challengeTitle'))}</h3>
+              <p class="panel-sub">${esc(t('challengeSub'))}</p>
+            </div>
+            <span class="challenge-progress-pill">${esc(t('challengeDaysProgress', { done: challenge.totalGoalDays }))}</span>
+          </div>
+          <div class="challenge-progress-track">
+            <div class="challenge-progress-fill" style="width:${challenge.challenge30Pct}%;"></div>
+          </div>
+          <div class="badges-grid">
+            ${renderBadgesHtml(unlockedSet, progressMap)}
+          </div>
+        </div>
+
+        <div class="panel public-share-panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">${esc(t('pubTitle'))}</h3>
+              <p class="panel-sub">${esc(t('pubSub'))}</p>
+            </div>
+          </div>
+          ${publicProfileCardHtml}
+        </div>
+      </div>
+
+      <div class="squad-right-col">
+        <div class="panel squad-league-panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">${esc(t('squadTitle'))}</h3>
+              <p class="panel-sub">${esc(t('squadSub'))}</p>
+            </div>
+          </div>
+          ${squadBodyHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderPublicProfileView({
+  container,
+  snapshot = null,
+  loading = false,
+  error = '',
+}) {
+  if (!container) return;
+  const isTr = getLang() === 'tr';
+
+  const topBar = `
+    <div class="pub-view-topbar">
+      <div class="pub-view-title-wrap">
+        <span class="icon-slot" style="width:18px;height:18px;color:var(--val-red);">${ICONS.trophy}</span>
+        <span>${esc(t('pubViewHeader'))}</span>
+      </div>
+      <button type="button" id="btnExitPublicProfile" class="btn btn-sm btn-primary btn-rounded">
+        <span class="icon-slot" style="width:14px;height:14px;">${ICONS.arrowLeft}</span>
+        <span>${esc(t('btnExitPublic'))}</span>
+      </button>
+    </div>
+  `;
+
+  if (loading) {
+    container.innerHTML = `${topBar}<div class="panel pub-empty-panel"><p>${isTr ? 'Profil yükleniyor...' : 'Loading player profile...'}</p></div>`;
+    return;
+  }
+
+  if (error || !snapshot) {
+    container.innerHTML = `
+      ${topBar}
+      <div class="panel pub-empty-panel">
+        <div class="squad-empty-icon">${ICONS.warning}</div>
+        <h3>${esc(t('pubViewNotFound'))}</h3>
+        <p>${esc(error || t('pubViewNotFoundSub'))}</p>
+      </div>
+    `;
+    return;
+  }
+
+  const rank = getRankById(snapshot.current_rank_id || 19);
+  const unlockedSet = new Set(Array.isArray(snapshot.badges) ? snapshot.badges : []);
+  const recentDays = Array.isArray(snapshot.recent_days) ? snapshot.recent_days : [];
+
+  const heatmapHtml = recentDays
+    .map((day) => {
+      const cls =
+        day.status === 'goal'
+          ? 'is-goal'
+          : day.status === 'partial'
+          ? 'is-partial'
+          : day.status === 'stoploss'
+          ? 'is-stoploss'
+          : day.status === 'negative'
+          ? 'is-negative'
+          : 'is-empty';
+      const tip = `${day.d}: ${fmtSigned(day.kp)} KP (${day.w || 0}${isTr ? 'G' : 'W'}-${day.l || 0}${isTr ? 'M' : 'L'})`;
+      return `
+        <div class="hm-cell ${cls}" title="${esc(tip)}">
+          <span class="hm-day">${esc(String(day.d || '').slice(-2))}</span>
+          <span class="hm-kp">${day.kp !== 0 ? fmtSigned(day.kp) : '·'}</span>
+        </div>
+      `;
+    })
+    .join('');
+
+  container.innerHTML = `
+    ${topBar}
+    <div class="panel pub-hero-card">
+      <div class="pub-hero-left">
+        ${renderRankVisual(rank, { size: 76 })}
+        <div class="pub-hero-identity">
+          <div class="pub-hero-kicker">${esc(getRankLabel(rank))} • ${snapshot.current_kp ?? 0} KP</div>
+          <h2 class="pub-hero-name">${esc(snapshot.display_name)}</h2>
+          <div class="pub-hero-chips">
+            <span class="hero-streak-pill">🔥 ${esc(t('heroStreakPill', { n: snapshot.current_streak || 0 }))}</span>
+            <span class="pub-chip">${esc(t('pubDailyGoal'))}: +${snapshot.daily_goal || 25} KP</span>
+            ${snapshot.best_agent ? `<span class="pub-chip">${esc(t('shareBestAgent'))}: ${esc(snapshot.best_agent)}</span>` : ''}
+            ${snapshot.best_map ? `<span class="pub-chip">${esc(t('shareBestMap'))}: ${esc(snapshot.best_map)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="pub-stats-grid">
+        <div class="pub-stat">
+          <span>${esc(t('pubWeeklyKp'))}</span>
+          <strong class="${(snapshot.week_kp || 0) >= 0 ? 'pos' : 'neg'}">${fmtSigned(snapshot.week_kp || 0)} KP</strong>
+        </div>
+        <div class="pub-stat">
+          <span>${esc(t('pubMonthlyKp'))}</span>
+          <strong class="${(snapshot.month_kp || 0) >= 0 ? 'pos' : 'neg'}">${fmtSigned(snapshot.month_kp || 0)} KP</strong>
+        </div>
+        <div class="pub-stat">
+          <span>${esc(t('pubBestStreak'))}</span>
+          <strong>${snapshot.best_streak || 0}${isTr ? 'g' : 'd'}</strong>
+        </div>
+        <div class="pub-stat">
+          <span>30g Challenge</span>
+          <strong>${snapshot.total_goal_days || 0} / 30</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="pub-bottom-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">${esc(t('pubHeatmapTitle'))}</h3>
+            <p class="panel-sub">+${snapshot.daily_goal || 25} KP ${isTr ? 'hedef disiplini' : 'goal discipline'}</p>
+          </div>
+        </div>
+        <div class="hm-grid">${heatmapHtml}</div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">${esc(t('challengeTitle'))}</h3>
+            <p class="panel-sub">${esc(t('challengeDaysProgress', { done: snapshot.total_goal_days || 0 }))}</p>
+          </div>
+        </div>
+        <div class="badges-grid">${renderBadgesHtml(unlockedSet)}</div>
+      </div>
+    </div>
+  `;
+}

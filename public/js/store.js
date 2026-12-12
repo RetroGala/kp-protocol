@@ -841,3 +841,206 @@ export function getAvailableSeasons(matches) {
   }
   return Array.from(set).sort((a, b) => b.localeCompare(a));
 }
+
+export function sanitizePublicSlug(raw, fallbackSuffix = 'kp') {
+  let clean = String(raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '_')
+    .replace(/^[_-]+|[_-]+$/g, '')
+    .slice(0, 29);
+  if (!clean || !/^[a-z0-9]/.test(clean)) {
+    clean = `u_${clean}`.replace(/^[_-]+/, '');
+  }
+  if (clean.length < 3) {
+    clean = `${clean}_${fallbackSuffix}`.slice(0, 29);
+  }
+  if (!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(clean)) {
+    clean = `agent_${String(fallbackSuffix).replace(/[^a-z0-9]/g, '0') || '001'}`.slice(0, 29);
+  }
+  return clean;
+}
+
+export function getDefaultPublicSlug(profile, user) {
+  const s = profile?.settings || {};
+  const idSuffix = String(user?.id || '0000').replace(/[^a-z0-9]/gi, '').slice(0, 4).toLowerCase() || '001';
+  const base =
+    (s.riotName && s.riotTag && `${s.riotName}_${s.riotTag}`) ||
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    (user?.email ? user.email.split('@')[0] : '') ||
+    profile?.label ||
+    'agent';
+  const prefix = sanitizePublicSlug(base, idSuffix).slice(0, 24);
+  return sanitizePublicSlug(`${prefix}_${idSuffix}`, idSuffix);
+}
+
+export function computeChallengeBadges(matches, settings, { includeDemo = false } = {}) {
+  const list = includeDemo
+    ? matches || []
+    : (matches || []).filter((m) => m && m.source !== 'demo');
+
+  const dailyGoal = Math.max(1, Number(settings?.dailyGoal) || 25);
+  const stopLossLimit = Math.max(10, Math.abs(Number(settings?.stopLossLimit) || 30));
+  const streaks = computeStreaks(list, dailyGoal);
+
+  const now = new Date();
+  const curMonthSum = computeMonthSummary(list, now.getFullYear(), now.getMonth(), {
+    dailyGoal,
+    stopLossLimit,
+  });
+
+  // Check if any calendar month achieved >= +200 net KP
+  const monthNetMap = new Map();
+  for (const m of list) {
+    if (!m?.date || m.date.length < 7) continue;
+    const ym = m.date.slice(0, 7);
+    monthNetMap.set(ym, (monthNetMap.get(ym) || 0) + (Number(m.kp) || 0));
+  }
+  let bestMonthNet = 0;
+  for (const net of monthNetMap.values()) {
+    if (net > bestMonthNet) bestMonthNet = net;
+  }
+
+  const badgeDefs = [
+    {
+      id: 'streak_3',
+      unlocked: streaks.bestStreak >= 3,
+      progress: Math.min(3, streaks.bestStreak),
+      target: 3,
+    },
+    {
+      id: 'streak_7',
+      unlocked: streaks.bestStreak >= 7,
+      progress: Math.min(7, streaks.bestStreak),
+      target: 7,
+    },
+    {
+      id: 'streak_14',
+      unlocked: streaks.bestStreak >= 14,
+      progress: Math.min(14, streaks.bestStreak),
+      target: 14,
+    },
+    {
+      id: 'goal_30',
+      unlocked: streaks.totalGoalDays >= 30,
+      progress: Math.min(30, streaks.totalGoalDays),
+      target: 30,
+    },
+    {
+      id: 'iron_mental',
+      unlocked: curMonthSum.playedDays >= 7 && curMonthSum.stopLossDays === 0,
+      progress: curMonthSum.stopLossDays === 0 ? Math.min(7, curMonthSum.playedDays) : 0,
+      target: 7,
+    },
+    {
+      id: 'climber_200',
+      unlocked: bestMonthNet >= 200,
+      progress: Math.max(0, Math.min(200, Math.round(bestMonthNet))),
+      target: 200,
+    },
+  ];
+
+  return {
+    totalGoalDays: streaks.totalGoalDays,
+    challenge30Pct: Math.min(100, Math.round((streaks.totalGoalDays / 30) * 100)),
+    currentStreak: streaks.currentStreak,
+    bestStreak: streaks.bestStreak,
+    badges: badgeDefs,
+  };
+}
+
+export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic = false } = {}) {
+  const s = profile?.settings || {};
+  const realMatches = (profile?.matches || []).filter((m) => m && m.source !== 'demo');
+  const dailyGoal = Math.max(1, Number(s.dailyGoal) || 25);
+  const stopLossLimit = Math.max(10, Math.abs(Number(s.stopLossLimit) || 30));
+  const byDate = groupMatchesByDate(realMatches);
+
+  const now = new Date();
+  const todayKey = formatDateKey(now);
+  const todaySum = summarizeDay(byDate.get(todayKey) || [], dailyGoal, stopLossLimit);
+
+  // Current Mon-Sun week summary
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dayOffset = (mon.getDay() + 6) % 7;
+  mon.setDate(mon.getDate() - dayOffset);
+
+  let weekKp = 0;
+  let weekWins = 0;
+  let weekLosses = 0;
+  let weekGoalDays = 0;
+  for (let i = 0; i < 7; i++) {
+    const cur = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+    const dk = formatDateKey(cur);
+    const list = byDate.get(dk) || [];
+    if (list.length > 0) {
+      const ds = summarizeDay(list, dailyGoal, stopLossLimit);
+      weekKp += ds.netKp;
+      weekWins += ds.wins;
+      weekLosses += ds.losses;
+      if (ds.goalReached) weekGoalDays += 1;
+    }
+  }
+
+  const monthSum = computeMonthSummary(realMatches, now.getFullYear(), now.getMonth(), {
+    dailyGoal,
+    stopLossLimit,
+  });
+  const challenge = computeChallengeBadges(realMatches, { dailyGoal, stopLossLimit });
+  const mapAgent = computeMapAndAgentStats(realMatches);
+
+  const recentDays = [];
+  for (let i = 29; i >= 0; i--) {
+    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const dk = formatDateKey(dt);
+    const list = byDate.get(dk) || [];
+    const ds = summarizeDay(list, dailyGoal, stopLossLimit);
+    recentDays.push({
+      d: dk,
+      kp: ds.netKp,
+      status: ds.status,
+      w: ds.wins,
+      l: ds.losses,
+    });
+  }
+
+  const displayNameRaw =
+    (s.riotName && s.riotTag && `${s.riotName}#${s.riotTag}`) ||
+    (profile?.label && profile.label !== 'Ana Hesap' ? profile.label : '') ||
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    (user?.email ? user.email.split('@')[0] : '') ||
+    profile?.label ||
+    'KP Agent';
+
+  const finalSlug = slug
+    ? sanitizePublicSlug(slug, String(user?.id || '001').slice(0, 4))
+    : getDefaultPublicSlug(profile, user);
+
+  return {
+    user_id: user.id,
+    slug: finalSlug,
+    display_name: String(displayNameRaw).trim().slice(0, 48) || 'KP Agent',
+    is_public: Boolean(isPublic),
+    current_rank_id: Number(s.currentRankId) || 19,
+    current_kp: Math.max(0, Number(s.currentKp) || 0),
+    target_rank_id: Number(s.targetRankId) || 21,
+    daily_goal: dailyGoal,
+    today_kp: todaySum.netKp,
+    today_goal_hit: todaySum.goalReached,
+    week_kp: weekKp,
+    week_wins: weekWins,
+    week_losses: weekLosses,
+    week_goal_days: weekGoalDays,
+    month_kp: monthSum.netKp,
+    month_goal_days: monthSum.goalDays,
+    month_played_days: monthSum.playedDays,
+    current_streak: challenge.currentStreak,
+    best_streak: challenge.bestStreak,
+    total_goal_days: challenge.totalGoalDays,
+    best_agent: mapAgent.bestAgent?.name || '',
+    best_map: mapAgent.bestMap?.name || '',
+    recent_days: recentDays,
+    badges: challenge.badges.filter((b) => b.unlocked).map((b) => b.id),
+  };
+}
