@@ -453,6 +453,8 @@ export async function syncFromHenrikApi({
   platform = 'pc',
   apiKey = '',
   allowServerKey = false,
+  existingKnownMatchIds = [],
+  incremental = false,
   existingMissingMatchIds = [],
   unavailableMatchIds = [],
   maxLookups = 10,
@@ -465,12 +467,18 @@ export async function syncFromHenrikApi({
     throw new Error('HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.');
   }
 
+  const usingSharedKey = !(apiKey || '').trim() && allowServerKey;
+  const knownSet = new Set((existingKnownMatchIds || []).filter(Boolean));
+  const isIncremental = usingSharedKey && incremental && knownSet.size > 0;
+  const archiveMaxPages = usingSharedKey ? 1 : 10;
+  const effectiveMaxLookups = usingSharedKey ? 0 : maxLookups;
+
   const nameEnc = encodeURIComponent(riotName.trim());
   const tagEnc = encodeURIComponent(riotTag.trim().replace(/^#/, ''));
   const regEnc = encodeURIComponent(region || 'eu');
   const platEnc = encodeURIComponent(platform || 'pc');
 
-  // 1. Fetch current MMR + live MMR History (~20 newest games) in parallel
+  // 1. Fetch current MMR + live MMR History (~20 newest games) in parallel (2 requests)
   onProgress?.('Mevcut rank ve son maçlar çekiliyor...');
   const [mmrResp, historyResp] = await Promise.all([
     henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
@@ -478,64 +486,74 @@ export async function syncFromHenrikApi({
   ]);
 
   const puuid = mmrResp?.data?.puuid || null;
+  const liveHistoryList = Array.isArray(historyResp?.data) ? historyResp.data : [];
+  const hasNewLiveMatches = liveHistoryList.some((item) => {
+    const mid = item?.match_id || item?.matches_id;
+    return !mid || !knownSet.has(mid);
+  });
 
-  // 2. Fetch paginated Stored MMR History archive (up to 1000 matches across seasons)
-  onProgress?.('Geçmiş KP arşivi taranıyor...');
+  // 2. Fetch Stored MMR History archive (skipped in shared-key incremental mode to save quota)
   let storedHistoryList = [];
-  try {
-    storedHistoryList = await fetchPaginated(
-      (page, size) =>
-        `/valorant/v2/stored-mmr-history/${regEnc}/${platEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
-      apiKey,
-      { maxPages: 10, pageSize: 100, allowServerKey }
-    );
-  } catch (err) {
-    console.warn('v2 stored-mmr-history atlandı, v1 deneniyor:', err.message);
-  }
-
-  if (storedHistoryList.length === 0) {
+  if (!isIncremental) {
+    onProgress?.('Geçmiş KP arşivi taranıyor...');
     try {
       storedHistoryList = await fetchPaginated(
         (page, size) =>
-          `/valorant/v1/stored-mmr-history/${regEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
+          `/valorant/v2/stored-mmr-history/${regEnc}/${platEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
         apiKey,
-        { maxPages: 10, pageSize: 100, allowServerKey }
+        { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
       );
     } catch (err) {
-      console.warn('v1 stored-mmr-history atlandı:', err.message);
+      console.warn('v2 stored-mmr-history atlandı, v1 deneniyor:', err.message);
+    }
+
+    if (storedHistoryList.length === 0) {
+      try {
+        storedHistoryList = await fetchPaginated(
+          (page, size) =>
+            `/valorant/v1/stored-mmr-history/${regEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
+          apiKey,
+          { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
+        );
+      } catch (err) {
+        console.warn('v1 stored-mmr-history atlandı:', err.message);
+      }
     }
   }
 
   // 3. Best-effort enrichment (Agent, Score, KDA) from Stored Matches + live v3 Matches
-  onProgress?.('Ajan, skor ve KDA detayları eşleştiriliyor...');
   const detailsByMatchId = new Map();
-
-  try {
-    const storedMatches = await fetchPaginated(
-      (page, size) =>
-        `/valorant/v1/stored-matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&page=${page}&size=${size}`,
-      apiKey,
-      { maxPages: 10, pageSize: 100, allowServerKey }
-    );
-    for (const match of storedMatches) {
-      mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
+  if (!isIncremental) {
+    onProgress?.('Ajan, skor ve KDA detayları eşleştiriliyor...');
+    try {
+      const storedMatches = await fetchPaginated(
+        (page, size) =>
+          `/valorant/v1/stored-matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&page=${page}&size=${size}`,
+        apiKey,
+        { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
+      );
+      for (const match of storedMatches) {
+        mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
+      }
+    } catch (err) {
+      console.warn('Stored matches detay zenginleştirme atlandı:', err.message);
     }
-  } catch (err) {
-    console.warn('Stored matches detay zenginleştirme atlandı:', err.message);
   }
 
-  try {
-    const matchResp = await henrikFetch(
-      `/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`,
-      apiKey,
-      { allowServerKey }
-    );
-    const list = Array.isArray(matchResp?.data) ? matchResp.data : [];
-    for (const match of list) {
-      mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
+  if (!isIncremental || hasNewLiveMatches) {
+    try {
+      const matchResp = await henrikFetch(
+        `/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`,
+        apiKey,
+        { allowServerKey }
+      );
+      const list = Array.isArray(matchResp?.data) ? matchResp.data : [];
+      for (const match of list) {
+        mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
+      }
+    } catch (err) {
+      console.warn('Canlı maç detay zenginleştirme atlandı:', err.message);
     }
-  } catch (err) {
-    console.warn('Canlı maç detay zenginleştirme atlandı:', err.message);
   }
 
   // Extract current rank & KP
@@ -545,7 +563,6 @@ export async function syncFromHenrikApi({
     typeof currentData.ranking_in_tier === 'number' ? currentData.ranking_in_tier : null;
 
   // 4. Merge live mmr-history (preferred for freshest items) + stored-mmr-history
-  const liveHistoryList = Array.isArray(historyResp?.data) ? historyResp.data : [];
   const mergedRaw = [];
   const seenMatchIds = new Set();
 
@@ -558,7 +575,7 @@ export async function syncFromHenrikApi({
     mergedRaw.push(extracted);
   }
 
-  // 5. Paced direct per-match lookup for matches missing details (excluding known 404s)
+  // 5. Paced direct per-match lookup for matches missing details (BYOK only to conserve shared quota)
   const skipSet = new Set(unavailableMatchIds || []);
   const missingIds = [];
   for (const entry of mergedRaw) {
@@ -578,7 +595,7 @@ export async function syncFromHenrikApi({
   let retryAfterSeconds = 0;
   const unavailableIds = new Set();
 
-  if (missingIds.length > 0) {
+  if (missingIds.length > 0 && effectiveMaxLookups > 0) {
     const directRes = await enrichMissingMatchesById({
       matchIds: missingIds,
       region,
@@ -587,7 +604,7 @@ export async function syncFromHenrikApi({
       puuid,
       apiKey,
       allowServerKey,
-      maxLookups,
+      maxLookups: effectiveMaxLookups,
       delayMs: 350,
       onProgress,
     });
@@ -643,6 +660,7 @@ export async function syncFromHenrikApi({
     retryAfterSeconds,
     unavailableIds,
     extraDetailsByMatchId: detailsByMatchId,
+    syncMode: usingSharedKey ? (isIncremental ? 'shared_incremental' : 'shared_light') : 'full',
     syncedAt: new Date().toISOString(),
   };
 }

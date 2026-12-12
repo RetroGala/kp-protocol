@@ -1064,12 +1064,16 @@ async function handleApiSync({ silent = false } = {}) {
   btn.classList.add('btn-syncing');
 
   try {
+    const existingKnownMatchIds = profile.matches
+      .filter((m) => m.source === 'api' && m.matchId)
+      .map((m) => m.matchId);
     const existingMissingMatchIds = profile.matches
       .filter(isApiMatchIncomplete)
       .map((m) => m.matchId);
     const unavailableMatchIds = profile.matches
       .filter((m) => m.matchId && m.detailUnavailable)
       .map((m) => m.matchId);
+    const usingSharedQuota = !apiKey && canUseServerKey;
 
     const result = await syncFromHenrikApi({
       riotName,
@@ -1078,9 +1082,11 @@ async function handleApiSync({ silent = false } = {}) {
       platform: platform || 'pc',
       apiKey,
       allowServerKey: canUseServerKey,
+      existingKnownMatchIds,
+      incremental: usingSharedQuota && existingKnownMatchIds.length > 0,
       existingMissingMatchIds,
       unavailableMatchIds,
-      maxLookups: silent ? 4 : 10,
+      maxLookups: usingSharedQuota ? 0 : silent ? 4 : 10,
       onProgress: (msg) => {
         if (!silent && labelEl) labelEl.textContent = msg;
       },
@@ -1203,7 +1209,7 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
       puuid: puuid || null,
       apiKey,
       allowServerKey: canUseServerKey,
-      maxLookups: 12,
+      maxLookups: !apiKey && canUseServerKey ? 3 : 12,
       delayMs: 350,
       onProgress: (msg) => {
         if (triggerBtn) triggerBtn.textContent = msg;
@@ -2444,6 +2450,35 @@ function bindEvents() {
         persistAndRender();
       },
     });
+  });
+
+  // Factory Reset: clear local storage, session storage, SW caches & sign out on this device
+  document.getElementById('btnFactoryReset')?.addEventListener('click', async () => {
+    if (!window.confirm(t('factoryResetConfirm'))) return;
+    try {
+      await signOutCloud();
+    } catch {
+      // Best-effort sign-out
+    }
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch {
+      // Ignore storage errors
+    }
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch {
+      // Ignore SW cleanup errors
+    }
+    window.location.href = window.location.pathname;
   });
 }
 
