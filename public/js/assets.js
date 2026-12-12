@@ -112,13 +112,17 @@ export function getMapBannerUrl(mapName) {
 }
 
 export function renderRankVisual(rank, size = 48) {
+  const px =
+    typeof size === 'object' && size !== null
+      ? Number(size.size) || 48
+      : Number(size) || 48;
   const url = getRankIconUrl(rank?.id);
   const alt = rank?.name || 'Rank';
   if (!url) return renderRankEmblem(rank);
   return `
-    <span class="val-rank-wrap" style="width:${size}px;height:${size}px;">
-      <img class="val-rank-img" src="${url}" width="${size}" height="${size}" alt="${alt}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
-      <span class="val-rank-fallback" style="display:none;width:${size}px;height:${size}px;">${renderRankEmblem(rank)}</span>
+    <span class="val-rank-wrap" style="width:${px}px;height:${px}px;">
+      <img class="val-rank-img" src="${url}" width="${px}" height="${px}" alt="${alt}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+      <span class="val-rank-fallback" style="display:none;width:${px}px;height:${px}px;">${renderRankEmblem(rank)}</span>
     </span>
   `;
 }
