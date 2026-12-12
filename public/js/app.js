@@ -368,7 +368,7 @@ async function runPublicProfileSearch(query = '') {
   publicSearchLoading = true;
   if (currentView === 'squad') renderAll();
   try {
-    publicSearchResults = await searchPublicSnapshots(publicSearchQuery, { limit: 8 });
+    publicSearchResults = await searchPublicSnapshots(publicSearchQuery, { limit: 10 });
   } catch (err) {
     console.warn('Profil arama hatası:', err?.message || err);
     publicSearchResults = [];
@@ -2072,6 +2072,11 @@ function bindEvents() {
         return;
       }
 
+      if (e.target.closest('#btnClearPubSearch')) {
+        await runPublicProfileSearch('');
+        return;
+      }
+
       if (e.target.closest('#btnRefreshSquads')) {
         await loadSquadAndSnapshotData();
         return;
@@ -2095,7 +2100,11 @@ function bindEvents() {
     viewSquadEl.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (e.target.id === 'publicSearchForm') {
-        const q = document.getElementById('publicSearchInput')?.value || '';
+        const q = (document.getElementById('publicSearchInput')?.value || '').trim();
+        if (q.length === 1) {
+          showToast(t('pubSearchMinChars'), 'warn');
+          return;
+        }
         await runPublicProfileSearch(q);
         return;
       }

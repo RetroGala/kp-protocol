@@ -367,22 +367,39 @@ export function renderSquadView({
                 <span>${esc(t('btnPubSearch'))}</span>
               </button>
             </form>
+            <div class="pub-results-header">
+              <span class="pub-results-label">${
+                searchQuery
+                  ? `${esc(t('pubSearchResultsTitle'))}: "${esc(searchQuery)}"`
+                  : esc(t('pubTopActiveTitle'))
+              }</span>
+              ${
+                searchQuery
+                  ? `<button type="button" id="btnClearPubSearch" class="btn btn-xs btn-ghost">${esc(t('btnClearSearch'))}</button>`
+                  : `<span class="profile-count-pill">${searchResults.length}</span>`
+              }
+            </div>
             <div class="pub-search-results">
               ${
                 searchLoading
-                  ? `<div class="pub-search-empty">${isTr ? 'Aranıyor...' : 'Searching...'}</div>`
+                  ? `<div class="pub-search-empty">${isTr ? 'Yükleniyor...' : 'Loading...'}</div>`
                   : searchResults.length > 0
                   ? searchResults
-                      .map((item) => {
+                      .map((item, idx) => {
                         const r = getRankById(item.current_rank_id || 19);
                         const wk = Number(item.week_kp) || 0;
+                        const activeDays = Number(item.month_played_days) || 0;
+                        const rankPosHtml = !searchQuery
+                          ? `<span class="pub-rank-pos ${idx < 3 ? `is-top-${idx + 1}` : ''}">#${idx + 1}</span>`
+                          : '';
                         return `
                           <button type="button" class="pub-search-row" data-preview-slug="${esc(item.slug)}">
                             <div class="pub-search-left">
+                              ${rankPosHtml}
                               ${renderRankVisual(r, { size: 30 })}
                               <div class="pub-search-meta">
                                 <div class="pub-search-name">${esc(item.display_name)}</div>
-                                <div class="pub-search-sub">?u=${esc(item.slug)} • ${esc(getRankLabel(r))} (${item.current_kp ?? 0} KP)</div>
+                                <div class="pub-search-sub">${esc(getRankLabel(r))} (${item.current_kp ?? 0} KP) • ${esc(t('pubActiveDaysShort', { n: activeDays }))}</div>
                               </div>
                             </div>
                             <div class="pub-search-right">
@@ -394,7 +411,7 @@ export function renderSquadView({
                       })
                       .join('')
                   : searchHasRun
-                  ? `<div class="pub-search-empty">${esc(t('pubSearchEmpty'))}</div>`
+                  ? `<div class="pub-search-empty">${esc(searchQuery ? t('pubSearchEmpty') : t('pubTopEmpty'))}</div>`
                   : ''
               }
             </div>
