@@ -1,4 +1,4 @@
-// Supabase Cloud Auth + PostgreSQL Sync + Riot Sign-On (RSO) helper module.
+// Supabase Cloud Auth + PostgreSQL Sync helper module.
 // Uses pinned @supabase/supabase-js ESM build and gracefully degrades when offline/unconfigured.
 
 import { DEFAULT_SETTINGS } from './constants.js';
@@ -9,18 +9,14 @@ const SUPABASE_ESM_URL = 'https://esm.sh/@supabase/supabase-js@2.49.4';
 const FALLBACK_PUBLIC_CONFIG = {
   supabaseUrl: 'https://ozllarcaqxiuipoemdkt.supabase.co',
   supabasePublishableKey: 'sb_publishable_1gHl-KYUTprNmi0LQJEmWQ__YV0x2wf',
-  rsoEnabled: false,
-  rsoRedirectUri: '',
   hasBackendApi: false,
 };
 
 let supabase = null;
 let cloudConfig = {
   configured: false,
-  rsoEnabled: false,
   hasBackendApi: false,
   supabaseUrl: '',
-  rsoRedirectUri: '',
 };
 let currentSession = null;
 let syncStatus = {
@@ -80,10 +76,8 @@ export async function initCloud() {
 
   cloudConfig = {
     configured: Boolean(cfg.supabaseUrl && cfg.supabasePublishableKey),
-    rsoEnabled: Boolean(cfg.rsoEnabled),
     hasBackendApi,
     supabaseUrl: String(cfg.supabaseUrl || ''),
-    rsoRedirectUri: String(cfg.rsoRedirectUri || ''),
   };
 
   if (!cloudConfig.configured) {
@@ -252,14 +246,17 @@ export async function pullCloudState(userId) {
   }
 
   const profiles = accounts.map((acc) => {
-    const mergedSettings = {
+    const accountSettings = {
       ...DEFAULT_SETTINGS,
       ...(acc.settings && typeof acc.settings === 'object' ? acc.settings : {}),
+    };
+    delete accountSettings.rsoVerified;
+    const mergedSettings = {
+      ...accountSettings,
       riotName: acc.riot_name || acc.settings?.riotName || '',
       riotTag: acc.riot_tag || acc.settings?.riotTag || '',
       region: acc.region || acc.settings?.region || 'eu',
       puuid: acc.riot_puuid || acc.settings?.puuid || null,
-      rsoVerified: Boolean(acc.rso_verified || acc.settings?.rsoVerified),
       apiKey: acc.settings?.apiKey || userProf?.shared_api_key || '',
     };
     return {
@@ -275,15 +272,6 @@ export async function pullCloudState(userId) {
     ? userProf.active_account_id
     : profiles[0].id;
 
-  const rso = userProf?.rso_puuid
-    ? {
-        puuid: userProf.rso_puuid,
-        gameName: userProf.rso_game_name || '',
-        tagLine: userProf.rso_tag_line || '',
-        connectedAt: userProf.rso_connected_at || null,
-      }
-    : null;
-
   syncStatus = {
     state: 'synced',
     lastSyncAt: new Date().toISOString(),
@@ -298,7 +286,6 @@ export async function pullCloudState(userId) {
       lang: userProf?.lang === 'en' ? 'en' : 'tr',
       sharedApiKey: userProf?.shared_api_key || profiles[0]?.settings?.apiKey || '',
       activeProfileId: activeId,
-      rso,
       profiles,
     },
   };
@@ -318,10 +305,6 @@ export async function pushCloudState(userId, rootState) {
       lang: rootState.lang === 'en' ? 'en' : 'tr',
       active_account_id: rootState.activeProfileId || rootState.profiles[0]?.id || null,
       shared_api_key: rootState.sharedApiKey || '',
-      rso_puuid: rootState.rso?.puuid || null,
-      rso_game_name: rootState.rso?.gameName || null,
-      rso_tag_line: rootState.rso?.tagLine || null,
-      rso_connected_at: rootState.rso?.connectedAt || null,
     };
 
     const { error: profErr } = await supabase
@@ -358,7 +341,6 @@ export async function pushCloudState(userId, rootState) {
       riot_name: p.settings?.riotName || '',
       riot_tag: p.settings?.riotTag || '',
       region: p.settings?.region || 'eu',
-      rso_verified: Boolean(p.settings?.rsoVerified),
       settings: p.settings || {},
     }));
 
@@ -450,55 +432,5 @@ export async function pushCloudState(userId, rootState) {
     };
     emitSyncStatus();
     throw err;
-  }
-}
-
-/**
- * Parses Riot Sign-On redirect hash ONLY when `rso_status=` is explicitly present,
- * leaving Supabase Auth magic-link hash fragments (`#access_token=...`) untouched.
- */
-export function parseRsoHashCallback() {
-  if (typeof window === 'undefined') return null;
-  const rawHash = window.location.hash || '';
-  if (!rawHash.includes('rso_status=')) return null;
-
-  const params = new URLSearchParams(rawHash.replace(/^#/, ''));
-  const status = params.get('rso_status');
-  const result = {
-    status,
-    puuid: params.get('puuid') || '',
-    gameName: params.get('gameName') || '',
-    tagLine: params.get('tagLine') || '',
-    reason: params.get('rso_reason') || '',
-  };
-
-  window.history.replaceState(
-    null,
-    '',
-    window.location.pathname + window.location.search
-  );
-  return result;
-}
-
-export function linkRsoToState(rootState, { puuid, gameName, tagLine }) {
-  if (!rootState || !puuid) return;
-  const connectedAt = new Date().toISOString();
-  rootState.rso = { puuid, gameName, tagLine, connectedAt };
-
-  const prof =
-    rootState.profiles.find((p) => p.id === rootState.activeProfileId) ||
-    rootState.profiles[0];
-  if (prof) {
-    prof.settings.puuid = puuid;
-    if (gameName) prof.settings.riotName = gameName;
-    if (tagLine) prof.settings.riotTag = tagLine;
-    prof.settings.rsoVerified = true;
-    if (
-      gameName &&
-      tagLine &&
-      (!prof.label || prof.label === 'Ana Hesap' || prof.label === 'Main Account')
-    ) {
-      prof.label = `${gameName}#${tagLine}`;
-    }
   }
 }

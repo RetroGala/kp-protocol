@@ -2341,7 +2341,7 @@ html, body {
   }
 }
 
-/* ==================== CLOUD AUTH (SUPABASE) & RIOT SIGN-ON (RSO) ==================== */
+/* ==================== CLOUD AUTH (SUPABASE) ==================== */
 .cloud-pill-btn {
   display: inline-flex;
   align-items: center;
@@ -2548,44 +2548,7 @@ html, body {
   gap: 8px;
 }
 
-.rso-card {
-  margin-top: 16px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  border: 1px solid var(--border-strong);
-  background: rgba(26, 41, 56, 0.44);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.rso-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.rso-card-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.rso-card-title-wrap .icon-slot {
-  color: var(--val-red);
-}
-
-.rso-card-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 16px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.rso-badge {
+.cloud-badge {
   font-size: 11px;
   font-weight: 700;
   padding: 3px 9px;
@@ -2593,60 +2556,19 @@ html, body {
   letter-spacing: 0.03em;
 }
 
-.rso-badge-live {
+.cloud-badge-live {
   background: rgba(0, 229, 160, 0.14);
   color: var(--emerald);
   border: 1px solid rgba(0, 229, 160, 0.35);
 }
 
-.rso-badge-pending {
+.cloud-badge-pending {
   background: rgba(255, 184, 0, 0.12);
   color: var(--amber);
   border: 1px solid rgba(255, 184, 0, 0.35);
 }
 
-.rso-linked-box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(0, 229, 160, 0.08);
-  border: 1px solid rgba(0, 229, 160, 0.25);
-  font-size: 12.5px;
-}
-
-.rso-verified-pill {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(0, 229, 160, 0.18);
-  color: var(--emerald);
-}
-
-.rso-puuid-tag {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.rso-card-desc {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--text-secondary);
-  line-height: 1.45;
-}
-
-.rso-card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.settings-rso-row {
+.settings-cloud-row {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 12px;
@@ -2659,7 +2581,7 @@ html, body {
   flex-wrap: wrap;
 }
 
-.settings-rso-info {
+.settings-cloud-info {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2667,11 +2589,11 @@ html, body {
   min-width: 210px;
 }
 
-.settings-rso-info .icon-slot {
+.settings-cloud-info .icon-slot {
   color: var(--cyan);
 }
 
-.settings-rso-title {
+.settings-cloud-title {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--text-primary);
@@ -2791,3 +2713,57 @@ html, body {
     width: min(280px, 88vw);
   }
 }
+
+/* ==================== SHARE CARD PREVIEW ==================== */
+.modal-share {
+  max-width: 880px;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(11, 18, 25, 0.48);
+}
+
+.share-preview-wrap {
+  align-items: center;
+}
+
+.share-preview-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 675;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+}
+
+/* ==================== WEEKLY SUMMARY ==================== */
+.weekly-summary { margin: 14px 0; padding: 14px 16px; border-radius: var(--radius-lg); border: 1px solid var(--border-strong); background: var(--bg-panel); display: flex; flex-direction: column; gap: 12px; }
+.ws-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ws-title { margin: 0; font-family: var(--font-display); font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
+.ws-reminder { font-size: 12.5px; color: var(--amber); font-weight: 600; }
+.ws-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.ws-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--bg-elevated); }
+.ws-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.ws-stat strong { font-size: 17px; }
+.ws-stat .pos { color: var(--emerald); }
+.ws-stat .neg { color: var(--crimson); }
+.ws-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 104px; align-items: stretch; }
+.ws-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; font-size: 10.5px; color: var(--text-muted); }
+.ws-val { font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 14px; color: var(--text-muted); }
+.ws-val.pos { color: var(--emerald); }
+.ws-val.neg { color: var(--crimson); }
+.ws-bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
+.ws-col .ws-bar { width: 100%; max-width: 34px; border-radius: 4px 4px 0 0; }
+.ws-col.ws-today span { color: var(--text-primary); font-weight: 700; }
+.ws-bar-goal { background: var(--emerald); }
+.ws-bar-pos { background: var(--amber); }
+.ws-bar-neg { background: var(--crimson); }
+.ws-bar-empty { background: var(--bg-hover); }
+.ws-notes { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); }
+@media (max-width: 720px) { .ws-grid { grid-template-columns: repeat(2, 1fr); } }
