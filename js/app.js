@@ -36,12 +36,14 @@ import {
   parseRsoHashCallback,
   pullCloudState,
   pushCloudState,
+  sendPasswordResetEmail,
   signInWithMagicLink,
   signInWithPassword,
   signOutCloud,
   signUpWithPassword,
   subscribeAuthState,
   subscribeSyncStatus,
+  updateCloudPassword,
 } from './cloud.js';
 import {
   applyKpDeltaToRank,
@@ -1433,6 +1435,63 @@ function bindEvents() {
     }
   });
 
+  document.getElementById('setPasswordForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const isTr = getLang() === 'tr';
+    const msgEl = document.getElementById('setPasswordMsg');
+    const input = document.getElementById('newPasswordInput');
+    const btn = document.getElementById('btnSetPassword');
+    const showMsg = (text, type) => {
+      msgEl.hidden = false;
+      msgEl.textContent = text;
+      msgEl.className = `auth-inline-msg ${type === 'error' ? 'is-error' : 'is-success'}`;
+    };
+    if (!getCloudUser()) {
+      showMsg(isTr ? 'Önce giriş yapmalısın.' : 'Please sign in first.', 'error');
+      return;
+    }
+    const pwd = input.value;
+    if (pwd.length < 6) {
+      showMsg(isTr ? 'Şifre en az 6 karakter olmalı.' : 'Password must be at least 6 characters.', 'error');
+      return;
+    }
+    btn.disabled = true;
+    try {
+      await updateCloudPassword(pwd);
+      input.value = '';
+      showMsg(
+        isTr
+          ? 'Şifren kaydedildi! Artık telefonda "Giriş Yap" sekmesinden e-posta + bu şifreyle girebilirsin.'
+          : 'Password saved! You can now sign in on other devices with email + this password.',
+        'success'
+      );
+    } catch (err) {
+      showMsg(formatAuthError(err, isTr), 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('btnForgotPassword').addEventListener('click', async () => {
+    const isTr = getLang() === 'tr';
+    const email = document.getElementById('authEmailInput').value.trim();
+    if (!email) {
+      setAuthInlineMsg(isTr ? 'Önce e-posta adresini gir.' : 'Enter your email address first.', 'error');
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(email);
+      setAuthInlineMsg(
+        isTr
+          ? 'Şifre belirleme bağlantısı e-postana gönderildi (Spam klasörünü de kontrol et). Bağlantıya tıklayınca siteye dönüp yeni şifreni belirleyebilirsin.'
+          : 'Password setup link sent (check Spam too). Click it to return here and set a new password.',
+        'success'
+      );
+    } catch (err) {
+      setAuthInlineMsg(formatAuthError(err, isTr), 'error');
+    }
+  });
+
   document.getElementById('btnCloudSyncNow').addEventListener('click', async () => {
     const user = getCloudUser();
     if (!user) return;
@@ -1865,6 +1924,19 @@ async function init() {
   });
 
   subscribeAuthState(async (event, _session, user) => {
+    if (event === 'PASSWORD_RECOVERY' && user) {
+      openAuthModal();
+      const msgEl = document.getElementById('setPasswordMsg');
+      if (msgEl) {
+        msgEl.hidden = false;
+        msgEl.className = 'auth-inline-msg is-success';
+        msgEl.textContent =
+          getLang() === 'tr'
+            ? 'Bağlantı doğrulandı. Aşağıdan yeni şifreni belirle.'
+            : 'Link verified. Set your new password below.';
+      }
+      document.getElementById('newPasswordInput')?.focus();
+    }
     if (event === 'SIGNED_IN' && user) {
       await reconcileCloudOnSignIn(user);
     } else if (event === 'SIGNED_OUT') {
