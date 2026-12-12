@@ -84,6 +84,7 @@ import {
   renderKpiStrip,
   renderProfileMenu,
   renderStatusBanner,
+  renderTargetRankPlanner,
 } from './ui.js';
 
 const now = new Date();
@@ -615,11 +616,13 @@ function renderAll() {
   const squadSection = document.getElementById('viewSquad');
   const pubSection = document.getElementById('publicProfileView');
   const kpiSection = document.getElementById('kpiStrip');
+  const targetStrip = document.getElementById('targetRankPanel');
 
   if (activePublicProfileSlug) {
     renderWelcomeHero(profile);
     document.getElementById('statusBanner').hidden = true;
     kpiSection.hidden = true;
+    if (targetStrip) targetStrip.hidden = true;
     calSection.hidden = true;
     anaSection.hidden = true;
     if (squadSection) squadSection.hidden = true;
@@ -641,6 +644,12 @@ function renderAll() {
   renderWelcomeHero(profile);
   renderStatusBanner(profile, dismissedBannerLevel);
   renderKpiStrip(profile, viewYear, viewMonth);
+
+  if (targetStrip) {
+    const showTargetStrip = currentView === 'calendar' || currentView === 'analytics';
+    targetStrip.hidden = !showTargetStrip;
+    if (showTargetStrip) renderTargetRankPlanner(profile);
+  }
 
   calSection.hidden = currentView !== 'calendar';
   anaSection.hidden = currentView !== 'analytics';
@@ -1730,6 +1739,24 @@ function bindEvents() {
     if (!btn) return;
     dismissedBannerLevel = btn.dataset.dismissBanner;
     renderStatusBanner(activeProfile(), dismissedBannerLevel);
+  });
+
+  // Inline Target Rank dropdown on front-and-center Target Rank Road Strip
+  document.getElementById('targetRankPanel')?.addEventListener('change', (e) => {
+    const sel = e.target.closest('#inlineTargetRankSelect');
+    if (!sel) return;
+    const nextRankId = Number(sel.value);
+    if (!nextRankId) return;
+    const profile = activeProfile();
+    profile.settings.targetRankId = nextRankId;
+    persistAndRender();
+    const tgtRank = getRankById(nextRankId);
+    showToast(
+      getLang() === 'tr'
+        ? `Hedef rank "${getRankLabel(tgtRank)}" olarak güncellendi.`
+        : `Target rank updated to "${getRankLabel(tgtRank)}".`,
+      'success'
+    );
   });
 
   // Calendar & Analytics month navigation

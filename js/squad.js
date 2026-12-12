@@ -257,7 +257,7 @@ export function renderSquadView({
             <div class="lb-row ${isMe ? 'is-me' : ''} ${idx < 3 ? `is-top-${idx + 1}` : ''}">
               <div class="lb-pos">#${idx + 1}</div>
               <div class="lb-player">
-                ${renderRankVisual(rank, { size: 34 })}
+                ${renderRankVisual(rank, 32)}
                 <div class="lb-player-meta">
                   <div class="lb-player-name">
                     <span>${esc(name)}</span>
@@ -396,7 +396,7 @@ export function renderSquadView({
                           <button type="button" class="pub-search-row" data-preview-slug="${esc(item.slug)}">
                             <div class="pub-search-left">
                               ${rankPosHtml}
-                              ${renderRankVisual(r, { size: 30 })}
+                              ${renderRankVisual(r, 28)}
                               <div class="pub-search-meta">
                                 <div class="pub-search-name">${esc(item.display_name)}</div>
                                 <div class="pub-search-sub">${esc(getRankLabel(r))} (${item.current_kp ?? 0} KP) • ${esc(t('pubActiveDaysShort', { n: activeDays }))}</div>
@@ -503,7 +503,7 @@ export function renderPublicProfileView({
     ${topBar}
     <div class="panel pub-hero-card">
       <div class="pub-hero-left">
-        ${renderRankVisual(rank, { size: 76 })}
+        ${renderRankVisual(rank, 64)}
         <div class="pub-hero-identity">
           <div class="pub-hero-kicker">${esc(getRankLabel(rank))} • ${snapshot.current_kp ?? 0} KP</div>
           <h2 class="pub-hero-name">${esc(snapshot.display_name)}</h2>

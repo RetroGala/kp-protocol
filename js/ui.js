@@ -2,6 +2,7 @@
 // Target Rank Planner, Map/Agent Stats, and Smart Coaching Insights (TR/EN i18n).
 
 import {
+  RANKS,
   getAgentRole,
   getRankById,
   getTagMeta,
@@ -601,13 +602,17 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
   `;
 }
 
-function renderTargetRankPlanner(profile) {
+export function renderTargetRankPlanner(profile) {
   const el = document.getElementById('targetRankPanel');
   if (!el) return;
 
   const plan = computeTargetRankPlan(profile.settings, profile.matches);
   const curName = getRankLabel(plan.currentRank);
-  const tgtName = getRankLabel(plan.targetRank);
+  const tgtId = Number(profile.settings.targetRankId) || plan.targetRank.id;
+  const rankOptions = RANKS.map(
+    (r) =>
+      `<option value="${r.id}" ${r.id === tgtId ? 'selected' : ''}>${escapeHtml(getRankLabel(r))}</option>`
+  ).join('');
 
   let etaHtml = '';
   if (plan.reached) {
@@ -624,7 +629,7 @@ function renderTargetRankPlanner(profile) {
         : '';
 
     etaHtml = `
-      <div class="planner-chips">
+      <div class="target-strip-eta">
         <span class="planner-chip">${t('plannerKpNeeded', { kp: plan.kpNeeded })}</span>
         <span class="planner-chip highlight">${t('plannerAtGoal', {
           goal: profile.settings.dailyGoal,
@@ -636,37 +641,37 @@ function renderTargetRankPlanner(profile) {
   }
 
   el.innerHTML = `
-    <div class="planner-top">
-      <div>
-        <h3 class="panel-title">${t('plannerTitle')}</h3>
-        <p class="panel-sub">${t('plannerSub')}</p>
+    <div class="target-strip-inner">
+      <div class="target-strip-route">
+        <div class="target-strip-rank">
+          ${renderRankVisual(plan.currentRank, 36)}
+          <div>
+            <div class="target-strip-kicker">${escapeHtml(t('plannerTitle'))}</div>
+            <div class="target-strip-rank-val" style="color:${plan.currentRank.color};">
+              ${escapeHtml(curName)} <span class="target-strip-kp">(${plan.curKp} KP)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="target-strip-bar">
+          <div class="progress-track" style="height:8px;">
+            <div class="progress-fill green" style="width:${plan.progressPct}%;"></div>
+          </div>
+          <span class="target-strip-pct">${plan.progressPct}%</span>
+        </div>
+
+        <div class="target-strip-rank is-target">
+          <label class="target-select-wrap" for="inlineTargetRankSelect">
+            <span class="target-strip-kicker">${escapeHtml(t('lblTargetRank'))}</span>
+            <select id="inlineTargetRankSelect" class="target-rank-select" style="color:${plan.targetRank.color};" aria-label="${escapeHtml(t('lblTargetRank'))}">
+              ${rankOptions}
+            </select>
+          </label>
+          ${renderRankVisual(plan.targetRank, 36)}
+        </div>
       </div>
+
       ${etaHtml}
-    </div>
-
-    <div class="planner-route">
-      <div class="planner-rank-box">
-        ${renderRankVisual(plan.currentRank, 52)}
-        <div>
-          <div class="planner-rank-name" style="color:${plan.currentRank.color};">${escapeHtml(curName)}</div>
-          <div class="planner-rank-kp">${plan.curKp} KP</div>
-        </div>
-      </div>
-
-      <div class="planner-bar-wrap">
-        <div class="progress-track" style="height:10px;">
-          <div class="progress-fill green" style="width:${plan.progressPct}%;"></div>
-        </div>
-        <div class="planner-pct">${plan.progressPct}%</div>
-      </div>
-
-      <div class="planner-rank-box right">
-        <div style="text-align:right;">
-          <div class="planner-rank-name" style="color:${plan.targetRank.color};">${escapeHtml(tgtName)}</div>
-          <div class="planner-rank-kp">0 KP</div>
-        </div>
-        ${renderRankVisual(plan.targetRank, 52)}
-      </div>
     </div>
   `;
 }
@@ -880,8 +885,6 @@ export function renderAnalytics(
     stopLossLimit: profile.settings.stopLossLimit,
     todayKey: getTodayKey(),
   });
-
-  renderTargetRankPlanner(profile);
 
   const scopedMatches =
     selectedSeason && selectedSeason !== 'all'
