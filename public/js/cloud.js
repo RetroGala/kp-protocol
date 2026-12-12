@@ -665,6 +665,50 @@ export async function fetchPublicSnapshotBySlug(slug) {
   return data || null;
 }
 
+export async function searchPublicSnapshots(query = '', { limit = 8 } = {}) {
+  if (!supabase) return [];
+  const raw = String(query || '').trim();
+  const selectCols =
+    'user_id, slug, display_name, current_rank_id, current_kp, week_kp, current_streak, today_goal_hit, best_agent, updated_at';
+
+  if (!raw) {
+    const { data, error } = await supabase
+      .from('public_snapshots')
+      .select(selectCols)
+      .eq('is_public', true)
+      .order('updated_at', { ascending: false })
+      .limit(Math.min(6, limit));
+    if (error) throw error;
+    return data || [];
+  }
+
+  const safeName = raw.replace(/[,()%*\\]/g, '').trim();
+  if (!safeName) return [];
+  const safeSlug = safeName
+    .toLowerCase()
+    .replace(/[#\s]+/g, '-')
+    .replace(/[^a-z0-9_-]/g, '');
+
+  const orParts = [`display_name.ilike.%${safeName}%`];
+  if (safeSlug) {
+    orParts.push(`slug.ilike.%${safeSlug}%`);
+    const underscoreSlug = safeSlug.replace(/-/g, '_');
+    if (underscoreSlug && underscoreSlug !== safeSlug) {
+      orParts.push(`slug.ilike.%${underscoreSlug}%`);
+    }
+  }
+
+  const { data, error } = await supabase
+    .from('public_snapshots')
+    .select(selectCols)
+    .eq('is_public', true)
+    .or(orParts.join(','))
+    .order('week_kp', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data || [];
+}
+
 export async function fetchMySquadsWithMembers(userId) {
   if (!supabase || !userId) return [];
 

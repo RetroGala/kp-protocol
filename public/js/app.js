@@ -43,6 +43,7 @@ import {
   leaveSquad,
   pullCloudState,
   pushCloudState,
+  searchPublicSnapshots,
   sendPasswordResetEmail,
   signInWithMagicLink,
   signInWithOAuthProvider,
@@ -61,6 +62,7 @@ import {
   createProfile,
   deleteProfile,
   getActiveProfile,
+  getDefaultPublicSlug,
   getTodayKey,
   loadRootState,
   registerCloudSaveHook,
@@ -114,6 +116,10 @@ let squadSortBy = 'week_kp';
 let squadLoading = false;
 let activePublicProfileSlug = null;
 let publicViewState = { loading: false, snapshot: null, error: '' };
+let publicSearchQuery = '';
+let publicSearchResults = [];
+let publicSearchLoading = false;
+let publicSearchHasRun = false;
 
 function activeProfile() {
   return getActiveProfile(rootState);
@@ -347,8 +353,29 @@ function switchView(nextView) {
     tEl.setAttribute('aria-selected', String(active));
   });
   renderAll();
-  if (currentView === 'squad' && getCloudUser()) {
-    loadSquadAndSnapshotData();
+  if (currentView === 'squad') {
+    if (getCloudUser()) {
+      loadSquadAndSnapshotData();
+    }
+    if (!publicSearchHasRun) {
+      runPublicProfileSearch('');
+    }
+  }
+}
+
+async function runPublicProfileSearch(query = '') {
+  publicSearchQuery = String(query || '').trim();
+  publicSearchLoading = true;
+  if (currentView === 'squad') renderAll();
+  try {
+    publicSearchResults = await searchPublicSnapshots(publicSearchQuery, { limit: 8 });
+  } catch (err) {
+    console.warn('Profil arama hatası:', err?.message || err);
+    publicSearchResults = [];
+  } finally {
+    publicSearchLoading = false;
+    publicSearchHasRun = true;
+    if (currentView === 'squad') renderAll();
   }
 }
 
@@ -376,19 +403,53 @@ async function copyTextWithToast(text, successMsg) {
 async function syncPublicSnapshotInBackground({ ensureCreated = false } = {}) {
   const user = getCloudUser();
   if (!user?.id) return null;
+  const profile = activeProfile();
+  const idSuffix =
+    String(user.id || '')
+      .replace(/[^a-z0-9]/gi, '')
+      .slice(0, 4)
+      .toLowerCase() || '001';
+  const preferredSlug = getDefaultPublicSlug(profile, user);
+
   try {
     if (!myPublicSnapshot) {
       myPublicSnapshot = await fetchMySnapshot(user.id);
     }
     if (!myPublicSnapshot && !ensureCreated) return null;
 
-    const payload = buildPublicSnapshotPayload(activeProfile(), user, {
-      slug: myPublicSnapshot?.slug || '',
+    let chosenSlug = myPublicSnapshot?.slug || preferredSlug;
+    // Upgrade legacy auto-generated *_<idSuffix> slug cleanly to Riot ID slug when Riot ID is set
+    if (
+      myPublicSnapshot?.slug &&
+      myPublicSnapshot.slug.endsWith(`_${idSuffix}`) &&
+      profile?.settings?.riotName &&
+      profile?.settings?.riotTag
+    ) {
+      chosenSlug = preferredSlug;
+    }
+
+    const payload = buildPublicSnapshotPayload(profile, user, {
+      slug: chosenSlug,
       isPublic: Boolean(myPublicSnapshot?.is_public),
     });
-    const saved = await upsertPublicSnapshot(payload);
-    myPublicSnapshot = saved;
-    return saved;
+
+    try {
+      const saved = await upsertPublicSnapshot(payload);
+      myPublicSnapshot = saved;
+      return saved;
+    } catch (upErr) {
+      const errMsg = String(upErr?.message || upErr?.code || '').toLowerCase();
+      if (errMsg.includes('duplicate') || errMsg.includes('unique') || errMsg.includes('23505')) {
+        const fallbackPayload = {
+          ...payload,
+          slug: sanitizePublicSlug(`${preferredSlug}-${idSuffix}`, idSuffix),
+        };
+        const retried = await upsertPublicSnapshot(fallbackPayload);
+        myPublicSnapshot = retried;
+        return retried;
+      }
+      throw upErr;
+    }
   } catch (err) {
     console.warn('Snapshot güncelleme atlandı:', err?.message || err);
     return null;
@@ -606,6 +667,10 @@ function renderAll() {
       activeSquadId,
       sortBy: squadSortBy,
       loading: squadLoading,
+      searchQuery: publicSearchQuery,
+      searchResults: publicSearchResults,
+      searchLoading: publicSearchLoading,
+      searchHasRun: publicSearchHasRun,
     });
   }
 }
@@ -2029,6 +2094,12 @@ function bindEvents() {
 
     viewSquadEl.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (e.target.id === 'publicSearchForm') {
+        const q = document.getElementById('publicSearchInput')?.value || '';
+        await runPublicProfileSearch(q);
+        return;
+      }
+
       const user = getCloudUser();
       const isTr = getLang() === 'tr';
       if (!user) {
@@ -2535,6 +2606,8 @@ async function init() {
 
   if (initialSlug) {
     openPublicProfileSlug(initialSlug, { pushHistory: false });
+  } else if (currentView === 'squad' && !publicSearchHasRun) {
+    runPublicProfileSearch('');
   }
 
   registerCloudSaveHook((nextState) => {

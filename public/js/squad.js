@@ -65,6 +65,10 @@ export function renderSquadView({
   activeSquadId = null,
   sortBy = 'week_kp',
   loading = false,
+  searchQuery = '',
+  searchResults = [],
+  searchLoading = false,
+  searchHasRun = false,
 }) {
   if (!container) return;
 
@@ -101,6 +105,7 @@ export function renderSquadView({
               required
             />
           </div>
+          <span class="form-hint">${esc(t('pubSlugHint'))}</span>
         </div>
         <div class="public-link-box">
           <span class="public-link-text" title="${esc(publicUrl)}">${esc(publicUrl)}</span>
@@ -342,6 +347,58 @@ export function renderSquadView({
             </div>
           </div>
           ${publicProfileCardHtml}
+
+          <div class="pub-search-section">
+            <div class="pub-search-head">
+              <h4 class="pub-search-title">${esc(t('pubSearchTitle'))}</h4>
+              <p class="form-hint">${esc(t('pubSearchHint'))}</p>
+            </div>
+            <form id="publicSearchForm" class="pub-search-form">
+              <input
+                type="search"
+                id="publicSearchInput"
+                class="input input-rounded"
+                value="${esc(searchQuery)}"
+                maxlength="40"
+                placeholder="${esc(t('pubSearchPlaceholder'))}"
+              />
+              <button type="submit" class="btn btn-sm btn-secondary btn-rounded">
+                <span class="icon-slot" style="width:14px;height:14px;">${ICONS.search}</span>
+                <span>${esc(t('btnPubSearch'))}</span>
+              </button>
+            </form>
+            <div class="pub-search-results">
+              ${
+                searchLoading
+                  ? `<div class="pub-search-empty">${isTr ? 'Aranıyor...' : 'Searching...'}</div>`
+                  : searchResults.length > 0
+                  ? searchResults
+                      .map((item) => {
+                        const r = getRankById(item.current_rank_id || 19);
+                        const wk = Number(item.week_kp) || 0;
+                        return `
+                          <button type="button" class="pub-search-row" data-preview-slug="${esc(item.slug)}">
+                            <div class="pub-search-left">
+                              ${renderRankVisual(r, { size: 30 })}
+                              <div class="pub-search-meta">
+                                <div class="pub-search-name">${esc(item.display_name)}</div>
+                                <div class="pub-search-sub">?u=${esc(item.slug)} • ${esc(getRankLabel(r))} (${item.current_kp ?? 0} KP)</div>
+                              </div>
+                            </div>
+                            <div class="pub-search-right">
+                              <span class="lb-streak-pill">🔥 ${item.current_streak || 0}${isTr ? 'g' : 'd'}</span>
+                              <span class="pub-search-kp ${wk >= 0 ? 'pos' : 'neg'}">${fmtSigned(wk)} KP</span>
+                            </div>
+                          </button>
+                        `;
+                      })
+                      .join('')
+                  : searchHasRun
+                  ? `<div class="pub-search-empty">${esc(t('pubSearchEmpty'))}</div>`
+                  : ''
+              }
+            </div>
+          </div>
         </div>
       </div>
 
