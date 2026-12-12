@@ -2,13 +2,10 @@
 // HenrikDev sync & backfill countdown, background auto-sync, notifications, Discord webhook, and PNG export.
 
 import {
-  AGENTS,
   DEFAULT_SETTINGS,
-  MAPS,
   MATCH_TAGS,
   RANKS,
   REGIONS,
-  ROLES,
   getRankById,
 } from './constants.js';
 import { createDemoMatches } from './demoData.js';
@@ -23,7 +20,6 @@ import {
   applyStaticTranslations,
   getLang,
   getRankLabel,
-  getRoleLabel,
   getTagLabel,
   setLang,
   t,
@@ -56,7 +52,6 @@ import {
   upsertPublicSnapshot,
 } from './cloud.js';
 import {
-  applyKpDeltaToRank,
   buildPublicSnapshotPayload,
   computeTiltStatus,
   createProfile,
@@ -100,7 +95,6 @@ let chartMode = 'cumulative';
 let analyticsScope = 'month';
 let selectedSeason = 'all';
 let dismissedBannerLevel = null;
-let selectedMatchResult = 'win';
 let selectedMatchTags = new Set();
 
 let autoResumeTimer = null;
@@ -691,20 +685,6 @@ function persistAndRender() {
 
 // ==================== POPULATE FORM SELECTS ====================
 function populateSelects() {
-  const mapSelect = document.getElementById('matchMapSelect');
-  mapSelect.innerHTML = MAPS.map((m) => `<option value="${m}">${m}</option>`).join('');
-
-  const agentSelect = document.getElementById('matchAgentSelect');
-  const roleOrder = ['duelist', 'initiator', 'controller', 'sentinel'];
-  agentSelect.innerHTML = roleOrder
-    .map((rk) => {
-      const groupAgents = AGENTS.filter((a) => a.role === rk);
-      return `<optgroup label="${getRoleLabel(rk)}">${groupAgents
-        .map((a) => `<option value="${a.name}">${a.name}</option>`)
-        .join('')}</optgroup>`;
-    })
-    .join('');
-
   const rankOptionsHtml = RANKS.map(
     (r) => `<option value="${r.id}">${getRankLabel(r)}</option>`
   ).join('');
@@ -732,114 +712,32 @@ function renderTagChipsPicker() {
   }).join('');
 }
 
-// ==================== MATCH MODAL ====================
-function renderKpPresets(result) {
-  const presetsEl = document.getElementById('kpPresets');
-  const values =
-    result === 'win'
-      ? [15, 18, 21, 25, 30]
-      : result === 'loss'
-      ? [-12, -15, -18, -22, -25]
-      : [0, 1, 2, 3, -1];
-
-  presetsEl.innerHTML = values
-    .map(
-      (v) =>
-        `<button type="button" class="kp-chip ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}" data-kp-preset="${v}">${v > 0 ? `+${v}` : v}</button>`
-    )
-    .join('');
-}
-
-function setResultToggle(result, adjustInputSign = true) {
-  selectedMatchResult = result;
-  document.querySelectorAll('#resultToggle .res-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.result === result);
-  });
-
-  renderKpPresets(result);
-
-  if (adjustInputSign) {
-    const kpInput = document.getElementById('matchKpInput');
-    const cur = Math.abs(Number(kpInput.value) || 18);
-    if (result === 'win') kpInput.value = cur || 21;
-    else if (result === 'loss') kpInput.value = -(cur || 16);
-    else kpInput.value = 0;
-  }
-}
-
-function openMatchModal({ date = selectedDate, editMatch = null } = {}) {
-  const profile = activeProfile();
+// ==================== MATCH TAG & NOTE MODAL ====================
+function openMatchModal({ editMatch = null } = {}) {
+  if (!editMatch) return;
   const modal = document.getElementById('matchModal');
   const titleEl = document.getElementById('matchModalTitle');
   const submitBtn = document.getElementById('matchSubmitBtn');
   const editIdInput = document.getElementById('matchEditId');
-  const kpInput = document.getElementById('matchKpInput');
-  const mapSelect = document.getElementById('matchMapSelect');
-  const agentSelect = document.getElementById('matchAgentSelect');
-  const dateInput = document.getElementById('matchDateInput');
-  const timeInput = document.getElementById('matchTimeInput');
-  const scoreInput = document.getElementById('matchScoreInput');
-  const kdaInput = document.getElementById('matchKdaInput');
   const noteInput = document.getElementById('matchNoteInput');
-  const autoRankWrap = document.getElementById('autoRankCheckboxWrap');
-  const autoRankCheck = document.getElementById('matchUpdateRank');
   const lockedBanner = document.getElementById('apiMatchLockedBanner');
-  const manualFieldsWrap = document.getElementById('manualMatchFields');
 
-  const todayKey = getTodayKey();
-  dateInput.max = todayKey;
-
-  const isApiEdit = Boolean(editMatch && editMatch.source === 'api');
   if (lockedBanner) {
-    lockedBanner.hidden = !isApiEdit;
-    if (isApiEdit) {
-      const kpTxt = editMatch.kp > 0 ? `+${editMatch.kp}` : `${editMatch.kp}`;
-      const metaSummary = `${editMatch.map || '—'} • ${editMatch.agent || '—'} • ${kpTxt} KP`;
-      lockedBanner.textContent = `${t('apiMatchLockedBanner')} (${metaSummary})`;
-    }
+    lockedBanner.hidden = false;
+    const kpTxt = editMatch.kp > 0 ? `+${editMatch.kp}` : `${editMatch.kp}`;
+    const metaSummary = `${editMatch.map || '—'} • ${editMatch.agent || '—'} • ${kpTxt} KP`;
+    lockedBanner.textContent = `${t('apiMatchLockedBanner')} (${metaSummary})`;
   }
-  if (manualFieldsWrap) manualFieldsWrap.hidden = isApiEdit;
-  kpInput.required = !isApiEdit;
-  dateInput.required = !isApiEdit;
-  timeInput.required = !isApiEdit;
 
-  if (editMatch) {
-    titleEl.textContent = isApiEdit ? t('apiTagNoteTitle') : t('matchModalEdit');
-    submitBtn.textContent = t('btnSaveEdit');
-    editIdInput.value = editMatch.id;
-    setResultToggle(editMatch.result || 'win', false);
-    kpInput.value = editMatch.kp;
-    mapSelect.value = MAPS.includes(editMatch.map) ? editMatch.map : MAPS[0];
-    agentSelect.value = AGENTS.some((a) => a.name === editMatch.agent) ? editMatch.agent : AGENTS[0].name;
-    dateInput.value = editMatch.date;
-    timeInput.value = editMatch.time || '20:00';
-    scoreInput.value = editMatch.score || '';
-    kdaInput.value = editMatch.kda || '';
-    noteInput.value = editMatch.note || '';
-    selectedMatchTags = new Set(Array.isArray(editMatch.tags) ? editMatch.tags : []);
-    autoRankWrap.style.display = 'none';
-    autoRankCheck.checked = false;
-  } else {
-    titleEl.textContent = t('matchModalAdd');
-    submitBtn.textContent = t('btnSaveMatch');
-    editIdInput.value = '';
-    setResultToggle('win', false);
-    kpInput.value = 21;
-    const d = new Date();
-    dateInput.value = date && date <= todayKey ? date : todayKey;
-    timeInput.value = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    scoreInput.value = '';
-    kdaInput.value = '';
-    noteInput.value = '';
-    selectedMatchTags = new Set();
-    autoRankWrap.style.display = 'flex';
-    autoRankCheck.checked = Boolean(profile.settings.autoUpdateRank);
-  }
+  titleEl.textContent = t('apiTagNoteTitle');
+  submitBtn.textContent = t('btnSaveEdit');
+  editIdInput.value = editMatch.id;
+  noteInput.value = editMatch.note || '';
+  selectedMatchTags = new Set(Array.isArray(editMatch.tags) ? editMatch.tags : []);
 
   renderTagChipsPicker();
   modal.hidden = false;
-  if (isApiEdit) noteInput.focus();
-  else kpInput.focus();
+  noteInput.focus();
 }
 
 function closeModal(id) {
@@ -1457,8 +1355,8 @@ function bindEvents() {
       document.getElementById('setApiKey')?.focus();
       showToast(
         isTr
-          ? `${rName}#${rTag} kaydedildi! Maçları otomatik çekmek için ücretsiz HenrikDev API anahtarını ekle ya da kapatıp manuel maç gir.`
-          : `${rName}#${rTag} saved! Add your free HenrikDev API key to auto-sync, or close and add matches manually.`,
+          ? `${rName}#${rTag} kaydedildi! Maçları otomatik çekmek için ücretsiz HenrikDev API anahtarını ekle.`
+          : `${rName}#${rTag} saved! Add your free HenrikDev API key to sync matches automatically.`,
         'info'
       );
     }
@@ -1581,9 +1479,6 @@ function bindEvents() {
   });
 
   // Topbar buttons
-  document.getElementById('btnAddMatch')?.addEventListener('click', () => {
-    openMatchModal({ date: selectedDate });
-  });
   document.getElementById('btnSettings').addEventListener('click', openSettingsModal);
   document.getElementById('btnSync').addEventListener('click', () => handleApiSync({ silent: false }));
 
@@ -1821,38 +1716,13 @@ function bindEvents() {
     renderDayDetail(profile, selectedDate, { autoResumeState });
   });
 
-  // Day Detail actions
+  // Day Detail actions (Tags & Note only)
   document.getElementById('dayDetailPanel').addEventListener('click', (e) => {
     const profile = activeProfile();
-    const addBtn = e.target.closest('[data-add-for-date]');
-    if (addBtn) {
-      openMatchModal({ date: addBtn.dataset.addForDate });
-      return;
-    }
-
     const editBtn = e.target.closest('[data-edit-match]');
     if (editBtn) {
       const m = profile.matches.find((item) => item.id === editBtn.dataset.editMatch);
       if (m) openMatchModal({ editMatch: m });
-      return;
-    }
-
-    const delBtn = e.target.closest('[data-delete-match]');
-    if (delBtn) {
-      const id = delBtn.dataset.deleteMatch;
-      const idx = profile.matches.findIndex((item) => item.id === id);
-      if (idx === -1) return;
-      const removed = profile.matches[idx];
-      if (removed.source === 'api') return;
-      profile.matches.splice(idx, 1);
-      persistAndRender();
-      showToast('Maç silindi.', 'info', {
-        actionLabel: 'Geri Al',
-        onAction: () => {
-          profile.matches.splice(idx, 0, removed);
-          persistAndRender();
-        },
-      });
     }
   });
 
@@ -2245,113 +2115,29 @@ function bindEvents() {
     });
   }
 
-  // Match modal result toggle & KP presets
-  document.getElementById('resultToggle').addEventListener('click', (e) => {
-    const btn = e.target.closest('.res-btn');
-    if (!btn) return;
-    setResultToggle(btn.dataset.result, true);
-  });
-
-  document.getElementById('kpPresets').addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-kp-preset]');
-    if (!chip) return;
-    document.getElementById('matchKpInput').value = chip.dataset.kpPreset;
-  });
-
-  // Match form submit
-  document.getElementById('matchForm').addEventListener('submit', async (e) => {
+  // Match Tags & Note form submit
+  document.getElementById('matchForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const profile = activeProfile();
     const editId = document.getElementById('matchEditId').value;
     const prevIdx = editId ? profile.matches.findIndex((m) => m.id === editId) : -1;
-    const prevMatch = prevIdx !== -1 ? profile.matches[prevIdx] : null;
-
-    // API-verified match: only allow updating coaching tags & short note; stats remain immutable
-    if (prevMatch && prevMatch.source === 'api') {
-      profile.matches[prevIdx] = {
-        ...prevMatch,
-        tags: Array.from(selectedMatchTags),
-        note: document.getElementById('matchNoteInput').value.trim(),
-      };
-      dismissedBannerLevel = null;
+    if (prevIdx === -1) {
       closeModal('matchModal');
-      persistAndRender();
-      showToast(
-        getLang() === 'tr' ? 'Maç etiketleri ve notu güncellendi.' : 'Match tags & note updated.',
-        'success'
-      );
       return;
     }
 
-    const chosenDate = document.getElementById('matchDateInput').value;
-    if (chosenDate > getTodayKey()) {
-      showToast('Bulunduğumuz günden sonraki günler için maç eklenemez.', 'warn');
-      return;
-    }
-
-    if (!editId && profile.matches.some((m) => m.date === chosenDate && m.source === 'api')) {
-      showToast(t('apiDayLockedToast'), 'warn');
-      return;
-    }
-
-    let kpVal = Number(document.getElementById('matchKpInput').value);
-
-    if (selectedMatchResult === 'win' && kpVal < 0) kpVal = Math.abs(kpVal);
-    if (selectedMatchResult === 'loss' && kpVal > 0) kpVal = -Math.abs(kpVal);
-
-    const matchPayload = {
-      id: editId || `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      date: chosenDate,
-      time: document.getElementById('matchTimeInput').value || '20:00',
-      kp: kpVal,
-      result: selectedMatchResult,
-      map: document.getElementById('matchMapSelect').value,
-      agent: document.getElementById('matchAgentSelect').value,
-      score: document.getElementById('matchScoreInput').value.trim(),
-      kda: document.getElementById('matchKdaInput').value.trim(),
+    profile.matches[prevIdx] = {
+      ...profile.matches[prevIdx],
       tags: Array.from(selectedMatchTags),
       note: document.getElementById('matchNoteInput').value.trim(),
-      source: 'manual',
-      matchId: null,
     };
-
-    if (prevMatch) {
-      profile.matches[prevIdx] = {
-        ...prevMatch,
-        ...matchPayload,
-        source: prevMatch.source || 'manual',
-        matchId: prevMatch.matchId || null,
-        detailUnavailable: false,
-      };
-      showToast('Maç güncellendi.', 'success');
-    } else {
-      profile.matches.push(matchPayload);
-      const shouldUpdateRank = document.getElementById('matchUpdateRank').checked;
-      profile.settings.autoUpdateRank = shouldUpdateRank;
-      if (shouldUpdateRank) {
-        const updated = applyKpDeltaToRank(
-          profile.settings.currentRankId,
-          profile.settings.currentKp,
-          kpVal
-        );
-        profile.settings.currentRankId = updated.currentRankId;
-        profile.settings.currentKp = updated.currentKp;
-      }
-      showToast(
-        `Maç kaydedildi (${kpVal > 0 ? `+${kpVal}` : kpVal} KP).`,
-        kpVal >= 0 ? 'success' : 'warn'
-      );
-    }
-
-    selectedDate = matchPayload.date;
-    const [y, m] = matchPayload.date.split('-').map(Number);
-    viewYear = y;
-    viewMonth = m - 1;
     dismissedBannerLevel = null;
-
     closeModal('matchModal');
     persistAndRender();
-    await checkMilestonesAndNotify(profile);
+    showToast(
+      getLang() === 'tr' ? 'Maç etiketleri ve notu güncellendi.' : 'Match tags & note updated.',
+      'success'
+    );
   });
 
   // Profile actions inside Settings
