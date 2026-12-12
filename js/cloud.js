@@ -665,19 +665,21 @@ export async function fetchPublicSnapshotBySlug(slug) {
   return data || null;
 }
 
-export async function searchPublicSnapshots(query = '', { limit = 8 } = {}) {
+export async function searchPublicSnapshots(query = '', { limit = 10 } = {}) {
   if (!supabase) return [];
   const raw = String(query || '').trim();
   const selectCols =
-    'user_id, slug, display_name, current_rank_id, current_kp, week_kp, current_streak, today_goal_hit, best_agent, updated_at';
+    'user_id, slug, display_name, current_rank_id, current_kp, week_kp, current_streak, today_goal_hit, month_played_days, week_goal_days, best_agent, updated_at';
 
   if (!raw) {
     const { data, error } = await supabase
       .from('public_snapshots')
       .select(selectCols)
       .eq('is_public', true)
+      .order('month_played_days', { ascending: false })
+      .order('week_kp', { ascending: false })
       .order('updated_at', { ascending: false })
-      .limit(Math.min(6, limit));
+      .limit(limit);
     if (error) throw error;
     return data || [];
   }
@@ -703,6 +705,7 @@ export async function searchPublicSnapshots(query = '', { limit = 8 } = {}) {
     .select(selectCols)
     .eq('is_public', true)
     .or(orParts.join(','))
+    .order('month_played_days', { ascending: false })
     .order('week_kp', { ascending: false })
     .limit(limit);
   if (error) throw error;
