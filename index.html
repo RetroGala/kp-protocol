@@ -346,17 +346,18 @@
           <div class="form-row-3">
             <div class="form-group">
               <label class="form-label" for="setRankSelect" data-i18n="lblCurrentRank">Mevcut Rank</label>
-              <select id="setRankSelect" class="input"></select>
+              <select id="setRankSelect" class="input" disabled aria-disabled="true"></select>
             </div>
             <div class="form-group">
               <label class="form-label" for="setCurrentKp" data-i18n="lblCurrentKp">Mevcut KP (0-100)</label>
-              <input type="number" id="setCurrentKp" class="input" min="0" max="1500" required />
+              <input type="number" id="setCurrentKp" class="input" min="0" max="1500" disabled aria-disabled="true" />
             </div>
             <div class="form-group">
               <label class="form-label" for="setTargetRankSelect" data-i18n="lblTargetRank">Hedef Rank (Planlayıcı)</label>
               <select id="setTargetRankSelect" class="input"></select>
             </div>
           </div>
+          <span class="form-hint" data-i18n="hintRankAutoApi">Mevcut Rank ve KP yalnızca Riot API senkronizasyonu ile otomatik güncellenir.</span>
         </div>
 
         <div class="settings-section">
@@ -438,6 +439,7 @@
                 <option value="10" data-i18n="optSync10">Her 10 dakikada bir</option>
                 <option value="15" data-i18n="optSync15">Her 15 dakikada bir</option>
               </select>
+              <span id="autoSyncByokHint" class="form-hint form-hint-warn" data-i18n="hintAutoSyncByok" hidden>Arka plan otomatik kontrolü için yukarıda kendi HenrikDev API anahtarını eklemen gerekir.</span>
             </div>
             <div class="form-group">
               <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
@@ -467,19 +469,12 @@
         </div>
 
         <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secData">Veri Yönetimi (Yedekle / Geri Yükle)</h4>
+          <h4 class="settings-heading" data-i18n="secData">Veri Yönetimi &amp; Önbellek</h4>
           <div class="data-actions-row">
             <button type="button" id="btnExportJson" class="btn btn-sm btn-secondary">
               <span class="icon-slot" data-icon="download"></span>
               <span data-i18n="btnExportJson">JSON İndir</span>
             </button>
-            <label class="btn btn-sm btn-secondary file-btn">
-              <span class="icon-slot" data-icon="upload"></span>
-              <span data-i18n="btnImportJson">JSON Yükle</span>
-              <input type="file" id="inputImportJson" accept="application/json" hidden />
-            </label>
-            <button type="button" id="btnLoadDemo" class="btn btn-sm btn-ghost" data-i18n="btnLoadDemo">Örnek Veri Yükle</button>
-            <button type="button" id="btnResetAll" class="btn btn-sm btn-danger-outline" data-i18n="btnResetAll">Tüm Maçları Sil</button>
             <button type="button" id="btnFactoryReset" class="btn btn-sm btn-danger-outline" data-i18n="btnFactoryReset">Önbelleği &amp; Tarayıcı Verisini Sıfırla</button>
           </div>
         </div>
@@ -519,15 +514,9 @@
           </div>
         </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label" for="newProfRank" data-i18n="lblCurrentRank">Mevcut Rank</label>
-            <select id="newProfRank" class="input input-rounded"></select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="newProfGoal" data-i18n="lblDailyGoal">Günlük KP Hedefi</label>
-            <input type="number" id="newProfGoal" class="input input-rounded" value="25" min="5" max="200" required />
-          </div>
+        <div class="form-group">
+          <label class="form-label" for="newProfGoal" data-i18n="lblDailyGoal">Günlük KP Hedefi</label>
+          <input type="number" id="newProfGoal" class="input input-rounded" value="25" min="5" max="200" required />
         </div>
 
         <div class="form-row-2">

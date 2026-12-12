@@ -2,13 +2,11 @@
 // HenrikDev sync & backfill countdown, background auto-sync, notifications, Discord webhook, and PNG export.
 
 import {
-  DEFAULT_SETTINGS,
   MATCH_TAGS,
   RANKS,
   REGIONS,
   getRankById,
 } from './constants.js';
-import { createDemoMatches } from './demoData.js';
 import { loadValorantAssets } from './assets.js';
 import {
   enrichMissingMatchesById,
@@ -118,6 +116,21 @@ let publicSearchHasRun = false;
 
 function activeProfile() {
   return getActiveProfile(rootState);
+}
+
+function hasPersonalApiKey(profile = activeProfile()) {
+  return Boolean((profile?.settings?.apiKey || rootState.sharedApiKey || '').trim());
+}
+
+function updateAutoSyncControlState() {
+  const keyInput = document.getElementById('setApiKey');
+  const autoSelect = document.getElementById('setAutoSync');
+  const hint = document.getElementById('autoSyncByokHint');
+  if (!autoSelect) return;
+  const hasKey = Boolean(keyInput?.value.trim());
+  autoSelect.disabled = !hasKey;
+  if (!hasKey) autoSelect.value = '0';
+  if (hint) hint.hidden = hasKey;
 }
 
 // ==================== CLOUD AUTH UI ====================
@@ -601,7 +614,9 @@ function renderAll() {
   renderCloudStatusUi();
 
   const autoDot = document.getElementById('autoSyncDot');
-  if (autoDot) autoDot.hidden = !(Number(profile.settings.autoSyncMinutes) > 0);
+  if (autoDot) {
+    autoDot.hidden = !(hasPersonalApiKey(profile) && Number(profile.settings.autoSyncMinutes) > 0);
+  }
 
   renderProfileMenu(rootState);
 
@@ -690,8 +705,6 @@ function populateSelects() {
   ).join('');
   document.getElementById('setRankSelect').innerHTML = rankOptionsHtml;
   document.getElementById('setTargetRankSelect').innerHTML = rankOptionsHtml;
-  const newProfRank = document.getElementById('newProfRank');
-  if (newProfRank) newProfRank.innerHTML = rankOptionsHtml;
 
   const regionSelect = document.getElementById('setRegion');
   const quickRegionSelect = document.getElementById('quickRegion');
@@ -765,7 +778,6 @@ function openNewProfileModal() {
   const nameInput = document.getElementById('newProfName');
   nameInput.value = '';
   nameInput.placeholder = t('profileNamePlaceholder');
-  document.getElementById('newProfRank').value = profile.settings.currentRankId || 19;
   document.getElementById('newProfGoal').value = profile.settings.dailyGoal || 25;
   document.getElementById('newProfRiotName').value = '';
   document.getElementById('newProfRiotTag').value = '';
@@ -826,7 +838,10 @@ function openSettingsModal() {
   document.getElementById('setRegion').value = s.region || 'eu';
   document.getElementById('setApiKey').value = s.apiKey || rootState.sharedApiKey || '';
 
-  document.getElementById('setAutoSync').value = String(s.autoSyncMinutes || 0);
+  document.getElementById('setAutoSync').value = hasPersonalApiKey(profile)
+    ? String(s.autoSyncMinutes || 0)
+    : '0';
+  updateAutoSyncControlState();
   document.getElementById('setNotifications').checked = Boolean(s.notificationsEnabled);
   document.getElementById('setDiscordWebhook').value = s.discordWebhookUrl || '';
   document.getElementById('setDiscordAutoGoal').checked = Boolean(s.discordAutoSendOnGoal);
@@ -1034,6 +1049,9 @@ async function handleApiSync({ silent = false } = {}) {
   const labelEl = btn.querySelector('.btn-label');
   const { riotName, riotTag, region, platform } = profile.settings;
   const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
+  if (silent && !apiKey) {
+    return { ok: false, error: 'byok_required' };
+  }
   const canUseServerKey = getCloudConfig().hasServerHenrikKey;
 
   if (!riotName || !riotTag || (!apiKey && !canUseServerKey)) {
@@ -1165,6 +1183,9 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
   const profile = activeProfile();
   const { riotName, riotTag, region, puuid } = profile.settings;
   const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
+  if (silent && !apiKey) {
+    return { ok: false, error: 'byok_required' };
+  }
   const canUseServerKey = getCloudConfig().hasServerHenrikKey;
 
   if (!riotName || !riotTag || (!apiKey && !canUseServerKey)) {
@@ -1264,7 +1285,8 @@ function setupBackgroundSyncTimer() {
     backgroundSyncTimer = null;
   }
   const profile = activeProfile();
-  const mins = Number(profile.settings.autoSyncMinutes) || 0;
+  const canAutoSync = hasPersonalApiKey(profile);
+  const mins = canAutoSync ? Number(profile.settings.autoSyncMinutes) || 0 : 0;
   if (mins > 0) {
     backgroundSyncTimer = setInterval(() => {
       if (!document.hidden) {
@@ -1535,7 +1557,6 @@ function bindEvents() {
 
     cancelAutoResume();
     const prof = createProfile(rootState, label, { withDemo: false });
-    prof.settings.currentRankId = Number(document.getElementById('newProfRank').value) || 19;
     prof.settings.currentKp = 0;
     prof.settings.dailyGoal = Math.max(5, Number(document.getElementById('newProfGoal').value) || 25);
     prof.settings.riotName = document.getElementById('newProfRiotName').value.trim();
@@ -2328,6 +2349,8 @@ function bindEvents() {
     }
   });
 
+  document.getElementById('setApiKey')?.addEventListener('input', updateAutoSyncControlState);
+
   // Settings form submit
   document.getElementById('settingsForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2348,8 +2371,6 @@ function bindEvents() {
 
     profile.settings.dailyGoal = Math.max(5, Number(document.getElementById('setDailyGoal').value) || 25);
     profile.settings.stopLossLimit = Math.max(10, Math.abs(Number(document.getElementById('setStopLoss').value) || 30));
-    profile.settings.currentRankId = Number(document.getElementById('setRankSelect').value);
-    profile.settings.currentKp = Math.max(0, Number(document.getElementById('setCurrentKp').value) || 0);
     profile.settings.targetRankId = Number(document.getElementById('setTargetRankSelect').value);
     profile.settings.riotName = nextName;
     profile.settings.riotTag = nextTag;
@@ -2357,9 +2378,11 @@ function bindEvents() {
 
     const apiKey = document.getElementById('setApiKey').value.trim();
     profile.settings.apiKey = apiKey;
-    if (apiKey) rootState.sharedApiKey = apiKey;
+    rootState.sharedApiKey = apiKey;
 
-    profile.settings.autoSyncMinutes = Number(document.getElementById('setAutoSync').value) || 0;
+    profile.settings.autoSyncMinutes = apiKey
+      ? Number(document.getElementById('setAutoSync').value) || 0
+      : 0;
     profile.settings.notificationsEnabled = document.getElementById('setNotifications').checked;
     profile.settings.discordWebhookUrl = document.getElementById('setDiscordWebhook').value.trim();
     profile.settings.discordAutoSendOnGoal = document.getElementById('setDiscordAutoGoal').checked;
@@ -2392,69 +2415,6 @@ function bindEvents() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Yedek dosyası indirildi (API anahtarı ve Webhook URL hariç tutuldu).', 'success');
-  });
-
-  // Import JSON into active profile
-  document.getElementById('inputImportJson').addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed.matches)) throw new Error('Geçersiz yedek dosyası.');
-      const profile = activeProfile();
-      profile.matches = parsed.matches;
-      if (parsed.settings) {
-        const preservedKey = profile.settings.apiKey;
-        const preservedHook = profile.settings.discordWebhookUrl;
-        profile.settings = {
-          ...profile.settings,
-          ...parsed.settings,
-          apiKey: parsed.settings.apiKey || preservedKey,
-          discordWebhookUrl: parsed.settings.discordWebhookUrl || preservedHook,
-        };
-      }
-      profile.isDemoMode = false;
-      closeModal('settingsModal');
-      persistAndRender();
-      showToast(`${profile.matches.length} maç başarıyla içe aktarıldı.`, 'success');
-    } catch (err) {
-      showToast(`İçe aktarma hatası: ${err.message}`, 'error');
-    } finally {
-      e.target.value = '';
-    }
-  });
-
-  // Load Demo Data into active profile
-  document.getElementById('btnLoadDemo').addEventListener('click', () => {
-    const profile = activeProfile();
-    profile.matches = createDemoMatches();
-    profile.settings.currentRankId = DEFAULT_SETTINGS.currentRankId;
-    profile.settings.currentKp = DEFAULT_SETTINGS.currentKp;
-    profile.settings.targetRankId = DEFAULT_SETTINGS.targetRankId;
-    profile.isDemoMode = true;
-    dismissedBannerLevel = null;
-    closeModal('settingsModal');
-    persistAndRender();
-    showToast('Örnek maç verileri yüklendi.', 'info');
-  });
-
-  // Reset all matches in active profile
-  document.getElementById('btnResetAll').addEventListener('click', () => {
-    const profile = activeProfile();
-    const backup = [...profile.matches];
-    profile.matches = [];
-    profile.isDemoMode = false;
-    dismissedBannerLevel = null;
-    closeModal('settingsModal');
-    persistAndRender();
-    showToast('Tüm maç kayıtları temizlendi.', 'warn', {
-      actionLabel: 'Geri Al',
-      onAction: () => {
-        profile.matches = backup;
-        persistAndRender();
-      },
-    });
   });
 
   // Factory Reset: clear local storage, session storage, SW caches & sign out on this device
