@@ -3371,33 +3371,71 @@ body {
 }
 
 .welcome-feat-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: rgba(255, 70, 85, 0.14);
-  color: var(--val-red);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 70, 85, 0.16);
+  border: 1px solid rgba(255, 70, 85, 0.38);
+  color: #FF5B69;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.welcome-feat-icon .icon-slot {
-  width: 15px;
-  height: 15px;
+.welcome-feat-icon.is-target {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.38);
+  color: #38BDF8;
 }
 
-.welcome-feat strong {
+.welcome-feat-icon.is-squad {
+  background: rgba(0, 229, 160, 0.14);
+  border-color: rgba(0, 229, 160, 0.38);
+  color: #00E5A0;
+}
+
+.welcome-feat-icon .icon-slot {
+  width: 19px;
+  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+
+.welcome-feat-copy {
+  min-width: 0;
+}
+
+.welcome-feat-copy strong {
   display: block;
   font-size: 12.5px;
   color: var(--text-primary);
 }
 
-.welcome-feat span {
+.welcome-feat-copy span {
   display: block;
   font-size: 11.5px;
   color: var(--text-muted);
   line-height: 1.35;
+}
+
+.api-locked-banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 229, 160, 0.1);
+  border: 1px solid rgba(0, 229, 160, 0.32);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+
+#manualMatchFields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .welcome-connect-card {
@@ -3621,10 +3659,12 @@ body {
 }
 
 .slug-prefix {
-  padding: 0 10px 0 12px;
-  font-size: 12.5px;
+  padding: 0 8px 0 14px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--cyan);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .slug-input-row .input {

@@ -65,14 +65,10 @@
           <span id="langToggleLabel">TR</span>
         </button>
 
-        <button id="btnSync" class="btn btn-secondary" title="HenrikDev API ile son dereceli maçları çek">
+        <button id="btnSync" class="btn btn-primary" title="HenrikDev API ile son dereceli maçları çek">
           <span class="sync-live-dot" id="autoSyncDot" hidden title="Arka plan otomatik kontrol aktif"></span>
           <span class="icon-slot" data-icon="sync"></span>
           <span class="btn-label" data-i18n="btnSync">API Senkronize</span>
-        </button>
-        <button id="btnAddMatch" class="btn btn-primary">
-          <span class="icon-slot" data-icon="plus"></span>
-          <span data-i18n="btnAddMatch">Maç Ekle</span>
         </button>
         <button id="btnSettings" class="btn btn-icon" data-i18n-title="btnSettingsTitle" title="Ayarlar &amp; Riot API Bağlantısı" aria-label="Ayarlar">
           <span class="icon-slot" data-icon="settings"></span>
@@ -93,22 +89,22 @@
         <p class="welcome-sub" data-i18n="welcomeSub">Tracker.gg sadece geçmişi gösterir; KP // PROTOCOL ise tilt olup eksiye düşmeni engelleyen günlük disiplin, hedef rank geri sayımı ve ekip yarışması sunar.</p>
         <div class="welcome-features">
           <div class="welcome-feat">
-            <span class="welcome-feat-icon"><span class="icon-slot" data-icon="flame"></span></span>
-            <div>
+            <span class="welcome-feat-icon is-fire"><span class="icon-slot" data-icon="flame"></span></span>
+            <div class="welcome-feat-copy">
               <strong data-i18n="welcomeFeat1Title">Günlük Disiplin &amp; Seri</strong>
               <span data-i18n="welcomeFeat1Desc">Hedefi tuttur, masadan zamanında kalk ve serini uzat.</span>
             </div>
           </div>
           <div class="welcome-feat">
-            <span class="welcome-feat-icon"><span class="icon-slot" data-icon="target"></span></span>
-            <div>
+            <span class="welcome-feat-icon is-target"><span class="icon-slot" data-icon="target"></span></span>
+            <div class="welcome-feat-copy">
               <strong data-i18n="welcomeFeat2Title">Hedef Rank Geri Sayımı</strong>
               <span data-i18n="welcomeFeat2Desc">Gerçek günlük hızına göre hedef rankına kaç gün kaldığını gör.</span>
             </div>
           </div>
           <div class="welcome-feat">
-            <span class="welcome-feat-icon"><span class="icon-slot" data-icon="users"></span></span>
-            <div>
+            <span class="welcome-feat-icon is-squad"><span class="icon-slot" data-icon="users"></span></span>
+            <div class="welcome-feat-copy">
               <strong data-i18n="welcomeFeat3Title">Ekip (Squad) Ligi</strong>
               <span data-i18n="welcomeFeat3Desc">Arkadaşlarınla haftalık +KP ve seri sıralamasında yarış.</span>
             </div>
@@ -144,7 +140,6 @@
             <span class="icon-slot" data-icon="cloud"></span>
             <span data-i18n="btnQuickCloudAuth">Discord / Google ile Bulut Aç</span>
           </button>
-          <button type="button" id="btnClearDemo" class="btn btn-sm btn-ghost btn-rounded" data-i18n="btnClearDemoManual">Manuel Başla (Örnek Veriyi Sil)</button>
         </div>
       </form>
     </section>
@@ -303,44 +298,63 @@
       </div>
       <form id="matchForm" class="modal-body">
         <input type="hidden" id="matchEditId" value="" />
+        <div id="apiMatchLockedBanner" class="api-locked-banner" hidden></div>
 
-        <div class="form-group">
-          <label class="form-label" data-i18n="matchResultLabel">Maç Sonucu</label>
-          <div class="result-toggle" id="resultToggle">
-            <button type="button" class="res-btn active" data-result="win" data-i18n="resWin">Galibiyet (+)</button>
-            <button type="button" class="res-btn" data-result="loss" data-i18n="resLoss">Mağlubiyet (-)</button>
-            <button type="button" class="res-btn" data-result="draw" data-i18n="resDraw">Beraberlik</button>
+        <div id="manualMatchFields">
+          <div class="form-group">
+            <label class="form-label" data-i18n="matchResultLabel">Maç Sonucu</label>
+            <div class="result-toggle" id="resultToggle">
+              <button type="button" class="res-btn active" data-result="win" data-i18n="resWin">Galibiyet (+)</button>
+              <button type="button" class="res-btn" data-result="loss" data-i18n="resLoss">Mağlubiyet (-)</button>
+              <button type="button" class="res-btn" data-result="draw" data-i18n="resDraw">Beraberlik</button>
+            </div>
           </div>
-        </div>
 
-        <div class="form-group">
-          <label class="form-label" for="matchKpInput" data-i18n="matchKpLabel">KP Değişimi</label>
-          <div class="kp-input-row">
-            <input type="number" id="matchKpInput" class="input input-kp" value="21" min="-50" max="60" required />
-            <div class="kp-presets" id="kpPresets"></div>
+          <div class="form-group">
+            <label class="form-label" for="matchKpInput" data-i18n="matchKpLabel">KP Değişimi</label>
+            <div class="kp-input-row">
+              <input type="number" id="matchKpInput" class="input input-kp" value="21" min="-50" max="60" required />
+              <div class="kp-presets" id="kpPresets"></div>
+            </div>
           </div>
-        </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label" for="matchMapSelect" data-i18n="matchMapLabel">Harita</label>
-            <select id="matchMapSelect" class="input"></select>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="matchMapSelect" data-i18n="matchMapLabel">Harita</label>
+              <select id="matchMapSelect" class="input"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="matchAgentSelect" data-i18n="matchAgentLabel">Ajan</label>
+              <select id="matchAgentSelect" class="input"></select>
+            </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="matchAgentSelect" data-i18n="matchAgentLabel">Ajan</label>
-            <select id="matchAgentSelect" class="input"></select>
-          </div>
-        </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label" for="matchDateInput" data-i18n="matchDateLabel">Tarih</label>
-            <input type="date" id="matchDateInput" class="input" required />
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="matchDateInput" data-i18n="matchDateLabel">Tarih</label>
+              <input type="date" id="matchDateInput" class="input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="matchTimeInput" data-i18n="matchTimeLabel">Saat</label>
+              <input type="time" id="matchTimeInput" class="input" required />
+            </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="matchTimeInput" data-i18n="matchTimeLabel">Saat</label>
-            <input type="time" id="matchTimeInput" class="input" required />
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="matchScoreInput" data-i18n="matchScoreLabel">Skor (İsteğe Bağlı)</label>
+              <input type="text" id="matchScoreInput" class="input" placeholder="13-8" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="matchKdaInput" data-i18n="matchKdaLabel">K/D/A (İsteğe Bağlı)</label>
+              <input type="text" id="matchKdaInput" class="input" placeholder="22/14/6" />
+            </div>
           </div>
+
+          <label class="checkbox-row" id="autoRankCheckboxWrap">
+            <input type="checkbox" id="matchUpdateRank" checked />
+            <span data-i18n="matchUpdateRankLabel">Bu maçtaki KP değişimini mevcut Rank &amp; KP durumuma otomatik yansıt</span>
+          </label>
         </div>
 
         <!-- 1-click Queue & Mood Tags -->
@@ -349,26 +363,10 @@
           <div class="tag-chips-row" id="matchTagChips"></div>
         </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label" for="matchScoreInput" data-i18n="matchScoreLabel">Skor (İsteğe Bağlı)</label>
-            <input type="text" id="matchScoreInput" class="input" placeholder="13-8" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="matchKdaInput" data-i18n="matchKdaLabel">K/D/A (İsteğe Bağlı)</label>
-            <input type="text" id="matchKdaInput" class="input" placeholder="22/14/6" />
-          </div>
-        </div>
-
         <div class="form-group">
           <label class="form-label" for="matchNoteInput" data-i18n="matchNoteLabel">Kısa Not (İsteğe Bağlı)</label>
           <input type="text" id="matchNoteInput" class="input" maxlength="140" />
         </div>
-
-        <label class="checkbox-row" id="autoRankCheckboxWrap">
-          <input type="checkbox" id="matchUpdateRank" checked />
-          <span data-i18n="matchUpdateRankLabel">Bu maçtaki KP değişimini mevcut Rank &amp; KP durumuma otomatik yansıt</span>
-        </label>
 
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close="matchModal" data-i18n="btnCancel">Vazgeç</button>

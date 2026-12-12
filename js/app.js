@@ -774,12 +774,28 @@ function openMatchModal({ date = selectedDate, editMatch = null } = {}) {
   const noteInput = document.getElementById('matchNoteInput');
   const autoRankWrap = document.getElementById('autoRankCheckboxWrap');
   const autoRankCheck = document.getElementById('matchUpdateRank');
+  const lockedBanner = document.getElementById('apiMatchLockedBanner');
+  const manualFieldsWrap = document.getElementById('manualMatchFields');
 
   const todayKey = getTodayKey();
   dateInput.max = todayKey;
 
+  const isApiEdit = Boolean(editMatch && editMatch.source === 'api');
+  if (lockedBanner) {
+    lockedBanner.hidden = !isApiEdit;
+    if (isApiEdit) {
+      const kpTxt = editMatch.kp > 0 ? `+${editMatch.kp}` : `${editMatch.kp}`;
+      const metaSummary = `${editMatch.map || '—'} • ${editMatch.agent || '—'} • ${kpTxt} KP`;
+      lockedBanner.textContent = `${t('apiMatchLockedBanner')} (${metaSummary})`;
+    }
+  }
+  if (manualFieldsWrap) manualFieldsWrap.hidden = isApiEdit;
+  kpInput.required = !isApiEdit;
+  dateInput.required = !isApiEdit;
+  timeInput.required = !isApiEdit;
+
   if (editMatch) {
-    titleEl.textContent = t('matchModalEdit');
+    titleEl.textContent = isApiEdit ? t('apiTagNoteTitle') : t('matchModalEdit');
     submitBtn.textContent = t('btnSaveEdit');
     editIdInput.value = editMatch.id;
     setResultToggle(editMatch.result || 'win', false);
@@ -813,7 +829,8 @@ function openMatchModal({ date = selectedDate, editMatch = null } = {}) {
 
   renderTagChipsPicker();
   modal.hidden = false;
-  kpInput.focus();
+  if (isApiEdit) noteInput.focus();
+  else kpInput.focus();
 }
 
 function closeModal(id) {
@@ -1555,7 +1572,7 @@ function bindEvents() {
   });
 
   // Topbar buttons
-  document.getElementById('btnAddMatch').addEventListener('click', () => {
+  document.getElementById('btnAddMatch')?.addEventListener('click', () => {
     openMatchModal({ date: selectedDate });
   });
   document.getElementById('btnSettings').addEventListener('click', openSettingsModal);
@@ -1696,8 +1713,8 @@ function bindEvents() {
     handleEnrichMissing(enrichBtn);
   });
 
-  // Demo clear button
-  document.getElementById('btnClearDemo').addEventListener('click', () => {
+  // Demo clear button (optional legacy hook)
+  document.getElementById('btnClearDemo')?.addEventListener('click', () => {
     const profile = activeProfile();
     profile.matches = profile.matches.filter((m) => m.source !== 'demo');
     profile.isDemoMode = false;
@@ -1799,6 +1816,7 @@ function bindEvents() {
       const idx = profile.matches.findIndex((item) => item.id === id);
       if (idx === -1) return;
       const removed = profile.matches[idx];
+      if (removed.source === 'api') return;
       profile.matches.splice(idx, 1);
       persistAndRender();
       showToast('Maç silindi.', 'info', {
@@ -2129,8 +2147,8 @@ function bindEvents() {
           showToast(
             isPublic
               ? isTr
-                ? `Profilin ?u=${myPublicSnapshot.slug} adresinde yayınlandı!`
-                : `Public profile live at ?u=${myPublicSnapshot.slug}!`
+                ? `Profilin @${myPublicSnapshot.slug} olarak yayınlandı!`
+                : `Public profile live as @${myPublicSnapshot.slug}!`
               : isTr
               ? 'Profil ayarların kaydedildi (gizli mod).'
               : 'Profile settings saved (private).',
@@ -2216,14 +2234,39 @@ function bindEvents() {
   // Match form submit
   document.getElementById('matchForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const profile = activeProfile();
+    const editId = document.getElementById('matchEditId').value;
+    const prevIdx = editId ? profile.matches.findIndex((m) => m.id === editId) : -1;
+    const prevMatch = prevIdx !== -1 ? profile.matches[prevIdx] : null;
+
+    // API-verified match: only allow updating coaching tags & short note; stats remain immutable
+    if (prevMatch && prevMatch.source === 'api') {
+      profile.matches[prevIdx] = {
+        ...prevMatch,
+        tags: Array.from(selectedMatchTags),
+        note: document.getElementById('matchNoteInput').value.trim(),
+      };
+      dismissedBannerLevel = null;
+      closeModal('matchModal');
+      persistAndRender();
+      showToast(
+        getLang() === 'tr' ? 'Maç etiketleri ve notu güncellendi.' : 'Match tags & note updated.',
+        'success'
+      );
+      return;
+    }
+
     const chosenDate = document.getElementById('matchDateInput').value;
     if (chosenDate > getTodayKey()) {
       showToast('Bulunduğumuz günden sonraki günler için maç eklenemez.', 'warn');
       return;
     }
 
-    const profile = activeProfile();
-    const editId = document.getElementById('matchEditId').value;
+    if (!editId && profile.matches.some((m) => m.date === chosenDate && m.source === 'api')) {
+      showToast(t('apiDayLockedToast'), 'warn');
+      return;
+    }
+
     let kpVal = Number(document.getElementById('matchKpInput').value);
 
     if (selectedMatchResult === 'win' && kpVal < 0) kpVal = Math.abs(kpVal);
@@ -2245,18 +2288,14 @@ function bindEvents() {
       matchId: null,
     };
 
-    if (editId) {
-      const idx = profile.matches.findIndex((m) => m.id === editId);
-      if (idx !== -1) {
-        const prev = profile.matches[idx];
-        profile.matches[idx] = {
-          ...prev,
-          ...matchPayload,
-          source: prev.source || 'manual',
-          matchId: prev.matchId || null,
-          detailUnavailable: false,
-        };
-      }
+    if (prevMatch) {
+      profile.matches[prevIdx] = {
+        ...prevMatch,
+        ...matchPayload,
+        source: prevMatch.source || 'manual',
+        matchId: prevMatch.matchId || null,
+        detailUnavailable: false,
+      };
       showToast('Maç güncellendi.', 'success');
     } else {
       profile.matches.push(matchPayload);

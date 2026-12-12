@@ -93,7 +93,7 @@ export function renderSquadView({
         <div class="form-group">
           <label class="form-label" for="publicSlugInput">${esc(t('pubSlugLabel'))}</label>
           <div class="slug-input-row">
-            <span class="slug-prefix">?u=</span>
+            <span class="slug-prefix">@</span>
             <input
               type="text"
               id="publicSlugInput"
