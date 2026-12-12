@@ -19,6 +19,7 @@ let cloudConfig = {
   supabaseUrl: '',
 };
 let currentSession = null;
+let lastSyncedSnapshot = null;
 let syncStatus = {
   state: 'idle', // 'idle' | 'syncing' | 'synced' | 'error'
   lastSyncAt: null,
@@ -180,19 +181,161 @@ export async function sendPasswordResetEmail(email) {
   return { ok: true };
 }
 
+export async function signInWithOAuthProvider(provider) {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: redirectUrl,
+    },
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function signOutCloud() {
   if (!supabase) return;
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
   currentSession = null;
+  lastSyncedSnapshot = null;
   syncStatus = { state: 'idle', lastSyncAt: null, error: null };
   emitSyncStatus();
+}
+
+function buildProfilePayload(userId, rootState) {
+  return {
+    user_id: userId,
+    lang: rootState.lang === 'en' ? 'en' : 'tr',
+    active_account_id: rootState.activeProfileId || rootState.profiles[0]?.id || null,
+    shared_api_key: rootState.sharedApiKey || '',
+  };
+}
+
+function buildAccountRow(userId, p) {
+  return {
+    user_id: userId,
+    id: p.id,
+    label: p.label || 'Hesap',
+    is_demo_mode: Boolean(p.isDemoMode),
+    riot_puuid: p.settings?.puuid || null,
+    riot_name: p.settings?.riotName || '',
+    riot_tag: p.settings?.riotTag || '',
+    region: p.settings?.region || 'eu',
+    settings: p.settings || {},
+  };
+}
+
+function buildAccountMatchRows(userId, p) {
+  const seenIds = new Set();
+  const seenMatchIds = new Set();
+  const matchRows = [];
+
+  for (const m of Array.isArray(p.matches) ? p.matches : []) {
+    if (!m?.id || seenIds.has(m.id)) continue;
+    const cleanMatchId = m.matchId ? String(m.matchId) : null;
+    if (cleanMatchId) {
+      if (seenMatchIds.has(cleanMatchId)) continue;
+      seenMatchIds.add(cleanMatchId);
+    }
+    seenIds.add(m.id);
+    matchRows.push({
+      user_id: userId,
+      account_id: p.id,
+      id: String(m.id),
+      match_id: cleanMatchId,
+      date_key: String(m.date || ''),
+      time_str: String(m.time || ''),
+      kp: Number(m.kp) || 0,
+      result: m.result === 'loss' ? 'loss' : m.result === 'draw' ? 'draw' : 'win',
+      map: String(m.map || ''),
+      agent: String(m.agent || ''),
+      score: String(m.score || ''),
+      kda: String(m.kda || ''),
+      tags: Array.isArray(m.tags) ? m.tags : [],
+      season: String(m.season || ''),
+      note: String(m.note || ''),
+      source: String(m.source || 'manual'),
+      detail_not_found: Boolean(m.detailUnavailable || m.detailNotFound),
+    });
+  }
+  return { seenIds, matchRows };
+}
+
+function snapshotFromPayloads(userId, profilePayload, accountRows, matchRowsByAccount) {
+  const accounts = new Map();
+  for (const acc of accountRows) {
+    accounts.set(acc.id, JSON.stringify(acc));
+  }
+  const matches = new Map();
+  for (const [accId, rows] of matchRowsByAccount.entries()) {
+    const mMap = new Map();
+    for (const row of rows) {
+      mMap.set(row.id, JSON.stringify(row));
+    }
+    matches.set(accId, mMap);
+  }
+  return {
+    userId,
+    profileJson: JSON.stringify(profilePayload),
+    accounts,
+    matches,
+  };
+}
+
+function recordStateSnapshot(userId, rootState) {
+  const profilePayload = buildProfilePayload(userId, rootState);
+  const accountRows = rootState.profiles.map((p) => buildAccountRow(userId, p));
+  const matchRowsByAccount = new Map();
+  for (const p of rootState.profiles) {
+    matchRowsByAccount.set(p.id, buildAccountMatchRows(userId, p).matchRows);
+  }
+  lastSyncedSnapshot = snapshotFromPayloads(userId, profilePayload, accountRows, matchRowsByAccount);
+}
+
+async function fetchAllUserMatches(userId) {
+  const pageSize = 1000;
+  const rows = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('matches')
+      .select('*')
+      .eq('user_id', userId)
+      .order('date_key', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    const chunk = data || [];
+    rows.push(...chunk);
+    if (chunk.length < pageSize) break;
+  }
+  return rows;
+}
+
+async function fetchAllAccountMatchIds(userId, accountId) {
+  const pageSize = 1000;
+  const ids = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('matches')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('account_id', accountId)
+      .order('id', { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    const chunk = data || [];
+    for (const r of chunk) ids.push(r.id);
+    if (chunk.length < pageSize) break;
+  }
+  return ids;
 }
 
 export async function pullCloudState(userId) {
   if (!supabase || !userId) return { hasCloudData: false, state: null };
 
-  const [profRes, accRes, matchRes] = await Promise.all([
+  const [profRes, accRes, allMatches] = await Promise.all([
     supabase
       .from('user_profiles')
       .select('*')
@@ -203,19 +346,13 @@ export async function pullCloudState(userId) {
       .select('*')
       .eq('user_id', userId)
       .order('created_at', { ascending: true }),
-    supabase
-      .from('matches')
-      .select('*')
-      .eq('user_id', userId)
-      .order('date_key', { ascending: false }),
+    fetchAllUserMatches(userId),
   ]);
 
   if (profRes.error) throw profRes.error;
   if (accRes.error) throw accRes.error;
-  if (matchRes.error) throw matchRes.error;
 
   const accounts = accRes.data || [];
-  const allMatches = matchRes.data || [];
   const userProf = profRes.data || null;
 
   if (accounts.length === 0) {
@@ -272,6 +409,16 @@ export async function pullCloudState(userId) {
     ? userProf.active_account_id
     : profiles[0].id;
 
+  const reconstructed = {
+    version: 2,
+    lang: userProf?.lang === 'en' ? 'en' : 'tr',
+    sharedApiKey: userProf?.shared_api_key || profiles[0]?.settings?.apiKey || '',
+    activeProfileId: activeId,
+    profiles,
+  };
+
+  recordStateSnapshot(userId, reconstructed);
+
   syncStatus = {
     state: 'synced',
     lastSyncAt: new Date().toISOString(),
@@ -281,17 +428,11 @@ export async function pullCloudState(userId) {
 
   return {
     hasCloudData: true,
-    state: {
-      version: 2,
-      lang: userProf?.lang === 'en' ? 'en' : 'tr',
-      sharedApiKey: userProf?.shared_api_key || profiles[0]?.settings?.apiKey || '',
-      activeProfileId: activeId,
-      profiles,
-    },
+    state: reconstructed,
   };
 }
 
-export async function pushCloudState(userId, rootState) {
+export async function pushCloudState(userId, rootState, { forceFull = false } = {}) {
   if (!supabase || !userId || !rootState || !Array.isArray(rootState.profiles)) {
     return { ok: false, skipped: true };
   }
@@ -300,19 +441,114 @@ export async function pushCloudState(userId, rootState) {
   emitSyncStatus();
 
   try {
-    const profilePayload = {
-      user_id: userId,
-      lang: rootState.lang === 'en' ? 'en' : 'tr',
-      active_account_id: rootState.activeProfileId || rootState.profiles[0]?.id || null,
-      shared_api_key: rootState.sharedApiKey || '',
-    };
+    const profilePayload = buildProfilePayload(userId, rootState);
+    const accountRows = rootState.profiles.map((p) => buildAccountRow(userId, p));
+    const matchRowsByAccount = new Map();
+    const seenIdsByAccount = new Map();
+    for (const p of rootState.profiles) {
+      const { seenIds, matchRows } = buildAccountMatchRows(userId, p);
+      matchRowsByAccount.set(p.id, matchRows);
+      seenIdsByAccount.set(p.id, seenIds);
+    }
 
+    const useDelta =
+      !forceFull &&
+      lastSyncedSnapshot &&
+      lastSyncedSnapshot.userId === userId;
+
+    if (useDelta) {
+      let wroteAnything = false;
+      const profileJson = JSON.stringify(profilePayload);
+      if (profileJson !== lastSyncedSnapshot.profileJson) {
+        const { error: profErr } = await supabase
+          .from('user_profiles')
+          .upsert(profilePayload, { onConflict: 'user_id' });
+        if (profErr) throw profErr;
+        wroteAnything = true;
+      }
+
+      const currentAccountIds = new Set(accountRows.map((a) => a.id));
+      const removedAccountIds = [];
+      for (const prevId of lastSyncedSnapshot.accounts.keys()) {
+        if (!currentAccountIds.has(prevId)) removedAccountIds.push(prevId);
+      }
+      if (removedAccountIds.length > 0) {
+        const { error: delAccErr } = await supabase
+          .from('valorant_accounts')
+          .delete()
+          .eq('user_id', userId)
+          .in('id', removedAccountIds);
+        if (delAccErr) throw delAccErr;
+        wroteAnything = true;
+      }
+
+      const dirtyAccounts = accountRows.filter(
+        (acc) => JSON.stringify(acc) !== lastSyncedSnapshot.accounts.get(acc.id)
+      );
+      if (dirtyAccounts.length > 0) {
+        const { error: accUpsertErr } = await supabase
+          .from('valorant_accounts')
+          .upsert(dirtyAccounts, { onConflict: 'user_id,id' });
+        if (accUpsertErr) throw accUpsertErr;
+        wroteAnything = true;
+      }
+
+      for (const p of rootState.profiles) {
+        const prevMap = lastSyncedSnapshot.matches.get(p.id) || new Map();
+        const seenIds = seenIdsByAccount.get(p.id);
+        const matchRows = matchRowsByAccount.get(p.id);
+
+        const deletedMatchIds = [];
+        for (const prevId of prevMap.keys()) {
+          if (!seenIds.has(prevId)) deletedMatchIds.push(prevId);
+        }
+        for (let i = 0; i < deletedMatchIds.length; i += 200) {
+          const chunk = deletedMatchIds.slice(i, i + 200);
+          const { error: delMatchErr } = await supabase
+            .from('matches')
+            .delete()
+            .eq('user_id', userId)
+            .eq('account_id', p.id)
+            .in('id', chunk);
+          if (delMatchErr) throw delMatchErr;
+          wroteAnything = true;
+        }
+
+        const dirtyMatches = matchRows.filter(
+          (row) => JSON.stringify(row) !== prevMap.get(row.id)
+        );
+        for (let i = 0; i < dirtyMatches.length; i += 200) {
+          const chunk = dirtyMatches.slice(i, i + 200);
+          const { error: upsertMatchErr } = await supabase
+            .from('matches')
+            .upsert(chunk, { onConflict: 'user_id,account_id,id' });
+          if (upsertMatchErr) throw upsertMatchErr;
+          wroteAnything = true;
+        }
+      }
+
+      lastSyncedSnapshot = snapshotFromPayloads(
+        userId,
+        profilePayload,
+        accountRows,
+        matchRowsByAccount
+      );
+      syncStatus = {
+        state: 'synced',
+        lastSyncAt: new Date().toISOString(),
+        error: null,
+      };
+      emitSyncStatus();
+      return { ok: true, noop: !wroteAnything, delta: true };
+    }
+
+    // Full reconciliation mode
     const { error: profErr } = await supabase
       .from('user_profiles')
       .upsert(profilePayload, { onConflict: 'user_id' });
     if (profErr) throw profErr;
 
-    const currentAccountIds = rootState.profiles.map((p) => p.id);
+    const currentAccountIds = accountRows.map((p) => p.id);
     const { data: existingAccs, error: listAccErr } = await supabase
       .from('valorant_accounts')
       .select('id')
@@ -332,18 +568,6 @@ export async function pushCloudState(userId, rootState) {
       if (delAccErr) throw delAccErr;
     }
 
-    const accountRows = rootState.profiles.map((p) => ({
-      user_id: userId,
-      id: p.id,
-      label: p.label || 'Hesap',
-      is_demo_mode: Boolean(p.isDemoMode),
-      riot_puuid: p.settings?.puuid || null,
-      riot_name: p.settings?.riotName || '',
-      riot_tag: p.settings?.riotTag || '',
-      region: p.settings?.region || 'eu',
-      settings: p.settings || {},
-    }));
-
     if (accountRows.length > 0) {
       const { error: accUpsertErr } = await supabase
         .from('valorant_accounts')
@@ -351,52 +575,12 @@ export async function pushCloudState(userId, rootState) {
       if (accUpsertErr) throw accUpsertErr;
     }
 
-    // Sync matches per account (delete removed rows, then upsert in batches of 200)
     for (const p of rootState.profiles) {
-      const seenIds = new Set();
-      const seenMatchIds = new Set();
-      const matchRows = [];
+      const seenIds = seenIdsByAccount.get(p.id);
+      const matchRows = matchRowsByAccount.get(p.id);
+      const existingMatchIds = await fetchAllAccountMatchIds(userId, p.id);
 
-      for (const m of Array.isArray(p.matches) ? p.matches : []) {
-        if (!m?.id || seenIds.has(m.id)) continue;
-        const cleanMatchId = m.matchId ? String(m.matchId) : null;
-        if (cleanMatchId) {
-          if (seenMatchIds.has(cleanMatchId)) continue;
-          seenMatchIds.add(cleanMatchId);
-        }
-        seenIds.add(m.id);
-        matchRows.push({
-          user_id: userId,
-          account_id: p.id,
-          id: String(m.id),
-          match_id: cleanMatchId,
-          date_key: String(m.date || ''),
-          time_str: String(m.time || ''),
-          kp: Number(m.kp) || 0,
-          result: m.result === 'loss' ? 'loss' : m.result === 'draw' ? 'draw' : 'win',
-          map: String(m.map || ''),
-          agent: String(m.agent || ''),
-          score: String(m.score || ''),
-          kda: String(m.kda || ''),
-          tags: Array.isArray(m.tags) ? m.tags : [],
-          season: String(m.season || ''),
-          note: String(m.note || ''),
-          source: String(m.source || 'manual'),
-          detail_not_found: Boolean(m.detailUnavailable || m.detailNotFound),
-        });
-      }
-
-      const { data: existingMatches, error: listMatchErr } = await supabase
-        .from('matches')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('account_id', p.id);
-      if (listMatchErr) throw listMatchErr;
-
-      const staleMatchIds = (existingMatches || [])
-        .map((r) => r.id)
-        .filter((id) => !seenIds.has(id));
-
+      const staleMatchIds = existingMatchIds.filter((id) => !seenIds.has(id));
       for (let i = 0; i < staleMatchIds.length; i += 200) {
         const chunk = staleMatchIds.slice(i, i + 200);
         const { error: delMatchErr } = await supabase
@@ -417,13 +601,20 @@ export async function pushCloudState(userId, rootState) {
       }
     }
 
+    lastSyncedSnapshot = snapshotFromPayloads(
+      userId,
+      profilePayload,
+      accountRows,
+      matchRowsByAccount
+    );
+
     syncStatus = {
       state: 'synced',
       lastSyncAt: new Date().toISOString(),
       error: null,
     };
     emitSyncStatus();
-    return { ok: true };
+    return { ok: true, delta: false };
   } catch (err) {
     syncStatus = {
       state: 'error',

@@ -3248,3 +3248,50 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.oauth-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-oauth {
+  justify-content: center;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: rgba(15, 25, 35, 0.86);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+.btn-oauth-discord {
+  border-color: rgba(88, 101, 242, 0.45);
+  background: rgba(88, 101, 242, 0.14);
+}
+
+.btn-oauth-discord:hover {
+  border-color: rgba(88, 101, 242, 0.85);
+  background: rgba(88, 101, 242, 0.24);
+}
+
+.btn-oauth-discord .icon-slot {
+  color: #8EA1E1;
+}
+
+.btn-oauth-google {
+  border-color: rgba(236, 232, 225, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.btn-oauth-google:hover {
+  border-color: rgba(236, 232, 225, 0.4);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 480px) {
+  .oauth-btn-row {
+    grid-template-columns: 1fr;
+  }
+}
