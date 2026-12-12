@@ -26,7 +26,6 @@
           <div class="brand-title">
             <span>KP // PROTOCOL</span>
           </div>
-          <p class="brand-sub" data-i18n="brandSub">Valorant Günlük Hedef &amp; Rank Takipçisi</p>
         </div>
       </div>
 
@@ -93,9 +92,8 @@
     <!-- Dynamic Tilt / Stop-Loss / Goal Hit Banner -->
     <div id="statusBanner" class="status-banner" hidden></div>
 
-    <!-- Top KPI Summary Strip -->
-    <section id="kpiStrip" class="kpi-grid" aria-label="Özet İstatistikler"></section>
-    <section id="weeklySummary" class="weekly-summary" aria-label="Haftalık Özet"></section>
+    <!-- Hero Command Bar -->
+    <section id="kpiStrip" class="hero-strip" aria-label="Özet İstatistikler"></section>
 
     <!-- VIEW 1: Calendar + Day Detail -->
     <section id="viewCalendar" class="view-section">
@@ -159,56 +157,72 @@
         </div>
       </div>
 
-      <!-- KP Progression Chart -->
-      <div class="panel chart-panel">
-        <div class="panel-header">
-          <div>
-            <h3 class="panel-title" data-i18n="chartTitle">Aylık KP Yükseliş Grafiği</h3>
-            <p class="panel-sub" id="chartSubtitle"></p>
-          </div>
-          <div class="chart-mode-toggle">
-            <button class="seg-btn active" data-chart-mode="cumulative" data-i18n="chartModeCumulative">Kümülatif KP</button>
-            <button class="seg-btn" data-chart-mode="daily" data-i18n="chartModeDaily">Günlük Net KP</button>
-          </div>
-        </div>
-        <div id="kpChartContainer"></div>
+      <!-- Focused Analytics Sub-Tabs -->
+      <div class="analytics-subtabs" id="analyticsSubTabs" role="tablist">
+        <button type="button" class="subtab-btn active" data-ana-tab="overview" role="tab" aria-selected="true" data-i18n="anaTabOverview">Genel &amp; Grafik</button>
+        <button type="button" class="subtab-btn" data-ana-tab="maps_agents" role="tab" aria-selected="false" data-i18n="anaTabMapsAgents">Harita &amp; Ajan</button>
+        <button type="button" class="subtab-btn" data-ana-tab="insights" role="tab" aria-selected="false" data-i18n="anaTabInsights">Koç &amp; Alışkanlıklar</button>
       </div>
 
-      <!-- Target Rank Planner -->
-      <div id="targetRankPanel" class="panel target-rank-panel"></div>
-
-      <!-- Missing Details Backfill Banner -->
-      <div id="analyticsMissingBanner" class="missing-banner" hidden></div>
-
-      <!-- Highlights Row -->
-      <div id="analyticsHighlights" class="highlights-grid"></div>
-
-      <!-- Map & Agent Stats Grid -->
-      <div class="stats-two-col">
-        <div class="panel">
+      <div class="ana-pane" data-ana-pane="overview">
+        <!-- KP Progression Chart -->
+        <div class="panel chart-panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title" data-i18n="mapStatsTitle">Harita Bazlı İstatistikler</h3>
-              <p class="panel-sub" data-i18n="mapStatsSub">Net KP ve kazanma oranına göre harita performansın</p>
+              <h3 class="panel-title" data-i18n="chartTitle">Aylık KP Yükseliş Grafiği</h3>
+              <p class="panel-sub" id="chartSubtitle"></p>
+            </div>
+            <div class="chart-mode-toggle">
+              <button class="seg-btn active" data-chart-mode="cumulative" data-i18n="chartModeCumulative">Kümülatif KP</button>
+              <button class="seg-btn" data-chart-mode="daily" data-i18n="chartModeDaily">Günlük Net KP</button>
             </div>
           </div>
-          <div id="mapStatsContainer"></div>
+          <div id="kpChartContainer"></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-header">
-            <div>
-              <h3 class="panel-title" data-i18n="agentStatsTitle">Ajan &amp; Rol İstatistikleri</h3>
-              <p class="panel-sub" data-i18n="agentStatsSub">En çok KP kazandıran ajanların ve rol dağılımın</p>
-            </div>
-          </div>
-          <div id="rolePillsContainer" class="role-pills"></div>
-          <div id="agentStatsContainer"></div>
+        <!-- 2-Col Overview Bottom: Target Rank Planner + Weekly Summary -->
+        <div class="overview-two-col">
+          <div id="targetRankPanel" class="panel target-rank-panel"></div>
+          <section id="weeklySummary" class="panel weekly-summary" aria-label="Haftalık Özet"></section>
         </div>
       </div>
 
-      <!-- Smart Coaching Insights, Time-of-Day, Weekday & Tag Breakdown -->
-      <div id="insightsPanel" class="panel insights-panel"></div>
+      <div class="ana-pane" data-ana-pane="maps_agents" hidden>
+        <!-- Missing Details Backfill Banner -->
+        <div id="analyticsMissingBanner" class="missing-banner" hidden></div>
+
+        <!-- Highlights Row -->
+        <div id="analyticsHighlights" class="highlights-grid"></div>
+
+        <!-- Map & Agent Stats Grid -->
+        <div class="stats-two-col">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" data-i18n="mapStatsTitle">Harita Bazlı İstatistikler</h3>
+                <p class="panel-sub" data-i18n="mapStatsSub">Net KP ve kazanma oranına göre harita performansın</p>
+              </div>
+            </div>
+            <div id="mapStatsContainer"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" data-i18n="agentStatsTitle">Ajan &amp; Rol İstatistikleri</h3>
+                <p class="panel-sub" data-i18n="agentStatsSub">En çok KP kazandıran ajanların ve rol dağılımın</p>
+              </div>
+            </div>
+            <div id="rolePillsContainer" class="role-pills"></div>
+            <div id="agentStatsContainer"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ana-pane" data-ana-pane="insights" hidden>
+        <!-- Smart Coaching Insights, Time-of-Day, Weekday & Tag Breakdown -->
+        <div id="insightsPanel" class="panel insights-panel"></div>
+      </div>
     </section>
   </main>
 

@@ -6,7 +6,8 @@ import {
   getRankById,
   getTagMeta,
 } from './constants.js';
-import { ICONS, renderRankEmblem } from './icons.js';
+import { getMapBannerUrl, renderAgentAvatar, renderRankVisual } from './assets.js';
+import { ICONS } from './icons.js';
 import {
   getDayFull,
   getDaysShort,
@@ -216,11 +217,29 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
   const monthSum = computeMonthSummary(matches, viewYear, viewMonth, settings);
   const monthName = getMonthName(viewMonth);
 
-  const todayAccent = today.goalReached
-    ? 'accent-emerald'
+  const isEn = getLang() === 'en';
+  const wChar = isEn ? 'W' : 'G';
+  const lChar = isEn ? 'L' : 'M';
+
+  const ringColor = today.goalReached
+    ? 'var(--emerald)'
     : today.netKp < 0
-    ? 'accent-red'
-    : 'accent-amber';
+    ? 'var(--crimson)'
+    : today.count > 0
+    ? 'var(--amber)'
+    : 'var(--border-strong)';
+
+  const ringPct =
+    today.netKp < 0
+      ? Math.min(100, Math.round((Math.abs(today.netKp) / Math.max(1, settings.stopLossLimit)) * 100))
+      : Math.min(100, Math.max(0, today.progressPct));
+  const ringCircumference = 144.51;
+  const ringOffset = (ringCircumference * (1 - ringPct / 100)).toFixed(2);
+  const ringCenterText = today.goalReached
+    ? '✓'
+    : today.netKp < 0
+    ? `${fmtSigned(today.netKp)}`
+    : `${today.progressPct}%`;
 
   const todayBadge = today.goalReached
     ? `<span class="kpi-badge green">${t('kpiGoalDone')}</span>`
@@ -230,20 +249,10 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
     ? `<span class="kpi-badge">${t('kpiNoMatch')}</span>`
     : `<span class="kpi-badge amber">${t('kpiRemainingKp', { kp: today.remainingKp })}</span>`;
 
-  const todayBarClass = today.goalReached ? 'green' : today.netKp < 0 ? 'red' : '';
-  const todayBarWidth =
-    today.netKp < 0
-      ? Math.min(100, Math.round((Math.abs(today.netKp) / Math.max(1, settings.stopLossLimit)) * 100))
-      : today.progressPct;
-
   const riotLabel =
     settings.riotName && settings.riotTag
       ? `${escapeHtml(settings.riotName)}#${escapeHtml(settings.riotTag)}`
-      : t('kpiManualReady');
-
-  const isEn = getLang() === 'en';
-  const wChar = isEn ? 'W' : 'G';
-  const lChar = isEn ? 'L' : 'M';
+      : escapeHtml(profile.label || t('kpiManualReady'));
 
   const monthGoalText =
     monthSum.playedDays > 0
@@ -252,92 +261,79 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
           played: monthSum.playedDays,
           goal: monthSum.goalDays,
           target: settings.dailyGoal,
-        })}">${t('kpiMonthGoalHit', {
-          month: monthName,
-          played: monthSum.playedDays,
-          goal: monthSum.goalDays,
-        })}</span>`
-      : `<span>${t('kpiMonthNoMatch', { month: monthName })}</span>`;
+        })}">${monthSum.goalDays}/${monthSum.playedDays}</span>`
+      : `<span>0</span>`;
 
   container.innerHTML = `
-    <article class="kpi-card" style="--rank-color: ${rank.color}">
-      <div class="kpi-top">
-        <span class="kpi-label">${t('kpiRankTitle')}</span>
-        <span class="kpi-badge">${riotLabel}</span>
-      </div>
-      <div class="kpi-rank-row">
-        ${renderRankEmblem(rank)}
-        <div>
-          <div class="kpi-big" style="color: ${rank.color}">${escapeHtml(getRankLabel(rank))}</div>
-          <div class="kpi-foot" style="margin-top:4px;">
-            <span><strong>${settings.currentKp} KP</strong>${rank.id < 24 ? ' / 100' : ''}</span>
-            ${
-              kpToNextRank !== null
-                ? `<span>${t('kpiNextRank', { kp: kpToNextRank })}</span>`
-                : `<span>${t('kpiLeaderboard')}</span>`
-            }
+    <div class="hero-bar">
+      <!-- Zone 1: Current Rank -->
+      <div class="hero-zone hero-rank" style="--rank-color:${rank.color};">
+        ${renderRankVisual(rank, 52)}
+        <div class="hero-rank-body">
+          <div class="hero-kicker">
+            <span>${riotLabel}</span>
+            ${kpToNextRank !== null ? `<span class="hero-muted">• ${t('kpiNextRank', { kp: kpToNextRank })}</span>` : ''}
+          </div>
+          <div class="hero-rank-line">
+            <span class="hero-rank-name" style="color:${rank.color};">${escapeHtml(getRankLabel(rank))}</span>
+            <span class="hero-rank-kp">${settings.currentKp}${rank.id < 24 ? '/100' : ''} KP</span>
+          </div>
+          <div class="progress-track hero-rank-track">
+            <div class="progress-fill rank" style="width:${rankPct}%;--rank-color:${rank.color};"></div>
           </div>
         </div>
       </div>
-      <div class="progress-track">
-        <div class="progress-fill rank" style="width:${rankPct}%; --rank-color:${rank.color};"></div>
-      </div>
-    </article>
 
-    <article class="kpi-card ${todayAccent}">
-      <div class="kpi-top">
-        <span class="kpi-label">${t('kpiTodayTitle', { goal: settings.dailyGoal })}</span>
-        ${todayBadge}
+      <!-- Zone 2: Today's Mission Ring -->
+      <div class="hero-zone hero-mission">
+        <div class="mission-ring-wrap">
+          <svg class="mission-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
+            <circle cx="28" cy="28" r="23" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="4.5" />
+            <circle cx="28" cy="28" r="23" fill="none" stroke="${ringColor}" stroke-width="4.5" stroke-linecap="round"
+              stroke-dasharray="${ringCircumference}" stroke-dashoffset="${ringOffset}" transform="rotate(-90 28 28)" />
+          </svg>
+          <span class="mission-ring-val" style="color:${ringColor};">${ringCenterText}</span>
+        </div>
+        <div class="hero-mission-body">
+          <div class="hero-kicker">
+            <span>${t('kpiTodayTitle', { goal: settings.dailyGoal })}</span>
+            ${todayBadge}
+          </div>
+          <div class="hero-mission-nums">
+            <span class="hero-big ${today.netKp > 0 ? 'text-green' : today.netKp < 0 ? 'text-red' : ''}">${fmtSigned(today.netKp)}</span>
+            <span class="hero-sub">/ +${settings.dailyGoal} KP</span>
+            ${
+              streaks.currentStreak > 0
+                ? `<span class="hero-streak-pill" title="${t('kpiBestStreak', { n: streaks.bestStreak })}"><span class="icon-slot" style="width:12px;height:12px;">${ICONS.flame}</span>${t('heroStreakPill', { n: streaks.currentStreak })}</span>`
+                : ''
+            }
+          </div>
+          <div class="hero-foot-meta">
+            <span class="has-tip" data-tip="${wlTip(today.wins, today.losses, today.draws)}">${today.count} (${today.wins}${wChar}-${today.losses}${lChar})</span>
+            <span class="has-tip" data-tip="${t('kpiStopLossTip')}">Stop-Loss -${settings.stopLossLimit}</span>
+          </div>
+        </div>
       </div>
-      <div>
-        <span class="kpi-big ${today.netKp > 0 ? 'text-green' : today.netKp < 0 ? 'text-red' : ''}">${fmtSigned(today.netKp)}</span>
-        <span class="kpi-big-sub">/ +${settings.dailyGoal} KP</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill ${todayBarClass}" style="width:${todayBarWidth}%;"></div>
-      </div>
-      <div class="kpi-foot">
-        <span class="has-tip" data-tip="${wlTip(today.wins, today.losses, today.draws)}">${t('kpiTodayFoot', {
-          count: today.count,
-          w: today.wins,
-          l: today.losses,
-        })}</span>
-        <span class="has-tip" data-tip="${t('kpiStopLossTip')}">Stop-Loss: -${settings.stopLossLimit} KP</span>
-      </div>
-    </article>
 
-    <article class="kpi-card ${streaks.currentStreak > 0 ? 'accent-emerald' : ''}">
-      <div class="kpi-top">
-        <span class="kpi-label">${t('kpiStreakTitle')}</span>
-        <span class="kpi-badge ${streaks.currentStreak > 0 ? 'green' : ''}">${t('kpiBestStreak', { n: streaks.bestStreak })}</span>
+      <!-- Zone 3: Monthly Pulse -->
+      <div class="hero-zone hero-month">
+        <div class="hero-kicker">
+          <span>${t('kpiMonthSummary', { month: monthName })}</span>
+          <span class="kpi-badge ${monthSum.winrate >= 50 ? 'green' : 'red'} has-tip tip-right" data-tip="${t('kpiWinBadgeTip', {
+            w: monthSum.wins,
+            total: monthSum.wins + monthSum.losses,
+          })}">%${monthSum.winrate} WR</span>
+        </div>
+        <div class="hero-mission-nums">
+          <span class="hero-big ${monthSum.netKp > 0 ? 'text-green' : monthSum.netKp < 0 ? 'text-red' : ''}">${fmtSigned(monthSum.netKp)}</span>
+          <span class="hero-sub">KP</span>
+        </div>
+        <div class="hero-foot-meta">
+          <span class="has-tip" data-tip="${wlTip(monthSum.wins, monthSum.losses, monthSum.draws)}">${monthSum.totalMatches} (${monthSum.wins}${wChar}-${monthSum.losses}${lChar})</span>
+          <span>Hedef: ${monthGoalText}</span>
+        </div>
       </div>
-      <div>
-        <span class="kpi-big ${streaks.currentStreak > 0 ? 'text-green' : ''}">${streaks.currentStreak}</span>
-        <span class="kpi-big-sub">${t('kpiStreakUnit')}</span>
-      </div>
-      <div class="kpi-foot">
-        ${monthGoalText}
-        <span class="has-tip" data-tip="${t('kpiAllTimeGoalTip', { goal: settings.dailyGoal })}">${t('kpiAllTimeGoal', { n: streaks.totalGoalDays })}</span>
-      </div>
-    </article>
-
-    <article class="kpi-card ${monthSum.netKp >= 0 ? 'accent-emerald' : 'accent-red'}">
-      <div class="kpi-top">
-        <span class="kpi-label">${t('kpiMonthSummary', { month: monthName })}</span>
-        <span class="kpi-badge ${monthSum.winrate >= 50 ? 'green' : 'red'} has-tip tip-right" data-tip="${t('kpiWinBadgeTip', {
-          w: monthSum.wins,
-          total: monthSum.wins + monthSum.losses,
-        })}">${t('kpiWinBadge', { wr: monthSum.winrate })}</span>
-      </div>
-      <div>
-        <span class="kpi-big ${monthSum.netKp > 0 ? 'text-green' : monthSum.netKp < 0 ? 'text-red' : ''}">${fmtSigned(monthSum.netKp)}</span>
-        <span class="kpi-big-sub">${t('kpiKpNet')}</span>
-      </div>
-      <div class="kpi-foot">
-        <span class="has-tip" data-tip="${wlTip(monthSum.wins, monthSum.losses, monthSum.draws)}">${monthSum.totalMatches} • ${monthSum.wins}${wChar} - ${monthSum.losses}${lChar}</span>
-        <span>${t('kpiActiveDays', { n: monthSum.playedDays })}</span>
-      </div>
-    </article>
+    </div>
   `;
 }
 
@@ -428,7 +424,16 @@ export function renderCalendar(profile, viewYear, viewMonth, selectedDate) {
           ${
             sum.count > 0
               ? `
-                <div class="cal-wl has-tip" data-tip="${wlTip(sum.wins, sum.losses, sum.draws)}">${wlShort(sum.wins, sum.losses, sum.draws)}</div>
+                <div class="cal-dots has-tip" data-tip="${wlTip(sum.wins, sum.losses, sum.draws)}">
+                  ${list
+                    .slice(0, 6)
+                    .map(
+                      (m) =>
+                        `<span class="cal-dot ${m.result === 'win' ? 'win' : m.result === 'loss' ? 'loss' : 'draw'}"></span>`
+                    )
+                    .join('')}
+                  ${list.length > 6 ? `<span class="cal-dot-more">+${list.length - 6}</span>` : ''}
+                </div>
                 <div class="cal-mini-bar">
                   <div class="cal-mini-fill ${sum.status}" style="width:${fillWidth}%;"></div>
                 </div>
@@ -500,6 +505,7 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
               const kpClass = m.kp > 0 ? 'text-green' : m.kp < 0 ? 'text-red' : 'text-amber';
               const mapUnknown = !m.map || m.map === 'Bilinmiyor';
               const agentUnknown = !m.agent || m.agent === 'Bilinmiyor';
+              const mapBg = mapUnknown ? null : getMapBannerUrl(m.map);
               const tagsHtml =
                 Array.isArray(m.tags) && m.tags.length > 0
                   ? `<div class="match-tags-row">${m.tags
@@ -512,28 +518,30 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
                   : '';
 
               return `
-                <article class="match-item res-${escapeHtml(m.result)}">
-                  <div class="match-item-top">
-                    <div class="match-meta-main">
-                      <span class="match-kp-badge ${kpClass}">${fmtSigned(m.kp)} KP</span>
-                      <span class="match-map ${mapUnknown ? 'has-tip text-muted' : ''}" ${mapUnknown ? `data-tip="${unknownTip}"` : ''}>${escapeHtml(mapUnknown ? t('unknownWord') : m.map)}</span>
-                      <span class="match-agent-tag ${agentUnknown ? 'has-tip text-muted' : ''}" ${agentUnknown ? `data-tip="${unknownTip}"` : ''} style="${role ? `border-left:2px solid ${role.color};` : ''}">${escapeHtml(agentUnknown ? t('unknownWord') : m.agent)}</span>
-                      ${m.source === 'api' ? `<span class="match-source-tag has-tip" data-tip="${t('apiSourceTip')}">API</span>` : ''}
-                      ${m.season ? `<span class="season-tag">${escapeHtml(m.season)}</span>` : ''}
+                <article class="match-item career-card res-${escapeHtml(m.result)}${mapBg ? ' has-map-bg' : ''}"${mapBg ? ` style="--map-bg: url('${escapeHtml(mapBg)}');"` : ''}>
+                  <div class="career-row">
+                    ${renderAgentAvatar(agentUnknown ? '?' : m.agent, role?.color || '#66788E', 40)}
+                    <div class="career-main">
+                      <div class="career-top-line">
+                        <span class="match-map ${mapUnknown ? 'has-tip text-muted' : ''}" ${mapUnknown ? `data-tip="${unknownTip}"` : ''}>${escapeHtml(mapUnknown ? t('unknownWord') : m.map)}</span>
+                        ${m.score ? `<span class="career-score">${escapeHtml(m.score)}</span>` : ''}
+                        ${m.kda ? `<span class="career-kda has-tip" data-tip="${t('kdaTip')}">${escapeHtml(m.kda)}</span>` : ''}
+                      </div>
+                      <div class="career-sub-line">
+                        <span class="career-agent ${agentUnknown ? 'has-tip text-muted' : ''}" ${agentUnknown ? `data-tip="${unknownTip}"` : ''} style="${role ? `color:${role.color};` : ''}">${escapeHtml(agentUnknown ? t('unknownWord') : m.agent)}</span>
+                        ${m.time ? `<span>• ${escapeHtml(m.time)}</span>` : ''}
+                        ${m.season ? `<span class="season-tag">${escapeHtml(m.season)}</span>` : ''}
+                      </div>
                     </div>
-                    <div class="match-actions">
-                      <button type="button" class="icon-action" data-edit-match="${escapeHtml(m.id)}" title="${t('editTitle')}">${ICONS.edit}</button>
-                      <button type="button" class="icon-action delete" data-delete-match="${escapeHtml(m.id)}" title="${t('deleteTitle')}">${ICONS.trash}</button>
+                    <div class="career-right">
+                      <span class="match-kp-badge ${kpClass}">${fmtSigned(m.kp)} KP</span>
+                      <div class="match-actions">
+                        <button type="button" class="icon-action" data-edit-match="${escapeHtml(m.id)}" title="${t('editTitle')}">${ICONS.edit}</button>
+                        <button type="button" class="icon-action delete" data-delete-match="${escapeHtml(m.id)}" title="${t('deleteTitle')}">${ICONS.trash}</button>
+                      </div>
                     </div>
                   </div>
                   ${tagsHtml}
-                  <div class="match-item-bottom">
-                    <div class="match-stats-inline">
-                      ${m.score ? `<span>${t('scoreLabel')} <strong>${escapeHtml(m.score)}</strong></span>` : ''}
-                      ${m.kda ? `<span class="has-tip" data-tip="${t('kdaTip')}">KDA: <strong>${escapeHtml(m.kda)}</strong></span>` : ''}
-                    </div>
-                    <span>${escapeHtml(m.time || '')}</span>
-                  </div>
                   ${m.note ? `<div class="match-note">"${escapeHtml(m.note)}"</div>` : ''}
                 </article>
               `;
@@ -633,7 +641,7 @@ function renderTargetRankPlanner(profile) {
 
     <div class="planner-route">
       <div class="planner-rank-box">
-        ${renderRankEmblem(plan.currentRank)}
+        ${renderRankVisual(plan.currentRank, 52)}
         <div>
           <div class="planner-rank-name" style="color:${plan.currentRank.color};">${escapeHtml(curName)}</div>
           <div class="planner-rank-kp">${plan.curKp} KP</div>
@@ -652,7 +660,7 @@ function renderTargetRankPlanner(profile) {
           <div class="planner-rank-name" style="color:${plan.targetRank.color};">${escapeHtml(tgtName)}</div>
           <div class="planner-rank-kp">0 KP</div>
         </div>
-        ${renderRankEmblem(plan.targetRank)}
+        ${renderRankVisual(plan.targetRank, 52)}
       </div>
     </div>
   `;
@@ -924,9 +932,11 @@ export function renderAnalytics(
   }
 
   const unknownReason = t('unknownReason');
+  const bestMapBg = stats.bestMap && stats.bestMap.name !== 'Bilinmiyor' ? getMapBannerUrl(stats.bestMap.name) : null;
+  const worstMapBg = stats.worstMap && stats.worstMap.name !== 'Bilinmiyor' ? getMapBannerUrl(stats.worstMap.name) : null;
 
   highlightsEl.innerHTML = `
-    <article class="highlight-card">
+    <article class="highlight-card${bestMapBg ? ' has-map-bg' : ''}"${bestMapBg ? ` style="--map-bg: url('${escapeHtml(bestMapBg)}');"` : ''}>
       <div>
         <div class="highlight-label">${t('bestMap')}</div>
         <div class="highlight-name">${escapeHtml(stats.bestMap ? stats.bestMap.name : '—')}</div>
@@ -942,21 +952,24 @@ export function renderAnalytics(
     </article>
 
     <article class="highlight-card">
-      <div>
-        <div class="highlight-label">${t('bestAgent')}</div>
-        <div class="highlight-name">${escapeHtml(stats.bestAgent ? stats.bestAgent.name : '—')}</div>
-        <div class="highlight-meta">${
-          stats.bestAgent
-            ? `${escapeHtml(stats.bestAgent.roleLabel)} • <span class="has-tip" data-tip="${t('winRateTip')}">${t('kpiWinBadge', { wr: stats.bestAgent.winrate })}</span>`
-            : t('noData')
-        }</div>
+      <div class="highlight-agent-wrap">
+        ${stats.bestAgent ? renderAgentAvatar(stats.bestAgent.name, stats.bestAgent.roleColor || '#00E5A0', 44) : ''}
+        <div>
+          <div class="highlight-label">${t('bestAgent')}</div>
+          <div class="highlight-name">${escapeHtml(stats.bestAgent ? stats.bestAgent.name : '—')}</div>
+          <div class="highlight-meta">${
+            stats.bestAgent
+              ? `${escapeHtml(stats.bestAgent.roleLabel)} • <span class="has-tip" data-tip="${t('winRateTip')}">${t('kpiWinBadge', { wr: stats.bestAgent.winrate })}</span>`
+              : t('noData')
+          }</div>
+        </div>
       </div>
       <div class="highlight-kp ${stats.bestAgent && stats.bestAgent.netKp >= 0 ? 'text-green' : 'text-red'}">
         ${stats.bestAgent ? `${fmtSigned(stats.bestAgent.netKp)} KP` : ''}
       </div>
     </article>
 
-    <article class="highlight-card">
+    <article class="highlight-card${worstMapBg ? ' has-map-bg' : ''}"${worstMapBg ? ` style="--map-bg: url('${escapeHtml(worstMapBg)}');"` : ''}>
       <div>
         <div class="highlight-label">${t('worstMap')}</div>
         <div class="highlight-name">${escapeHtml(stats.worstMap ? stats.worstMap.name : '—')}</div>
@@ -980,11 +993,15 @@ export function renderAnalytics(
         ${stats.maps
           .map((m) => {
             const isUnknown = m.name === 'Bilinmiyor';
+            const thumb = isUnknown ? null : getMapBannerUrl(m.name);
             return `
           <div class="stat-row">
-            <div class="stat-name-col">
-              <span class="stat-name ${isUnknown ? 'has-tip text-muted' : ''}" ${isUnknown ? `data-tip="${unknownReason}"` : ''}>${escapeHtml(isUnknown ? t('unknownWord') : m.name)}</span>
-              <span class="stat-sub has-tip" data-tip="${t('avgMatchTip')}">${t('avgMatchSub', { n: m.matches, avg: fmtSigned(m.avgKp) })}</span>
+            <div class="stat-name-col stat-visual-col">
+              ${thumb ? `<img class="map-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(m.name)}" loading="lazy" />` : ''}
+              <div>
+                <span class="stat-name ${isUnknown ? 'has-tip text-muted' : ''}" ${isUnknown ? `data-tip="${unknownReason}"` : ''}>${escapeHtml(isUnknown ? t('unknownWord') : m.name)}</span>
+                <span class="stat-sub has-tip" data-tip="${t('avgMatchTip')}">${t('avgMatchSub', { n: m.matches, avg: fmtSigned(m.avgKp) })}</span>
+              </div>
             </div>
             <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(m.wins, m.losses)}">${wlShort(m.wins, m.losses)}</span></div>
             <div class="stat-wr-col">
@@ -1029,9 +1046,12 @@ export function renderAnalytics(
             const isUnknown = a.name === 'Bilinmiyor';
             return `
           <div class="stat-row">
-            <div class="stat-name-col">
-              <span class="stat-name ${isUnknown ? 'has-tip text-muted' : ''}" ${isUnknown ? `data-tip="${unknownReason}"` : ''}>${escapeHtml(isUnknown ? t('unknownWord') : a.name)}</span>
-              <span class="stat-sub" style="color:${a.roleColor};">${escapeHtml(a.roleLabel)} • ${a.matches}</span>
+            <div class="stat-name-col stat-visual-col">
+              ${renderAgentAvatar(isUnknown ? '?' : a.name, a.roleColor || '#66788E', 32)}
+              <div>
+                <span class="stat-name ${isUnknown ? 'has-tip text-muted' : ''}" ${isUnknown ? `data-tip="${unknownReason}"` : ''}>${escapeHtml(isUnknown ? t('unknownWord') : a.name)}</span>
+                <span class="stat-sub" style="color:${a.roleColor};">${escapeHtml(a.roleLabel)} • ${a.matches}</span>
+              </div>
             </div>
             <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(a.wins, a.losses)}">${wlShort(a.wins, a.losses)}</span></div>
             <div class="stat-wr-col">
