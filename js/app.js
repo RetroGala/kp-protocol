@@ -94,6 +94,27 @@ function activeProfile() {
 }
 
 // ==================== CLOUD AUTH & RSO UI ====================
+function formatAuthError(err, isTr) {
+  const code = String(err?.code || '').toLowerCase();
+  const msg = String(err?.message || '').toLowerCase();
+  if (code.includes('over_email_send_rate_limit') || msg.includes('rate limit')) {
+    return isTr
+      ? 'E-posta gönderim limiti (Supabase ücretsiz planda saatte 2 e-posta) doldu. Şifrenle "Giriş Yap" sekmesinden hemen girebilir veya biraz bekleyebilirsin.'
+      : 'Email rate limit exceeded (Supabase free built-in SMTP allows 2 emails/hour). Sign in with your password or wait before retrying.';
+  }
+  if (code.includes('invalid_credentials') || msg.includes('invalid login credentials')) {
+    return isTr
+      ? 'E-posta veya şifre hatalı. Daha önce kayıt olduysan mevcut şifrenle dene.'
+      : 'Invalid email or password. Please check your credentials.';
+  }
+  if (msg.includes('email not confirmed')) {
+    return isTr
+      ? 'E-posta adresin henüz doğrulanmamış. Gelen kutunu ve Spam klasörünü kontrol et.'
+      : 'Your email is not confirmed yet. Check your inbox and Spam folder.';
+  }
+  return err?.message || (isTr ? 'Giriş başarısız.' : 'Authentication failed.');
+}
+
 function setAuthInlineMsg(msg = '', type = 'info') {
   const el = document.getElementById('authInlineMsg');
   if (!el) return;
@@ -1356,11 +1377,19 @@ function bindEvents() {
     try {
       if (authMode === 'signup') {
         const res = await signUpWithPassword(email, password);
-        if (res.needsEmailConfirm) {
+        if (res.alreadyRegistered) {
+          setAuthMode('signin');
           setAuthInlineMsg(
             isTr
-              ? 'Hesap oluşturuldu! Giriş yapabilmek için e-postana gönderilen doğrulama bağlantısına tıkla.'
-              : 'Account created! Check your email inbox and click the confirmation link to finish signing in.',
+              ? 'Bu e-posta adresi zaten kayıtlı! "Giriş Yap" sekmesinden mevcut şifrenle giriş yapabilirsin.'
+              : 'This email is already registered! Switch to Sign In and use your existing password.',
+            'error'
+          );
+        } else if (res.needsEmailConfirm) {
+          setAuthInlineMsg(
+            isTr
+              ? 'Hesap oluşturuldu! Giriş yapabilmek için e-postana gönderilen doğrulama bağlantısına tıkla (Spam klasörünü de kontrol et).'
+              : 'Account created! Check your email inbox (and Spam folder) and click the confirmation link to finish signing in.',
             'success'
           );
         } else if (res.user) {
@@ -1375,7 +1404,7 @@ function bindEvents() {
         }
       }
     } catch (err) {
-      setAuthInlineMsg(err?.message || (isTr ? 'Giriş başarısız.' : 'Authentication failed.'), 'error');
+      setAuthInlineMsg(formatAuthError(err, isTr), 'error');
     } finally {
       submitBtn.disabled = false;
     }
@@ -1400,7 +1429,7 @@ function bindEvents() {
         'success'
       );
     } catch (err) {
-      setAuthInlineMsg(err?.message || 'Magic link gönderilemedi.', 'error');
+      setAuthInlineMsg(formatAuthError(err, isTr), 'error');
     }
   });
 

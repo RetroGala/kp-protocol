@@ -147,10 +147,14 @@ export async function signUpWithPassword(email, password) {
   });
   if (error) throw error;
   currentSession = data.session || null;
+  const alreadyRegistered = Boolean(
+    data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0
+  );
   return {
     user: data.user || null,
     session: data.session || null,
-    needsEmailConfirm: Boolean(data.user && !data.session),
+    alreadyRegistered,
+    needsEmailConfirm: Boolean(data.user && !data.session && !alreadyRegistered),
   };
 }
 
