@@ -1,0 +1,1050 @@
+// UI rendering module for Dashboard KPIs, Profile Switcher, Calendar, Day Drawer,
+// Target Rank Planner, Map/Agent Stats, and Smart Coaching Insights (TR/EN i18n).
+
+import {
+  getAgentRole,
+  getRankById,
+  getTagMeta,
+} from './constants.js';
+import { ICONS, renderRankEmblem } from './icons.js';
+import {
+  getDayFull,
+  getDaysShort,
+  getLang,
+  getMonthName,
+  getRankLabel,
+  getTagLabel,
+  t,
+} from './i18n.js';
+import {
+  computeMapAndAgentStats,
+  computeMonthSummary,
+  computeStreaks,
+  computeTargetRankPlan,
+  computeTiltStatus,
+  computeTimeAndTagInsights,
+  getAvailableSeasons,
+  getMatchSeason,
+  getMonthMatches,
+  getTodayKey,
+  groupMatchesByDate,
+  summarizeDay,
+} from './store.js';
+import { renderKpChart } from './charts.js';
+
+export function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function fmtSigned(num) {
+  const n = Number(num) || 0;
+  return n > 0 ? `+${n}` : `${n}`;
+}
+
+function wlShort(wins, losses, draws = 0) {
+  const isEn = getLang() === 'en';
+  const w = isEn ? 'W' : 'G';
+  const l = isEn ? 'L' : 'M';
+  const d = isEn ? 'D' : 'B';
+  return `${wins}${w} - ${losses}${l}${draws ? ` ${draws}${d}` : ''}`;
+}
+
+function wlTip(wins, losses, draws = 0) {
+  const parts = [`${wins} ${t('winWord')}`, `${losses} ${t('lossWord')}`];
+  if (draws > 0) parts.push(`${draws} ${t('drawWord')}`);
+  return parts.join(', ');
+}
+
+function isMatchIncomplete(m) {
+  return Boolean(
+    m?.matchId &&
+      !m.detailUnavailable &&
+      (!m.agent ||
+        m.agent === 'Bilinmiyor' ||
+        !m.map ||
+        m.map === 'Bilinmiyor' ||
+        !m.score ||
+        !m.kda)
+  );
+}
+
+function formatDateFull(dateKey) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return {
+    title: `${d} ${getMonthName(m - 1)} ${y}`,
+    weekday: getDayFull(dt.getDay()),
+  };
+}
+
+export function hydrateStaticIcons() {
+  document.querySelectorAll('.icon-slot[data-icon]').forEach((el) => {
+    const key = el.dataset.icon;
+    if (ICONS[key]) el.innerHTML = ICONS[key];
+  });
+}
+
+function buildProfileRowHtml(p, rootState) {
+  const rank = getRankById(p.settings?.currentRankId);
+  const isActive = p.id === rootState.activeProfileId;
+  const canDelete = rootState.profiles.length > 1;
+  const hasRiot = p.settings?.riotName && p.settings?.riotTag;
+  const riotStr = hasRiot ? `${p.settings.riotName}#${p.settings.riotTag}` : '';
+  const showRiotSub = riotStr && riotStr.toLowerCase() !== (p.label || '').toLowerCase();
+
+  const subParts = [
+    `${getRankLabel(rank)} (${p.settings?.currentKp ?? 0} KP)`,
+    t('matchesShort', { n: (p.matches || []).length }),
+  ];
+  if (showRiotSub) subParts.unshift(riotStr);
+
+  return `
+    <div class="profile-row ${isActive ? 'active' : ''}" data-select-profile-id="${escapeHtml(p.id)}" role="button" tabindex="0">
+      <div class="profile-row-left">
+        <span class="profile-row-dot" style="background:${rank.color}; box-shadow:0 0 8px ${rank.color}66;"></span>
+        <div class="profile-row-text">
+          <div class="profile-row-title">
+            <span>${escapeHtml(p.label)}</span>
+            ${isActive ? `<span class="profile-active-badge">${t('activeBadge')}</span>` : ''}
+          </div>
+          <div class="profile-row-sub">${escapeHtml(subParts.join(' • '))}</div>
+        </div>
+      </div>
+      ${
+        canDelete
+          ? `<button type="button" class="icon-action delete profile-row-del" data-delete-profile-id="${escapeHtml(p.id)}" title="${escapeHtml(t('deleteProfileTip'))}" aria-label="${escapeHtml(t('deleteProfileTip'))}">${ICONS.trash}</button>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+export function renderProfileMenu(rootState) {
+  const active =
+    rootState.profiles.find((p) => p.id === rootState.activeProfileId) ||
+    rootState.profiles[0];
+  const pillName = document.getElementById('profilePillName');
+  const pillDot = document.getElementById('profilePillDot');
+  const popover = document.getElementById('profilePopover');
+  const settingsList = document.getElementById('settingsProfileList');
+
+  if (active && pillName) {
+    pillName.textContent = active.label;
+  }
+  if (active && pillDot) {
+    const rank = getRankById(active.settings?.currentRankId);
+    pillDot.style.background = rank.color;
+    pillDot.style.boxShadow = `0 0 8px ${rank.color}88`;
+  }
+
+  const rowsHtml = rootState.profiles
+    .map((p) => buildProfileRowHtml(p, rootState))
+    .join('');
+
+  if (popover) {
+    popover.innerHTML = `
+      <div class="profile-pop-head">
+        <span>${escapeHtml(t('profilesHeader'))}</span>
+        <span class="profile-count-pill">${rootState.profiles.length}</span>
+      </div>
+      <div class="profile-pop-list">${rowsHtml}</div>
+      <div class="profile-pop-foot">
+        <button type="button" class="btn btn-sm btn-api-shortcut btn-rounded profile-add-cta" data-open-new-profile>
+          <span class="icon-slot" style="width:14px;height:14px;">${ICONS.plus}</span>
+          <span>${escapeHtml(t('newProfileOption').replace(/^\+\s*/, ''))}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  if (settingsList) {
+    settingsList.innerHTML = rowsHtml;
+  }
+}
+
+export function renderStatusBanner(profile, dismissedLevel) {
+  const banner = document.getElementById('statusBanner');
+  if (!banner) return;
+
+  const tilt = computeTiltStatus(profile.matches, profile.settings);
+  if (tilt.level === 'normal' || tilt.level === dismissedLevel) {
+    banner.hidden = true;
+    banner.innerHTML = '';
+    return;
+  }
+
+  const iconSvg =
+    tilt.level === 'goal_hit'
+      ? ICONS.trophy
+      : tilt.level === 'stop_loss'
+      ? ICONS.shield
+      : ICONS.warning;
+
+  banner.className = `status-banner level-${tilt.level}`;
+  banner.hidden = false;
+  banner.innerHTML = `
+    <div class="status-banner-main">
+      <div class="status-banner-icon">${iconSvg}</div>
+      <div>
+        <div class="status-banner-title">${escapeHtml(tilt.title)}</div>
+        <p class="status-banner-msg">${escapeHtml(tilt.message)}</p>
+      </div>
+    </div>
+    <button type="button" class="btn btn-xs btn-ghost" data-dismiss-banner="${tilt.level}">${t('btnDismiss')}</button>
+  `;
+}
+
+export function renderKpiStrip(profile, viewYear, viewMonth) {
+  const container = document.getElementById('kpiStrip');
+  if (!container) return;
+
+  const { settings, matches } = profile;
+  const rank = getRankById(settings.currentRankId);
+  const rankPct = rank.id >= 24 ? 100 : Math.max(0, Math.min(100, Number(settings.currentKp) || 0));
+  const kpToNextRank = rank.id >= 24 ? null : Math.max(0, 100 - (Number(settings.currentKp) || 0));
+
+  const todayKey = getTodayKey();
+  const todayMatches = matches.filter((m) => m.date === todayKey);
+  const today = summarizeDay(todayMatches, settings.dailyGoal, settings.stopLossLimit);
+
+  const streaks = computeStreaks(matches, settings.dailyGoal);
+  const monthSum = computeMonthSummary(matches, viewYear, viewMonth, settings);
+  const monthName = getMonthName(viewMonth);
+
+  const todayAccent = today.goalReached
+    ? 'accent-emerald'
+    : today.netKp < 0
+    ? 'accent-red'
+    : 'accent-amber';
+
+  const todayBadge = today.goalReached
+    ? `<span class="kpi-badge green">${t('kpiGoalDone')}</span>`
+    : today.status === 'stoploss'
+    ? `<span class="kpi-badge red">${t('kpiStopLossBadge')}</span>`
+    : today.count === 0
+    ? `<span class="kpi-badge">${t('kpiNoMatch')}</span>`
+    : `<span class="kpi-badge amber">${t('kpiRemainingKp', { kp: today.remainingKp })}</span>`;
+
+  const todayBarClass = today.goalReached ? 'green' : today.netKp < 0 ? 'red' : '';
+  const todayBarWidth =
+    today.netKp < 0
+      ? Math.min(100, Math.round((Math.abs(today.netKp) / Math.max(1, settings.stopLossLimit)) * 100))
+      : today.progressPct;
+
+  const riotLabel =
+    settings.riotName && settings.riotTag
+      ? `${escapeHtml(settings.riotName)}#${escapeHtml(settings.riotTag)}`
+      : t('kpiManualReady');
+
+  const isEn = getLang() === 'en';
+  const wChar = isEn ? 'W' : 'G';
+  const lChar = isEn ? 'L' : 'M';
+
+  const monthGoalText =
+    monthSum.playedDays > 0
+      ? `<span class="has-tip" data-tip="${t('kpiMonthGoalTip', {
+          month: monthName,
+          played: monthSum.playedDays,
+          goal: monthSum.goalDays,
+          target: settings.dailyGoal,
+        })}">${t('kpiMonthGoalHit', {
+          month: monthName,
+          played: monthSum.playedDays,
+          goal: monthSum.goalDays,
+        })}</span>`
+      : `<span>${t('kpiMonthNoMatch', { month: monthName })}</span>`;
+
+  container.innerHTML = `
+    <article class="kpi-card" style="--rank-color: ${rank.color}">
+      <div class="kpi-top">
+        <span class="kpi-label">${t('kpiRankTitle')}</span>
+        <span class="kpi-badge">${riotLabel}</span>
+      </div>
+      <div class="kpi-rank-row">
+        ${renderRankEmblem(rank)}
+        <div>
+          <div class="kpi-big" style="color: ${rank.color}">${escapeHtml(getRankLabel(rank))}</div>
+          <div class="kpi-foot" style="margin-top:4px;">
+            <span><strong>${settings.currentKp} KP</strong>${rank.id < 24 ? ' / 100' : ''}</span>
+            ${
+              kpToNextRank !== null
+                ? `<span>${t('kpiNextRank', { kp: kpToNextRank })}</span>`
+                : `<span>${t('kpiLeaderboard')}</span>`
+            }
+          </div>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill rank" style="width:${rankPct}%; --rank-color:${rank.color};"></div>
+      </div>
+    </article>
+
+    <article class="kpi-card ${todayAccent}">
+      <div class="kpi-top">
+        <span class="kpi-label">${t('kpiTodayTitle', { goal: settings.dailyGoal })}</span>
+        ${todayBadge}
+      </div>
+      <div>
+        <span class="kpi-big ${today.netKp > 0 ? 'text-green' : today.netKp < 0 ? 'text-red' : ''}">${fmtSigned(today.netKp)}</span>
+        <span class="kpi-big-sub">/ +${settings.dailyGoal} KP</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill ${todayBarClass}" style="width:${todayBarWidth}%;"></div>
+      </div>
+      <div class="kpi-foot">
+        <span class="has-tip" data-tip="${wlTip(today.wins, today.losses, today.draws)}">${t('kpiTodayFoot', {
+          count: today.count,
+          w: today.wins,
+          l: today.losses,
+        })}</span>
+        <span class="has-tip" data-tip="${t('kpiStopLossTip')}">Stop-Loss: -${settings.stopLossLimit} KP</span>
+      </div>
+    </article>
+
+    <article class="kpi-card ${streaks.currentStreak > 0 ? 'accent-emerald' : ''}">
+      <div class="kpi-top">
+        <span class="kpi-label">${t('kpiStreakTitle')}</span>
+        <span class="kpi-badge ${streaks.currentStreak > 0 ? 'green' : ''}">${t('kpiBestStreak', { n: streaks.bestStreak })}</span>
+      </div>
+      <div>
+        <span class="kpi-big ${streaks.currentStreak > 0 ? 'text-green' : ''}">${streaks.currentStreak}</span>
+        <span class="kpi-big-sub">${t('kpiStreakUnit')}</span>
+      </div>
+      <div class="kpi-foot">
+        ${monthGoalText}
+        <span class="has-tip" data-tip="${t('kpiAllTimeGoalTip', { goal: settings.dailyGoal })}">${t('kpiAllTimeGoal', { n: streaks.totalGoalDays })}</span>
+      </div>
+    </article>
+
+    <article class="kpi-card ${monthSum.netKp >= 0 ? 'accent-emerald' : 'accent-red'}">
+      <div class="kpi-top">
+        <span class="kpi-label">${t('kpiMonthSummary', { month: monthName })}</span>
+        <span class="kpi-badge ${monthSum.winrate >= 50 ? 'green' : 'red'} has-tip tip-right" data-tip="${t('kpiWinBadgeTip', {
+          w: monthSum.wins,
+          total: monthSum.wins + monthSum.losses,
+        })}">${t('kpiWinBadge', { wr: monthSum.winrate })}</span>
+      </div>
+      <div>
+        <span class="kpi-big ${monthSum.netKp > 0 ? 'text-green' : monthSum.netKp < 0 ? 'text-red' : ''}">${fmtSigned(monthSum.netKp)}</span>
+        <span class="kpi-big-sub">${t('kpiKpNet')}</span>
+      </div>
+      <div class="kpi-foot">
+        <span class="has-tip" data-tip="${wlTip(monthSum.wins, monthSum.losses, monthSum.draws)}">${monthSum.totalMatches} • ${monthSum.wins}${wChar} - ${monthSum.losses}${lChar}</span>
+        <span>${t('kpiActiveDays', { n: monthSum.playedDays })}</span>
+      </div>
+    </article>
+  `;
+}
+
+export function renderCalendar(profile, viewYear, viewMonth, selectedDate) {
+  const monthLabel = document.getElementById('calendarMonthLabel');
+  const legendEl = document.getElementById('calendarLegend');
+  const weekdayEl = document.getElementById('weekdayRow');
+  const gridEl = document.getElementById('calendarGrid');
+  if (!gridEl) return;
+
+  const { dailyGoal, stopLossLimit } = profile.settings;
+  monthLabel.textContent = `${getMonthName(viewMonth)} ${viewYear}`;
+
+  legendEl.innerHTML = `
+    <span class="legend-item has-tip" data-tip="${t('legGoalTip', { goal: dailyGoal })}"><span class="legend-dot goal"></span>${t('legGoal', { goal: dailyGoal })}</span>
+    <span class="legend-item has-tip" data-tip="${t('legPartialTip')}"><span class="legend-dot partial"></span>${t('legPartial')}</span>
+    <span class="legend-item has-tip" data-tip="${t('legNegativeTip')}"><span class="legend-dot negative"></span>${t('legNegative')}</span>
+    <span class="legend-item has-tip tip-right" data-tip="${t('legStopLossTip', { limit: stopLossLimit })}"><span class="legend-dot stoploss"></span>${t('legStopLoss', { limit: stopLossLimit })}</span>
+  `;
+
+  weekdayEl.innerHTML = getDaysShort().map((d) => `<div class="weekday-cell">${d}</div>`).join('');
+
+  const monthMatches = getMonthMatches(profile.matches, viewYear, viewMonth);
+  const byDate = groupMatchesByDate(monthMatches);
+  const todayKey = getTodayKey();
+
+  const firstDayDate = new Date(viewYear, viewMonth, 1);
+  const startOffset = (firstDayDate.getDay() + 6) % 7;
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+  let html = '';
+
+  for (let i = 0; i < startOffset; i++) {
+    html += `<div class="cal-day cal-blank" aria-hidden="true"></div>`;
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const isFuture = dateKey > todayKey;
+    const list = byDate.get(dateKey) || [];
+    const sum = summarizeDay(list, dailyGoal, stopLossLimit);
+
+    const classes = [
+      'cal-day',
+      `status-${sum.status}`,
+      dateKey === todayKey ? 'is-today' : '',
+      dateKey === selectedDate ? 'is-selected' : '',
+      isFuture ? 'is-future' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    let statusBadge = '';
+    if (sum.status === 'goal') {
+      statusBadge = `<span class="cal-status-icon goal">${ICONS.check}</span>`;
+    } else if (sum.status === 'stoploss') {
+      statusBadge = `<span class="cal-status-icon stoploss">${ICONS.warning}</span>`;
+    }
+
+    const kpColorClass =
+      sum.status === 'goal'
+        ? 'text-green'
+        : sum.status === 'partial'
+        ? 'text-amber'
+        : sum.status === 'negative' || sum.status === 'stoploss'
+        ? 'text-red'
+        : '';
+
+    const fillWidth =
+      sum.status === 'negative' || sum.status === 'stoploss'
+        ? Math.min(100, Math.round((Math.abs(sum.netKp) / Math.max(1, stopLossLimit)) * 100))
+        : sum.progressPct;
+
+    html += `
+      <button type="button" class="${classes}" data-date="${dateKey}" ${isFuture ? `aria-disabled="true" data-tip="${t('futureDisabledTip')}"` : ''}>
+        <div class="cal-day-top">
+          <span class="cal-day-num">${day}</span>
+          ${statusBadge}
+        </div>
+        <div>
+          ${
+            sum.count > 0
+              ? `<div class="cal-kp-val ${kpColorClass}">${fmtSigned(sum.netKp)}</div>`
+              : `<div class="cal-kp-empty">—</div>`
+          }
+        </div>
+        <div class="cal-day-bottom">
+          ${
+            sum.count > 0
+              ? `
+                <div class="cal-wl has-tip" data-tip="${wlTip(sum.wins, sum.losses, sum.draws)}">${wlShort(sum.wins, sum.losses, sum.draws)}</div>
+                <div class="cal-mini-bar">
+                  <div class="cal-mini-fill ${sum.status}" style="width:${fillWidth}%;"></div>
+                </div>
+              `
+              : ''
+          }
+        </div>
+      </button>
+    `;
+  }
+
+  gridEl.innerHTML = html;
+}
+
+export function renderDayDetail(profile, selectedDate, { autoResumeState = null } = {}) {
+  const panel = document.getElementById('dayDetailPanel');
+  if (!panel) return;
+
+  const { dailyGoal, stopLossLimit } = profile.settings;
+  const todayKey = getTodayKey();
+  const isToday = selectedDate === todayKey;
+  const isFuture = selectedDate > todayKey;
+
+  const dayMatches = profile.matches
+    .filter((m) => m.date === selectedDate)
+    .sort((a, b) => (b.time || '').localeCompare(a.time || ''));
+
+  const sum = summarizeDay(dayMatches, dailyGoal, stopLossLimit);
+  const { title, weekday } = formatDateFull(selectedDate);
+
+  let pillText = isFuture ? t('dayUpcoming') : t('dayNoRecord');
+  if (sum.status === 'goal') pillText = t('dayGoalDone');
+  else if (sum.status === 'stoploss') pillText = t('dayStopLoss');
+  else if (sum.status === 'negative') pillText = t('dayLeftGoal', { kp: dailyGoal - sum.netKp });
+  else if (sum.status === 'partial') pillText = t('dayLeftGoalRem', { kp: sum.remainingKp });
+
+  const netClass =
+    sum.netKp > 0 ? 'text-green' : sum.netKp < 0 ? 'text-red' : 'text-muted';
+
+  const barClass = sum.goalReached ? 'green' : sum.netKp < 0 ? 'red' : '';
+  const barWidth =
+    sum.netKp < 0
+      ? Math.min(100, Math.round((Math.abs(sum.netKp) / Math.max(1, stopLossLimit)) * 100))
+      : sum.progressPct;
+
+  const unknownTip = t('unknownTip');
+  const dayIncompleteCount = dayMatches.filter(isMatchIncomplete).length;
+
+  const listHtml =
+    dayMatches.length === 0
+      ? `
+        <div class="empty-state">
+          <p>${isFuture ? t('dayEmptyFuture') : t('dayEmptyPast')}</p>
+          ${
+            isFuture
+              ? ''
+              : `<button type="button" class="btn btn-sm btn-primary" data-add-for-date="${selectedDate}">
+                   ${ICONS.plus}
+                   <span>${t('btnAddForDate')}</span>
+                 </button>`
+          }
+        </div>
+      `
+      : `
+        <div class="match-list">
+          ${dayMatches
+            .map((m) => {
+              const role = getAgentRole(m.agent);
+              const kpClass = m.kp > 0 ? 'text-green' : m.kp < 0 ? 'text-red' : 'text-amber';
+              const mapUnknown = !m.map || m.map === 'Bilinmiyor';
+              const agentUnknown = !m.agent || m.agent === 'Bilinmiyor';
+              const tagsHtml =
+                Array.isArray(m.tags) && m.tags.length > 0
+                  ? `<div class="match-tags-row">${m.tags
+                      .map((tid) => {
+                        const meta = getTagMeta(tid);
+                        if (!meta) return '';
+                        return `<span class="match-tag-pill" style="border-color:${meta.color}44;color:${meta.color};">${escapeHtml(getTagLabel(tid))}</span>`;
+                      })
+                      .join('')}</div>`
+                  : '';
+
+              return `
+                <article class="match-item res-${escapeHtml(m.result)}">
+                  <div class="match-item-top">
+                    <div class="match-meta-main">
+                      <span class="match-kp-badge ${kpClass}">${fmtSigned(m.kp)} KP</span>
+                      <span class="match-map ${mapUnknown ? 'has-tip text-muted' : ''}" ${mapUnknown ? `data-tip="${unknownTip}"` : ''}>${escapeHtml(mapUnknown ? t('unknownWord') : m.map)}</span>
+                      <span class="match-agent-tag ${agentUnknown ? 'has-tip text-muted' : ''}" ${agentUnknown ? `data-tip="${unknownTip}"` : ''} style="${role ? `border-left:2px solid ${role.color};` : ''}">${escapeHtml(agentUnknown ? t('unknownWord') : m.agent)}</span>
+                      ${m.source === 'api' ? `<span class="match-source-tag has-tip" data-tip="${t('apiSourceTip')}">API</span>` : ''}
+                      ${m.season ? `<span class="season-tag">${escapeHtml(m.season)}</span>` : ''}
+                    </div>
+                    <div class="match-actions">
+                      <button type="button" class="icon-action" data-edit-match="${escapeHtml(m.id)}" title="${t('editTitle')}">${ICONS.edit}</button>
+                      <button type="button" class="icon-action delete" data-delete-match="${escapeHtml(m.id)}" title="${t('deleteTitle')}">${ICONS.trash}</button>
+                    </div>
+                  </div>
+                  ${tagsHtml}
+                  <div class="match-item-bottom">
+                    <div class="match-stats-inline">
+                      ${m.score ? `<span>${t('scoreLabel')} <strong>${escapeHtml(m.score)}</strong></span>` : ''}
+                      ${m.kda ? `<span class="has-tip" data-tip="${t('kdaTip')}">KDA: <strong>${escapeHtml(m.kda)}</strong></span>` : ''}
+                    </div>
+                    <span>${escapeHtml(m.time || '')}</span>
+                  </div>
+                  ${m.note ? `<div class="match-note">"${escapeHtml(m.note)}"</div>` : ''}
+                </article>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+
+  panel.innerHTML = `
+    <div class="day-header">
+      <div>
+        <h3 class="day-title">${title}</h3>
+        <p class="day-sub">${weekday}${isToday ? ` • ${t('todayMarker')}` : ''}</p>
+      </div>
+      ${
+        isFuture
+          ? ''
+          : `<button type="button" class="btn btn-sm btn-primary" data-add-for-date="${selectedDate}">
+               <span class="icon-slot" style="width:14px;height:14px;">${ICONS.plus}</span>
+               <span>${t('btnAddShort')}</span>
+             </button>`
+      }
+    </div>
+
+    <div class="day-summary-box">
+      <div class="day-summary-row">
+        <div>
+          <span class="day-net-kp ${netClass}">${fmtSigned(sum.netKp)}</span>
+          <span class="text-muted" style="font-size:13px; margin-left:4px;">/ +${dailyGoal} KP</span>
+        </div>
+        <span class="day-goal-pill ${sum.status}">${pillText}</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill ${barClass}" style="width:${barWidth}%;"></div>
+      </div>
+      <div class="kpi-foot">
+        <span class="has-tip" data-tip="${wlTip(sum.wins, sum.losses, sum.draws)}">${sum.count} • ${wlShort(sum.wins, sum.losses, sum.draws)}</span>
+        ${
+          dayIncompleteCount > 0
+            ? autoResumeState
+              ? `<div style="display:flex;gap:6px;align-items:center;">
+                   <span class="text-amber" data-countdown-label>${autoResumeState.secondsLeft}s...</span>
+                   <button type="button" class="btn btn-xs btn-danger-outline" data-cancel-enrich>${t('btnStop')}</button>
+                 </div>`
+              : `<button type="button" class="btn btn-xs btn-api-shortcut" data-enrich-missing>${t('btnFetchMissingDay', { n: dayIncompleteCount })}</button>`
+            : `<span>${sum.progressPct}%</span>`
+        }
+      </div>
+    </div>
+
+    ${listHtml}
+  `;
+}
+
+function renderTargetRankPlanner(profile) {
+  const el = document.getElementById('targetRankPanel');
+  if (!el) return;
+
+  const plan = computeTargetRankPlan(profile.settings, profile.matches);
+  const curName = getRankLabel(plan.currentRank);
+  const tgtName = getRankLabel(plan.targetRank);
+
+  let etaHtml = '';
+  if (plan.reached) {
+    etaHtml = `<span class="kpi-badge green">${t('plannerReached')}</span>`;
+  } else {
+    const paceHtml =
+      plan.daysAtActualPace !== null
+        ? `<span class="planner-chip">${t('plannerAtPace', {
+            avg: plan.actualAvgDailyKp > 0 ? `+${plan.actualAvgDailyKp}` : plan.actualAvgDailyKp,
+            days: plan.daysAtActualPace,
+          })}</span>`
+        : plan.actualAvgDailyKp !== null && plan.actualAvgDailyKp <= 0
+        ? `<span class="planner-chip warn">${t('plannerPaceNeg', { avg: plan.actualAvgDailyKp })}</span>`
+        : '';
+
+    etaHtml = `
+      <div class="planner-chips">
+        <span class="planner-chip">${t('plannerKpNeeded', { kp: plan.kpNeeded })}</span>
+        <span class="planner-chip highlight">${t('plannerAtGoal', {
+          goal: profile.settings.dailyGoal,
+          days: plan.daysAtDailyGoal,
+        })}</span>
+        ${paceHtml}
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="planner-top">
+      <div>
+        <h3 class="panel-title">${t('plannerTitle')}</h3>
+        <p class="panel-sub">${t('plannerSub')}</p>
+      </div>
+      ${etaHtml}
+    </div>
+
+    <div class="planner-route">
+      <div class="planner-rank-box">
+        ${renderRankEmblem(plan.currentRank)}
+        <div>
+          <div class="planner-rank-name" style="color:${plan.currentRank.color};">${escapeHtml(curName)}</div>
+          <div class="planner-rank-kp">${plan.curKp} KP</div>
+        </div>
+      </div>
+
+      <div class="planner-bar-wrap">
+        <div class="progress-track" style="height:10px;">
+          <div class="progress-fill green" style="width:${plan.progressPct}%;"></div>
+        </div>
+        <div class="planner-pct">${plan.progressPct}%</div>
+      </div>
+
+      <div class="planner-rank-box right">
+        <div style="text-align:right;">
+          <div class="planner-rank-name" style="color:${plan.targetRank.color};">${escapeHtml(tgtName)}</div>
+          <div class="planner-rank-kp">0 KP</div>
+        </div>
+        ${renderRankEmblem(plan.targetRank)}
+      </div>
+    </div>
+  `;
+}
+
+function renderInsightsSection(profile, scopedMatches) {
+  const el = document.getElementById('insightsPanel');
+  if (!el) return;
+
+  const { timeSlots, weekdayStats, tagStats, insights } =
+    computeTimeAndTagInsights(scopedMatches);
+  const daysShort = getDaysShort();
+
+  const maxSlotAbs = Math.max(25, ...timeSlots.map((s) => Math.abs(s.netKp)));
+
+  const insightsHtml = insights
+    .map(
+      (ins) => `
+      <div class="insight-pill type-${ins.type}">
+        <span class="icon-slot" style="width:15px;height:15px;">${
+          ins.type === 'warn' ? ICONS.warning : ICONS.sparkles
+        }</span>
+        <span>${escapeHtml(ins.text)}</span>
+      </div>
+    `
+    )
+    .join('');
+
+  const slotsHtml = timeSlots
+    .map((s) => {
+      const barW = s.matches > 0 ? Math.max(8, Math.round((Math.abs(s.netKp) / maxSlotAbs) * 100)) : 0;
+      const kpClass = s.netKp > 0 ? 'text-green' : s.netKp < 0 ? 'text-red' : 'text-muted';
+      return `
+        <div class="time-slot-row">
+          <div class="time-slot-meta">
+            <span class="time-slot-name">${t(s.labelKey)}</span>
+            <span class="stat-sub">${s.matches > 0 ? `${s.matches} • %${s.winrate}` : '—'}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${s.netKp >= 0 ? 'green' : 'red'}" style="width:${barW}%;"></div>
+          </div>
+          <div class="time-slot-kp ${kpClass}">${s.matches > 0 ? `${fmtSigned(s.netKp)} KP` : '—'}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  const weekdaysHtml = weekdayStats
+    .map((w) => {
+      const cls = w.matches === 0 ? 'empty' : w.netKp >= 0 ? 'pos' : 'neg';
+      return `
+        <div class="wd-box ${cls} has-tip" data-tip="${w.matches > 0 ? wlTip(w.wins, w.losses) : t('kpiNoMatch')}">
+          <span class="wd-name">${daysShort[w.dayIndex]}</span>
+          <strong class="wd-kp ${w.netKp > 0 ? 'text-green' : w.netKp < 0 ? 'text-red' : 'text-muted'}">${w.matches > 0 ? fmtSigned(w.netKp) : '—'}</strong>
+          <span class="wd-sub">${w.matches > 0 ? `%${w.winrate}` : ''}</span>
+        </div>
+      `;
+    })
+    .join('');
+
+  const tagsHtml =
+    tagStats.length === 0
+      ? `<p class="text-muted" style="font-size:12.5px;margin:0;">${t('noTagData')}</p>`
+      : `<div class="stat-table">
+          ${tagStats
+            .map(
+              (tg) => `
+            <div class="stat-row">
+              <div class="stat-name-col">
+                <span class="stat-name" style="color:${tg.color};">${escapeHtml(getTagLabel(tg.id))}</span>
+                <span class="stat-sub">${t('avgMatchSub', { n: tg.matches, avg: fmtSigned(tg.avgKp) })}</span>
+              </div>
+              <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(tg.wins, tg.losses)}">${wlShort(tg.wins, tg.losses)}</span></div>
+              <div class="stat-wr-col">
+                <div class="stat-wr-label"><span>${t('winRateLabel')}</span><strong>%${tg.winrate}</strong></div>
+                <div class="progress-track">
+                  <div class="progress-fill ${tg.winrate >= 50 ? 'green' : 'red'}" style="width:${tg.winrate}%;"></div>
+                </div>
+              </div>
+              <div class="stat-kp-col ${tg.netKp >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(tg.netKp)}</div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>`;
+
+  el.innerHTML = `
+    <div class="panel-header">
+      <div>
+        <h3 class="panel-title">${t('insightsTitle')}</h3>
+        <p class="panel-sub">${t('insightsSub')}</p>
+      </div>
+    </div>
+
+    <div class="insights-callout-grid">${insightsHtml}</div>
+
+    <div class="insights-subgrid">
+      <div class="insight-subbox">
+        <h4 class="insight-subhead">${t('timeOfDayTitle')}</h4>
+        <div class="time-slots-list">${slotsHtml}</div>
+        <h4 class="insight-subhead" style="margin-top:16px;">${t('weekdayTitle')}</h4>
+        <div class="weekday-heatmap">${weekdaysHtml}</div>
+      </div>
+
+      <div class="insight-subbox">
+        <h4 class="insight-subhead">${t('tagStatsTitle')}</h4>
+        ${tagsHtml}
+      </div>
+    </div>
+  `;
+}
+
+export function renderAnalytics(
+  profile,
+  viewYear,
+  viewMonth,
+  { chartMode = 'cumulative', scope = 'month', selectedSeason = 'all', autoResumeState = null }
+) {
+  const monthLabel = document.getElementById('analyticsMonthLabel');
+  const chartSubtitle = document.getElementById('chartSubtitle');
+  const chartContainer = document.getElementById('kpChartContainer');
+  const highlightsEl = document.getElementById('analyticsHighlights');
+  const mapEl = document.getElementById('mapStatsContainer');
+  const agentEl = document.getElementById('agentStatsContainer');
+  const rolesEl = document.getElementById('rolePillsContainer');
+  const seasonPillName = document.getElementById('seasonPillName');
+  const seasonPillDot = document.getElementById('seasonPillDot');
+  const seasonPopover = document.getElementById('seasonPopover');
+
+  if (!chartContainer) return;
+
+  const seasons = getAvailableSeasons(profile.matches);
+  const activeVal = selectedSeason !== 'all' && seasons.includes(selectedSeason) ? selectedSeason : 'all';
+
+  if (seasonPillName) {
+    seasonPillName.textContent =
+      activeVal === 'all' ? t('allSeasonsOption') : `${t('seasonLabel')}: ${activeVal}`;
+  }
+  if (seasonPillDot) {
+    seasonPillDot.style.background = activeVal === 'all' ? 'var(--cyan)' : 'var(--emerald)';
+  }
+  if (seasonPopover) {
+    const allTotal = profile.matches.length;
+    const allRow = `
+      <div class="profile-row ${activeVal === 'all' ? 'active' : ''}" data-select-season="all">
+        <div class="profile-row-left">
+          <span class="profile-row-dot" style="background: var(--cyan);"></span>
+          <div class="profile-row-text">
+            <div class="profile-row-title">
+              <span>${escapeHtml(t('allSeasonsOption'))}</span>
+              ${activeVal === 'all' ? `<span class="profile-active-badge">${t('activeBadge')}</span>` : ''}
+            </div>
+            <span class="profile-row-sub">${escapeHtml(t('matchesShort', { n: allTotal }))}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const seasonRows = seasons
+      .map((s) => {
+        const sMatches = profile.matches.filter((m) => getMatchSeason(m) === s);
+        const netKp = sMatches.reduce((acc, m) => acc + (Number(m.kp) || 0), 0);
+        const wins = sMatches.filter((m) => m.result === 'win').length;
+        const wr = sMatches.length ? Math.round((wins / sMatches.length) * 100) : 0;
+        const dotColor = netKp >= 0 ? 'var(--emerald)' : 'var(--val-red)';
+        const isActive = s === activeVal;
+        return `
+          <div class="profile-row ${isActive ? 'active' : ''}" data-select-season="${escapeHtml(s)}">
+            <div class="profile-row-left">
+              <span class="profile-row-dot" style="background: ${dotColor};"></span>
+              <div class="profile-row-text">
+                <div class="profile-row-title">
+                  <span>${escapeHtml(t('seasonLabel'))}: ${escapeHtml(s)}</span>
+                  ${isActive ? `<span class="profile-active-badge">${t('activeBadge')}</span>` : ''}
+                </div>
+                <span class="profile-row-sub">${escapeHtml(t('matchesShort', { n: sMatches.length }))} • ${fmtSigned(netKp)} KP • %${wr} WR</span>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    seasonPopover.innerHTML = `
+      <div class="profile-pop-head">
+        <span>${escapeHtml(t('seasonFilterHeader'))}</span>
+        <span class="profile-count-pill">${seasons.length + 1}</span>
+      </div>
+      <div class="profile-pop-list">
+        ${allRow}
+        ${seasonRows}
+      </div>
+    `;
+  }
+
+  const monthName = getMonthName(viewMonth);
+  monthLabel.textContent = `${monthName} ${viewYear}`;
+  chartSubtitle.textContent =
+    chartMode === 'cumulative'
+      ? t('chartSubCumulative', { month: monthName, year: viewYear })
+      : t('chartSubDaily', {
+          month: monthName,
+          year: viewYear,
+          goal: profile.settings.dailyGoal,
+          limit: profile.settings.stopLossLimit,
+        });
+
+  const monthSum = computeMonthSummary(profile.matches, viewYear, viewMonth, profile.settings);
+  renderKpChart(chartContainer, monthSum.dailySeries, {
+    mode: chartMode,
+    dailyGoal: profile.settings.dailyGoal,
+    stopLossLimit: profile.settings.stopLossLimit,
+    todayKey: getTodayKey(),
+  });
+
+  renderTargetRankPlanner(profile);
+
+  const scopedMatches =
+    selectedSeason && selectedSeason !== 'all'
+      ? profile.matches.filter((m) => getMatchSeason(m) === selectedSeason)
+      : scope === 'month'
+      ? getMonthMatches(profile.matches, viewYear, viewMonth)
+      : profile.matches;
+  const stats = computeMapAndAgentStats(scopedMatches);
+
+  const missingBannerEl = document.getElementById('analyticsMissingBanner');
+  if (missingBannerEl) {
+    const incompleteCount = profile.matches.filter(isMatchIncomplete).length;
+    if (incompleteCount > 0) {
+      missingBannerEl.hidden = false;
+      if (autoResumeState) {
+        const reasonNote =
+          autoResumeState.reason === 'rate_limit'
+            ? t('autoReasonLimit')
+            : t('autoReasonCooldown');
+        missingBannerEl.innerHTML = `
+          <div class="missing-banner-text">
+            <span class="demo-pill" style="background:rgba(56,189,248,0.22);color:#7DD3FC;">${t('autoBadge')}</span>
+            <span data-countdown-banner-text>${t('autoText', {
+              reason: reasonNote,
+              sec: autoResumeState.secondsLeft,
+              n: incompleteCount,
+            })}</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-sm btn-api-shortcut" data-enrich-missing>${t('btnResumeNow')}</button>
+            <button type="button" class="btn btn-sm btn-danger-outline" data-cancel-enrich>${t('btnStop')}</button>
+          </div>
+        `;
+      } else {
+        missingBannerEl.innerHTML = `
+          <div class="missing-banner-text">
+            <span class="demo-pill" style="background:rgba(255,184,0,0.2);color:#FCD34D;">${t('missingBadge')}</span>
+            <span>${t('missingText', { n: incompleteCount })}</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-api-shortcut" data-enrich-missing>
+            <span class="icon-slot" style="width:15px;height:15px;">${ICONS.sync}</span>
+            <span>${t('btnEnrichMissing')}</span>
+          </button>
+        `;
+      }
+    } else {
+      missingBannerEl.hidden = true;
+      missingBannerEl.innerHTML = '';
+    }
+  }
+
+  const unknownReason = t('unknownReason');
+
+  highlightsEl.innerHTML = `
+    <article class="highlight-card">
+      <div>
+        <div class="highlight-label">${t('bestMap')}</div>
+        <div class="highlight-name">${escapeHtml(stats.bestMap ? stats.bestMap.name : '—')}</div>
+        <div class="highlight-meta">${
+          stats.bestMap
+            ? `<span class="has-tip tip-left" data-tip="${wlTip(stats.bestMap.wins, stats.bestMap.losses)}">${wlShort(stats.bestMap.wins, stats.bestMap.losses)}</span> • <span class="has-tip" data-tip="${t('winRateTip')}">${t('kpiWinBadge', { wr: stats.bestMap.winrate })}</span>`
+            : t('noData')
+        }</div>
+      </div>
+      <div class="highlight-kp ${stats.bestMap && stats.bestMap.netKp >= 0 ? 'text-green' : 'text-red'}">
+        ${stats.bestMap ? `${fmtSigned(stats.bestMap.netKp)} KP` : ''}
+      </div>
+    </article>
+
+    <article class="highlight-card">
+      <div>
+        <div class="highlight-label">${t('bestAgent')}</div>
+        <div class="highlight-name">${escapeHtml(stats.bestAgent ? stats.bestAgent.name : '—')}</div>
+        <div class="highlight-meta">${
+          stats.bestAgent
+            ? `${escapeHtml(stats.bestAgent.roleLabel)} • <span class="has-tip" data-tip="${t('winRateTip')}">${t('kpiWinBadge', { wr: stats.bestAgent.winrate })}</span>`
+            : t('noData')
+        }</div>
+      </div>
+      <div class="highlight-kp ${stats.bestAgent && stats.bestAgent.netKp >= 0 ? 'text-green' : 'text-red'}">
+        ${stats.bestAgent ? `${fmtSigned(stats.bestAgent.netKp)} KP` : ''}
+      </div>
+    </article>
+
+    <article class="highlight-card">
+      <div>
+        <div class="highlight-label">${t('worstMap')}</div>
+        <div class="highlight-name">${escapeHtml(stats.worstMap ? stats.worstMap.name : '—')}</div>
+        <div class="highlight-meta">${
+          stats.worstMap
+            ? `<span class="has-tip" data-tip="${wlTip(stats.worstMap.wins, stats.worstMap.losses)}">${wlShort(stats.worstMap.wins, stats.worstMap.losses)}</span> • <span class="has-tip" data-tip="${t('winRateTip')}">${t('kpiWinBadge', { wr: stats.worstMap.winrate })}</span>`
+            : t('notEnoughData')
+        }</div>
+      </div>
+      <div class="highlight-kp ${stats.worstMap && stats.worstMap.netKp < 0 ? 'text-red' : 'text-amber'}">
+        ${stats.worstMap ? `${fmtSigned(stats.worstMap.netKp)} KP` : ''}
+      </div>
+    </article>
+  `;
+
+  if (!stats.maps.length) {
+    mapEl.innerHTML = `<div class="empty-state"><p>${t('noMapStats')}</p></div>`;
+  } else {
+    mapEl.innerHTML = `
+      <div class="stat-table">
+        ${stats.maps
+          .map((m) => {
+            const isUnknown = m.name === 'Bilinmiyor';
+            return `
+          <div class="stat-row">
+            <div class="stat-name-col">
+              <span class="stat-name ${isUnknown ? 'has-tip text-muted' : ''}" ${isUnknown ? `data-tip="${unknownReason}"` : ''}>${escapeHtml(isUnknown ? t('unknownWord') : m.name)}</span>
+              <span class="stat-sub has-tip" data-tip="${t('avgMatchTip')}">${t('avgMatchSub', { n: m.matches, avg: fmtSigned(m.avgKp) })}</span>
+            </div>
+            <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(m.wins, m.losses)}">${wlShort(m.wins, m.losses)}</span></div>
+            <div class="stat-wr-col">
+              <div class="stat-wr-label"><span class="has-tip" data-tip="${t('winRateTip')}">${t('winRateLabel')}</span><strong>%${m.winrate}</strong></div>
+              <div class="progress-track">
+                <div class="progress-fill ${m.winrate >= 50 ? 'green' : 'red'}" style="width:${m.winrate}%;"></div>
+              </div>
+            </div>
+            <div class="stat-kp-col ${m.netKp >= 0 ? 'text-green' : 'text-red'}"><span class="has-tip tip-right" data-tip="${t('netKpMapTip')}">${fmtSigned(m.netKp)}</span></div>
+          </div>
+        `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  rolesEl.innerHTML = stats.roles
+    .map(
+      (r) => `
+      <span class="role-pill has-tip" data-tip="${t('rolePillTip', {
+        label: r.label,
+        wl: wlTip(r.wins, r.losses),
+        n: r.matches,
+      })}">
+        <span class="role-dot" style="background:${r.color};"></span>
+        <span>${escapeHtml(r.label)}</span>
+        <strong class="${r.netKp >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(r.netKp)} KP</strong>
+        <span class="text-muted">(%${r.winrate})</span>
+      </span>
+    `
+    )
+    .join('');
+
+  if (!stats.agents.length) {
+    agentEl.innerHTML = `<div class="empty-state"><p>${t('noAgentStats')}</p></div>`;
+  } else {
+    agentEl.innerHTML = `
+      <div class="stat-table">
+        ${stats.agents
+          .map((a) => {
+            const isUnknown = a.name === 'Bilinmiyor';
+            return `
+          <div class="stat-row">
+            <div class="stat-name-col">
+              <span class="stat-name ${isUnknown ? 'has-tip text-muted' : ''}" ${isUnknown ? `data-tip="${unknownReason}"` : ''}>${escapeHtml(isUnknown ? t('unknownWord') : a.name)}</span>
+              <span class="stat-sub" style="color:${a.roleColor};">${escapeHtml(a.roleLabel)} • ${a.matches}</span>
+            </div>
+            <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(a.wins, a.losses)}">${wlShort(a.wins, a.losses)}</span></div>
+            <div class="stat-wr-col">
+              <div class="stat-wr-label"><span class="has-tip" data-tip="${t('winRateTip')}">${t('winRateLabel')}</span><strong>%${a.winrate}</strong></div>
+              <div class="progress-track">
+                <div class="progress-fill ${a.winrate >= 50 ? 'green' : 'red'}" style="width:${a.winrate}%;"></div>
+              </div>
+            </div>
+            <div class="stat-kp-col ${a.netKp >= 0 ? 'text-green' : 'text-red'}"><span class="has-tip tip-right" data-tip="${t('netKpAgentTip')}">${fmtSigned(a.netKp)}</span></div>
+          </div>
+        `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  renderInsightsSection(profile, scopedMatches);
+}

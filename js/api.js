@@ -1,0 +1,672 @@
+// HenrikDev Unofficial Valorant API integration (local Python CORS proxy + direct fallback).
+// Fetches current Rank/KP, live MMR history, paginated Stored MMR History + Stored Matches archive,
+// and performs paced per-match lookup (v2/match & v4/match) with 404 tracking & 429 retry-after hints.
+
+import { formatDateKey } from './demoData.js';
+
+const DIRECT_BASE = 'https://api.henrikdev.xyz';
+const PROXY_BASE = '/api/henrik';
+
+class HenrikHttpError extends Error {
+  constructor(status, message, retryAfter = null) {
+    super(message);
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
+function parseRetryAfterSeconds(res) {
+  const raw = res.headers.get('retry-after') || res.headers.get('x-ratelimit-reset');
+  if (!raw) return 60;
+  const num = Number(raw);
+  if (Number.isNaN(num) || num <= 0) return 60;
+  // If header is a Unix epoch timestamp in seconds, convert to delta seconds
+  const seconds = num > 1e9 ? Math.ceil(num - Date.now() / 1000) : Math.ceil(num);
+  return Math.max(10, Math.min(70, seconds));
+}
+
+async function henrikFetch(path, apiKey) {
+  const headers = {
+    Authorization: apiKey.trim(),
+    Accept: 'application/json',
+  };
+
+  // Try local proxy first when served via http(s)://
+  const canUseProxy = window.location.protocol.startsWith('http');
+  if (canUseProxy) {
+    try {
+      const res = await fetch(`${PROXY_BASE}${path}`, { headers });
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      // Only fall back to direct fetch if the static host doesn't have /api/henrik (non-JSON 404)
+      if (!(res.status === 404 && !contentType.includes('application/json'))) {
+        return await parseHenrikResponse(res);
+      }
+    } catch {
+      // Network failure on local proxy — fall through to direct fetch
+    }
+  }
+
+  const res = await fetch(`${DIRECT_BASE}${path}`, { headers });
+  return await parseHenrikResponse(res);
+}
+
+async function parseHenrikResponse(res) {
+  const text = await res.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+
+  if (res.status === 401 || res.status === 403) {
+    throw new HenrikHttpError(
+      res.status,
+      'HenrikDev API anahtarı geçersiz veya yetkisiz (401/403). Ayarlardan kontrol et.'
+    );
+  }
+  if (res.status === 404) {
+    throw new HenrikHttpError(
+      404,
+      'Kayıt bulunamadı (404). Riot ID, Etiket (#Tag) ve Bölge bilgisini kontrol et.'
+    );
+  }
+  if (res.status === 429) {
+    const retryAfter = parseRetryAfterSeconds(res);
+    throw new HenrikHttpError(
+      429,
+      `API istek limiti doldu (429). ~${retryAfter} sn sonra devam edilebilir.`,
+      retryAfter
+    );
+  }
+  if (!res.ok) {
+    const apiMsg = json?.errors?.[0]?.message || json?.error || `HTTP ${res.status}`;
+    throw new HenrikHttpError(res.status, `API hatası: ${apiMsg}`);
+  }
+
+  return json;
+}
+
+export function parseDateValue(item) {
+  if (item?.date_raw) {
+    const num = Number(item.date_raw);
+    if (!Number.isNaN(num) && num > 0) {
+      const ms = num > 1e12 ? num : num * 1000;
+      const dt = new Date(ms);
+      if (!Number.isNaN(dt.getTime())) return dt;
+    }
+  }
+  if (item?.date) {
+    const dt = new Date(item.date);
+    if (!Number.isNaN(dt.getTime())) return dt;
+  }
+  return new Date();
+}
+
+function normalizeSeasonShort(val) {
+  if (!val) return '';
+  return String(val).trim().toUpperCase();
+}
+
+export function extractMmrEntry(item) {
+  const matchId = item?.match_id || item?.matches_id || null;
+  const kp = Number(
+    item?.last_change ?? item?.mmr_change_to_last_game ?? item?.rr_change ?? 0
+  );
+  const map = typeof item?.map === 'string' ? item.map : item?.map?.name || '';
+  const rankName = item?.tier?.name || item?.currenttierpatched || '';
+  const season = normalizeSeasonShort(item?.season?.short || item?.season_short || '');
+  const dt = parseDateValue(item);
+
+  return { matchId, kp, map, rankName, season, dt };
+}
+
+function readTeamScore(teams, myTeam) {
+  if (!teams || !myTeam) return '';
+  const target = myTeam.toLowerCase();
+
+  // v4 teams array: [{ team_id: "Blue", rounds: { won, lost } | rounds_won, rounds_lost }]
+  if (Array.isArray(teams)) {
+    const mine = teams.find((t) => (t?.team_id || '').toLowerCase() === target);
+    const opp = teams.find((t) => t && (t.team_id || '').toLowerCase() !== target);
+    if (!mine) return '';
+    const won =
+      typeof mine.rounds_won === 'number'
+        ? mine.rounds_won
+        : typeof mine.rounds?.won === 'number'
+        ? mine.rounds.won
+        : null;
+    const lost =
+      typeof mine.rounds_lost === 'number'
+        ? mine.rounds_lost
+        : typeof mine.rounds?.lost === 'number'
+        ? mine.rounds.lost
+        : typeof opp?.rounds_won === 'number'
+        ? opp.rounds_won
+        : typeof opp?.rounds?.won === 'number'
+        ? opp.rounds.won
+        : null;
+    return won !== null && lost !== null ? `${won}-${lost}` : '';
+  }
+
+  // v1 stored-matches / v2/v3 teams object: { red: ..., blue: ... }
+  if (target === 'red' || target === 'blue') {
+    const oppKey = target === 'red' ? 'blue' : 'red';
+    const mine = teams[target];
+    const opp = teams[oppKey];
+
+    if (typeof mine === 'number' && typeof opp === 'number') {
+      return `${mine}-${opp}`;
+    }
+    if (mine && typeof mine.rounds_won === 'number') {
+      const oppRounds =
+        typeof mine.rounds_lost === 'number'
+          ? mine.rounds_lost
+          : typeof opp?.rounds_won === 'number'
+          ? opp.rounds_won
+          : null;
+      if (oppRounds !== null) return `${mine.rounds_won}-${oppRounds}`;
+    }
+  }
+  return '';
+}
+
+export function extractStoredMatchDetails(match, riotName, riotTag, puuid = null) {
+  if (!match) return null;
+
+  // 1. Stored-matches v1 schema: match.meta + match.stats + match.teams
+  if (match?.meta?.id && match?.stats) {
+    const mid = match.meta.id;
+    const stats = match.stats;
+    const myTeam = (stats.team || '').toLowerCase();
+    const score = readTeamScore(match.teams, myTeam);
+    const kda =
+      typeof stats.kills === 'number'
+        ? `${stats.kills}/${stats.deaths ?? 0}/${stats.assists ?? 0}`
+        : '';
+
+    const agent =
+      (typeof stats.character === 'string'
+        ? stats.character
+        : stats.character?.name) ||
+      (typeof stats.agent === 'string'
+        ? stats.agent
+        : stats.agent?.name) ||
+      '';
+
+    const map =
+      typeof match.meta.map === 'string'
+        ? match.meta.map
+        : match.meta.map?.name || '';
+    const season = normalizeSeasonShort(match.meta.season?.short || '');
+
+    return { matchId: mid, agent, score, kda, map, season };
+  }
+
+  // 2. Live v2 / v3 / v4 match schema: match.metadata + match.players + match.teams
+  const mid = match?.metadata?.match_id || match?.metadata?.matchid;
+  if (!mid) return null;
+
+  const cleanName = (riotName || '').trim().toLowerCase();
+  const cleanTag = (riotTag || '').trim().replace(/^#/, '').toLowerCase();
+  const players = Array.isArray(match?.players)
+    ? match.players
+    : match?.players?.all_players || [];
+
+  const me = players.find(
+    (p) =>
+      (puuid && p?.puuid === puuid) ||
+      (p?.name?.toLowerCase() === cleanName && p?.tag?.toLowerCase() === cleanTag)
+  );
+  if (!me) return null;
+
+  const myTeam = (me.team_id || me.team || '').toLowerCase();
+  const score = readTeamScore(match.teams, myTeam);
+  const stats = me.stats || {};
+  const kda =
+    typeof stats.kills === 'number'
+      ? `${stats.kills}/${stats.deaths ?? 0}/${stats.assists ?? 0}`
+      : '';
+
+  const agent =
+    me.character ||
+    (typeof me.agent === 'string' ? me.agent : me.agent?.name) ||
+    '';
+
+  const map =
+    typeof match.metadata.map === 'string'
+      ? match.metadata.map
+      : match.metadata.map?.name || '';
+  const season = normalizeSeasonShort(match.metadata.season?.short || '');
+
+  return {
+    matchId: mid,
+    agent,
+    score,
+    kda,
+    map,
+    season,
+  };
+}
+
+function mergeDetails(targetMap, parsed) {
+  if (!parsed?.matchId) return;
+  const prev = targetMap.get(parsed.matchId);
+  if (!prev) {
+    targetMap.set(parsed.matchId, parsed);
+    return;
+  }
+  targetMap.set(parsed.matchId, {
+    matchId: parsed.matchId,
+    agent: prev.agent || parsed.agent || '',
+    map: prev.map || parsed.map || '',
+    score: prev.score || parsed.score || '',
+    kda: prev.kda || parsed.kda || '',
+    season: prev.season || parsed.season || '',
+  });
+}
+
+async function fetchSingleMatchDetails({ matchId, region, riotName, riotTag, puuid, apiKey }) {
+  const idEnc = encodeURIComponent(matchId);
+  const regEnc = encodeURIComponent(region || 'eu');
+
+  let v2NotFound = false;
+  let v2TransientError = false;
+
+  // Primary: v2/match/{matchid}
+  try {
+    const resp = await henrikFetch(`/valorant/v2/match/${idEnc}`, apiKey);
+    const parsed = extractStoredMatchDetails(resp?.data, riotName, riotTag, puuid);
+    if (parsed && (parsed.agent || parsed.map || parsed.score || parsed.kda)) {
+      return { status: 'found', details: parsed };
+    }
+    v2NotFound = true;
+  } catch (err) {
+    if (err instanceof HenrikHttpError && err.status === 429) throw err;
+    if (err instanceof HenrikHttpError && (err.status === 404 || err.status === 400)) {
+      v2NotFound = true;
+    } else {
+      v2TransientError = true;
+    }
+  }
+
+  // Fallback: v4/match/{region}/{matchid}
+  try {
+    const resp = await henrikFetch(`/valorant/v4/match/${regEnc}/${idEnc}`, apiKey);
+    const parsed = extractStoredMatchDetails(resp?.data, riotName, riotTag, puuid);
+    if (parsed && (parsed.agent || parsed.map || parsed.score || parsed.kda)) {
+      return { status: 'found', details: parsed };
+    }
+    return { status: v2TransientError && !v2NotFound ? 'error' : 'not_found' };
+  } catch (err) {
+    if (err instanceof HenrikHttpError && err.status === 429) throw err;
+    if (err instanceof HenrikHttpError && (err.status === 404 || err.status === 400)) {
+      return { status: v2TransientError ? 'error' : 'not_found' };
+    }
+    return { status: 'error' };
+  }
+}
+
+export async function enrichMissingMatchesById({
+  matchIds,
+  region,
+  riotName,
+  riotTag,
+  puuid = null,
+  apiKey,
+  maxLookups = 12,
+  delayMs = 350,
+  onProgress,
+}) {
+  if (!apiKey) {
+    throw new Error('HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.');
+  }
+
+  const uniqueIds = Array.from(new Set((matchIds || []).filter(Boolean)));
+  const targetIds = uniqueIds.slice(0, maxLookups);
+  const detailsByMatchId = new Map();
+  const unavailableIds = new Set();
+
+  if (targetIds.length === 0) {
+    return {
+      detailsByMatchId,
+      unavailableIds,
+      fetchedCount: 0,
+      remainingCount: 0,
+      rateLimited: false,
+      retryAfterSeconds: 0,
+      puuid,
+    };
+  }
+
+  let resolvedPuuid = puuid;
+  if (!resolvedPuuid && riotName && riotTag) {
+    try {
+      const nameEnc = encodeURIComponent(riotName.trim());
+      const tagEnc = encodeURIComponent(riotTag.trim().replace(/^#/, ''));
+      const regEnc = encodeURIComponent(region || 'eu');
+      const mmrResp = await henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey);
+      resolvedPuuid = mmrResp?.data?.puuid || null;
+    } catch {
+      // Fall back to name+tag matching
+    }
+  }
+
+  let fetchedCount = 0;
+  let rateLimited = false;
+  let retryAfterSeconds = 0;
+
+  onProgress?.(`Eksik detaylar tamamlanıyor (0/${targetIds.length})...`);
+
+  for (let i = 0; i < targetIds.length; i++) {
+    const matchId = targetIds[i];
+    try {
+      const res = await fetchSingleMatchDetails({
+        matchId,
+        region,
+        riotName,
+        riotTag,
+        puuid: resolvedPuuid,
+        apiKey,
+      });
+
+      if (res.status === 'found' && res.details) {
+        mergeDetails(detailsByMatchId, res.details);
+        fetchedCount += 1;
+      } else if (res.status === 'not_found') {
+        unavailableIds.add(matchId);
+      }
+    } catch (err) {
+      if (err instanceof HenrikHttpError && err.status === 429) {
+        rateLimited = true;
+        retryAfterSeconds = err.retryAfter || 60;
+        break;
+      }
+      console.warn(`Maç detayı atlandı (${matchId}):`, err.message);
+    }
+
+    onProgress?.(`Eksik detaylar tamamlanıyor (${i + 1}/${targetIds.length})...`);
+
+    if (i < targetIds.length - 1 && delayMs > 0) {
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+
+  const resolvedCount = detailsByMatchId.size + unavailableIds.size;
+  const remainingCount = Math.max(0, uniqueIds.length - resolvedCount);
+
+  return {
+    detailsByMatchId,
+    unavailableIds,
+    fetchedCount,
+    remainingCount,
+    rateLimited,
+    retryAfterSeconds,
+    puuid: resolvedPuuid,
+  };
+}
+
+async function fetchPaginated(buildPath, apiKey, { maxPages = 4, pageSize = 100 } = {}) {
+  const all = [];
+  for (let page = 1; page <= maxPages; page++) {
+    try {
+      const resp = await henrikFetch(buildPath(page, pageSize), apiKey);
+      const chunk = Array.isArray(resp?.data) ? resp.data : [];
+      if (chunk.length === 0) break;
+      all.push(...chunk);
+      if (chunk.length < pageSize) break;
+    } catch (err) {
+      if (page === 1) throw err;
+      console.warn(`Sayfa ${page} atlandı:`, err.message);
+      break;
+    }
+  }
+  return all;
+}
+
+export async function syncFromHenrikApi({
+  riotName,
+  riotTag,
+  region,
+  platform = 'pc',
+  apiKey,
+  existingMissingMatchIds = [],
+  unavailableMatchIds = [],
+  maxLookups = 10,
+  onProgress,
+}) {
+  if (!riotName || !riotTag) {
+    throw new Error('Senkronizasyon için Ayarlar bölümünden Riot ID ve Etiket (#Tag) girmelisin.');
+  }
+  if (!apiKey) {
+    throw new Error('HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.');
+  }
+
+  const nameEnc = encodeURIComponent(riotName.trim());
+  const tagEnc = encodeURIComponent(riotTag.trim().replace(/^#/, ''));
+  const regEnc = encodeURIComponent(region || 'eu');
+  const platEnc = encodeURIComponent(platform || 'pc');
+
+  // 1. Fetch current MMR + live MMR History (~20 newest games) in parallel
+  onProgress?.('Mevcut rank ve son maçlar çekiliyor...');
+  const [mmrResp, historyResp] = await Promise.all([
+    henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey),
+    henrikFetch(`/valorant/v1/mmr-history/${regEnc}/${nameEnc}/${tagEnc}`, apiKey),
+  ]);
+
+  const puuid = mmrResp?.data?.puuid || null;
+
+  // 2. Fetch paginated Stored MMR History archive (up to 1000 matches across seasons)
+  onProgress?.('Geçmiş KP arşivi taranıyor...');
+  let storedHistoryList = [];
+  try {
+    storedHistoryList = await fetchPaginated(
+      (page, size) =>
+        `/valorant/v2/stored-mmr-history/${regEnc}/${platEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
+      apiKey,
+      { maxPages: 10, pageSize: 100 }
+    );
+  } catch (err) {
+    console.warn('v2 stored-mmr-history atlandı, v1 deneniyor:', err.message);
+  }
+
+  if (storedHistoryList.length === 0) {
+    try {
+      storedHistoryList = await fetchPaginated(
+        (page, size) =>
+          `/valorant/v1/stored-mmr-history/${regEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
+        apiKey,
+        { maxPages: 10, pageSize: 100 }
+      );
+    } catch (err) {
+      console.warn('v1 stored-mmr-history atlandı:', err.message);
+    }
+  }
+
+  // 3. Best-effort enrichment (Agent, Score, KDA) from Stored Matches + live v3 Matches
+  onProgress?.('Ajan, skor ve KDA detayları eşleştiriliyor...');
+  const detailsByMatchId = new Map();
+
+  try {
+    const storedMatches = await fetchPaginated(
+      (page, size) =>
+        `/valorant/v1/stored-matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&page=${page}&size=${size}`,
+      apiKey,
+      { maxPages: 10, pageSize: 100 }
+    );
+    for (const match of storedMatches) {
+      mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
+    }
+  } catch (err) {
+    console.warn('Stored matches detay zenginleştirme atlandı:', err.message);
+  }
+
+  try {
+    const matchResp = await henrikFetch(
+      `/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`,
+      apiKey
+    );
+    const list = Array.isArray(matchResp?.data) ? matchResp.data : [];
+    for (const match of list) {
+      mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
+    }
+  } catch (err) {
+    console.warn('Canlı maç detay zenginleştirme atlandı:', err.message);
+  }
+
+  // Extract current rank & KP
+  const currentData = mmrResp?.data?.current_data || mmrResp?.data || {};
+  const currentRankId = Number(currentData.currenttier) || null;
+  const currentKp =
+    typeof currentData.ranking_in_tier === 'number' ? currentData.ranking_in_tier : null;
+
+  // 4. Merge live mmr-history (preferred for freshest items) + stored-mmr-history
+  const liveHistoryList = Array.isArray(historyResp?.data) ? historyResp.data : [];
+  const mergedRaw = [];
+  const seenMatchIds = new Set();
+
+  for (const rawItem of [...liveHistoryList, ...storedHistoryList]) {
+    const extracted = extractMmrEntry(rawItem);
+    if (extracted.matchId) {
+      if (seenMatchIds.has(extracted.matchId)) continue;
+      seenMatchIds.add(extracted.matchId);
+    }
+    mergedRaw.push(extracted);
+  }
+
+  // 5. Paced direct per-match lookup for matches missing details (excluding known 404s)
+  const skipSet = new Set(unavailableMatchIds || []);
+  const missingIds = [];
+  for (const entry of mergedRaw) {
+    if (!entry.matchId || skipSet.has(entry.matchId)) continue;
+    const det = detailsByMatchId.get(entry.matchId);
+    if (!det || !det.agent) missingIds.push(entry.matchId);
+  }
+  for (const id of existingMissingMatchIds || []) {
+    if (!id || skipSet.has(id)) continue;
+    const det = detailsByMatchId.get(id);
+    if (!det || !det.agent) missingIds.push(id);
+  }
+
+  let enrichedByIdCount = 0;
+  let remainingMissingCount = 0;
+  let rateLimited = false;
+  let retryAfterSeconds = 0;
+  const unavailableIds = new Set();
+
+  if (missingIds.length > 0) {
+    const directRes = await enrichMissingMatchesById({
+      matchIds: missingIds,
+      region,
+      riotName,
+      riotTag,
+      puuid,
+      apiKey,
+      maxLookups,
+      delayMs: 350,
+      onProgress,
+    });
+    for (const [, det] of directRes.detailsByMatchId.entries()) {
+      mergeDetails(detailsByMatchId, det);
+    }
+    for (const uid of directRes.unavailableIds) {
+      unavailableIds.add(uid);
+    }
+    enrichedByIdCount = directRes.fetchedCount;
+    remainingMissingCount = directRes.remainingCount;
+    rateLimited = directRes.rateLimited;
+    retryAfterSeconds = directRes.retryAfterSeconds;
+  }
+
+  const syncedMatches = mergedRaw.map((entry) => {
+    const dateKey = formatDateKey(entry.dt);
+    const timeStr = `${String(entry.dt.getHours()).padStart(2, '0')}:${String(
+      entry.dt.getMinutes()
+    ).padStart(2, '0')}`;
+    const kpChange = Number(entry.kp) || 0;
+    const result = kpChange > 0 ? 'win' : kpChange < 0 ? 'loss' : 'draw';
+    const extra = entry.matchId ? detailsByMatchId.get(entry.matchId) || {} : {};
+    const isUnavailable = Boolean(entry.matchId && unavailableIds.has(entry.matchId));
+
+    return {
+      id: `henrik_${entry.matchId || `${dateKey}_${timeStr}_${kpChange}`}`,
+      matchId: entry.matchId,
+      date: dateKey,
+      time: timeStr,
+      kp: kpChange,
+      result,
+      map: extra.map || entry.map || 'Bilinmiyor',
+      agent: extra.agent || 'Bilinmiyor',
+      score: extra.score || '',
+      kda: extra.kda || '',
+      season: extra.season || entry.season || '',
+      note: entry.rankName ? `Rank: ${entry.rankName}` : '',
+      source: 'api',
+      detailUnavailable: isUnavailable,
+    };
+  });
+
+  return {
+    puuid,
+    currentRankId,
+    currentKp,
+    matches: syncedMatches,
+    totalFetched: syncedMatches.length,
+    enrichedByIdCount,
+    remainingMissingCount,
+    rateLimited,
+    retryAfterSeconds,
+    unavailableIds,
+    extraDetailsByMatchId: detailsByMatchId,
+    syncedAt: new Date().toISOString(),
+  };
+}
+
+export async function sendDiscordWebhook({ webhookUrl, embed }) {
+  const cleanUrl = (webhookUrl || '').trim();
+  if (
+    !cleanUrl.startsWith('https://discord.com/api/webhooks/') &&
+    !cleanUrl.startsWith('https://discordapp.com/api/webhooks/')
+  ) {
+    throw new Error('Geçerli bir Discord Webhook URL\'si girilmelidir.');
+  }
+
+  const payload = {
+    username: 'KP // PROTOCOL',
+    embeds: [embed],
+  };
+
+  // Use backend proxy when served over http(s):// to avoid browser CORS blocks
+  if (window.location.protocol.startsWith('http')) {
+    try {
+      const res = await fetch('/api/discord-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ webhookUrl: cleanUrl, payload }),
+      });
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!((res.status === 404 || res.status === 405) && !ct.includes('application/json'))) {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Discord Webhook hatası (${res.status})`);
+        }
+        return data;
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith('Discord Webhook')) {
+        throw err;
+      }
+      // Static host without /api/discord-webhook — fall through to direct fetch
+    }
+  }
+
+  const res = await fetch(cleanUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`Discord Webhook hatası (${res.status})`);
+  }
+  return { ok: true };
+}

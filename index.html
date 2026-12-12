@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KP // PROTOCOL — Valorant Günlük KP Takipçisi</title>
+  <meta name="theme-color" content="#0F1923" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span>KP</span>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">
+            <span>KP // PROTOCOL</span>
+          </div>
+          <p class="brand-sub" data-i18n="brandSub">Valorant Günlük Hedef &amp; Rank Takipçisi</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Görünüm Seçimi">
+        <button class="nav-tab active" data-view="calendar" role="tab" aria-selected="true">
+          <span class="icon-slot" data-icon="calendar"></span>
+          <span data-i18n="navCalendar">Takvim</span>
+        </button>
+        <button class="nav-tab" data-view="analytics" role="tab" aria-selected="false">
+          <span class="icon-slot" data-icon="chart"></span>
+          <span data-i18n="navAnalytics">Analitik &amp; Grafik</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="profile-menu-wrap" id="profileMenuWrap">
+          <button type="button" id="profileMenuBtn" class="profile-pill-btn" aria-haspopup="true" aria-expanded="false" title="Hesap Profili (Main / Alt)">
+            <span class="profile-pill-dot" id="profilePillDot"></span>
+            <span class="profile-pill-name" id="profilePillName">Ana Hesap</span>
+            <span class="icon-slot profile-pill-chevron" data-icon="chevronDown"></span>
+          </button>
+          <div id="profilePopover" class="profile-popover" hidden></div>
+        </div>
+
+        <button type="button" id="btnCloudAuth" class="cloud-pill-btn" title="Bulut Hesabı (Supabase) &amp; Riot Sign-On">
+          <span class="cloud-status-dot" id="cloudStatusDot"></span>
+          <span class="icon-slot" data-icon="cloud"></span>
+          <span class="cloud-pill-label" id="cloudPillLabel" data-i18n="btnCloudSignIn">Bulut Giriş</span>
+        </button>
+
+        <button id="btnLangToggle" type="button" class="btn btn-icon-text lang-toggle" title="Dil / Language">
+          <span class="icon-slot" data-icon="globe"></span>
+          <span id="langToggleLabel">TR</span>
+        </button>
+
+        <button id="btnSync" class="btn btn-secondary" title="HenrikDev API ile son dereceli maçları çek">
+          <span class="sync-live-dot" id="autoSyncDot" hidden title="Arka plan otomatik kontrol aktif"></span>
+          <span class="icon-slot" data-icon="sync"></span>
+          <span class="btn-label" data-i18n="btnSync">API Senkronize</span>
+        </button>
+        <button id="btnAddMatch" class="btn btn-primary">
+          <span class="icon-slot" data-icon="plus"></span>
+          <span data-i18n="btnAddMatch">Maç Ekle</span>
+        </button>
+        <button id="btnSettings" class="btn btn-icon" data-i18n-title="btnSettingsTitle" title="Ayarlar &amp; Riot API Bağlantısı" aria-label="Ayarlar">
+          <span class="icon-slot" data-icon="settings"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Demo Mode Banner (shown only while sample data is active) -->
+    <div id="demoBanner" class="demo-banner" hidden>
+      <div class="demo-banner-text">
+        <span class="demo-pill" data-i18n="demoPill">ÖRNEK VERİ</span>
+        <span data-i18n="demoText">Uygulamayı hemen keşfedebilmen için örnek maçlar yüklendi. Kendi maçlarını eklemek veya Riot hesabını bağlamak için temizleyebilirsin.</span>
+      </div>
+      <div class="demo-banner-actions">
+        <button id="btnClearDemo" class="btn btn-sm btn-danger-outline" data-i18n="btnClearDemo">Temizle &amp; Sıfırdan Başla</button>
+      </div>
+    </div>
+
+    <!-- Dynamic Tilt / Stop-Loss / Goal Hit Banner -->
+    <div id="statusBanner" class="status-banner" hidden></div>
+
+    <!-- Top KPI Summary Strip -->
+    <section id="kpiStrip" class="kpi-grid" aria-label="Özet İstatistikler"></section>
+
+    <!-- VIEW 1: Calendar + Day Detail -->
+    <section id="viewCalendar" class="view-section">
+      <div class="calendar-layout">
+        <!-- Monthly Calendar Panel -->
+        <div class="panel calendar-panel">
+          <div class="calendar-header">
+            <div class="month-nav">
+              <button id="btnPrevMonth" class="btn btn-icon-sm" aria-label="Önceki Ay">
+                <span class="icon-slot" data-icon="chevronLeft"></span>
+              </button>
+              <h2 id="calendarMonthLabel" class="month-title">Aralık 2026</h2>
+              <button id="btnNextMonth" class="btn btn-icon-sm" aria-label="Sonraki Ay">
+                <span class="icon-slot" data-icon="chevronRight"></span>
+              </button>
+              <button id="btnJumpToday" class="btn btn-xs btn-ghost" data-i18n="btnToday">Bugün</button>
+            </div>
+            <div class="calendar-legend" id="calendarLegend"></div>
+          </div>
+
+          <div class="weekday-row" id="weekdayRow"></div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+
+        <!-- Selected Day Detail Drawer/Panel -->
+        <aside class="panel day-panel" id="dayDetailPanel" aria-label="Seçili Gün Detayı"></aside>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Analytics & Charts -->
+    <section id="viewAnalytics" class="view-section" hidden>
+      <div class="analytics-header-bar">
+        <div class="month-nav">
+          <button id="btnAnalyticsPrevMonth" class="btn btn-icon-sm" aria-label="Önceki Ay">
+            <span class="icon-slot" data-icon="chevronLeft"></span>
+          </button>
+          <h2 id="analyticsMonthLabel" class="month-title">Aralık 2026</h2>
+          <button id="btnAnalyticsNextMonth" class="btn btn-icon-sm" aria-label="Sonraki Ay">
+            <span class="icon-slot" data-icon="chevronRight"></span>
+          </button>
+        </div>
+
+        <div class="analytics-right-controls">
+          <div class="season-menu-wrap" id="seasonMenuWrap">
+            <button type="button" id="seasonMenuBtn" class="season-pill-btn" aria-haspopup="true" aria-expanded="false" aria-label="Sezon Filtresi">
+              <span class="season-pill-dot" id="seasonPillDot"></span>
+              <span class="icon-slot season-pill-icon" data-icon="trophy"></span>
+              <span class="season-pill-name" id="seasonPillName">Tüm Sezonlar</span>
+              <span class="icon-slot season-pill-chevron" data-icon="chevronDown"></span>
+            </button>
+            <div id="seasonPopover" class="season-popover" hidden></div>
+          </div>
+          <button id="btnShareCard" type="button" class="btn btn-sm btn-secondary">
+            <span class="icon-slot" data-icon="image"></span>
+            <span data-i18n="btnShareCard">Rapor Kartı (PNG)</span>
+          </button>
+          <div class="scope-toggle" role="group" aria-label="İstatistik Kapsamı">
+            <button class="seg-btn active" data-scope="month" data-i18n="scopeMonth">Seçili Ay</button>
+            <button class="seg-btn" data-scope="all" data-i18n="scopeAll">Tüm Zamanlar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KP Progression Chart -->
+      <div class="panel chart-panel">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title" data-i18n="chartTitle">Aylık KP Yükseliş Grafiği</h3>
+            <p class="panel-sub" id="chartSubtitle"></p>
+          </div>
+          <div class="chart-mode-toggle">
+            <button class="seg-btn active" data-chart-mode="cumulative" data-i18n="chartModeCumulative">Kümülatif KP</button>
+            <button class="seg-btn" data-chart-mode="daily" data-i18n="chartModeDaily">Günlük Net KP</button>
+          </div>
+        </div>
+        <div id="kpChartContainer"></div>
+      </div>
+
+      <!-- Target Rank Planner -->
+      <div id="targetRankPanel" class="panel target-rank-panel"></div>
+
+      <!-- Missing Details Backfill Banner -->
+      <div id="analyticsMissingBanner" class="missing-banner" hidden></div>
+
+      <!-- Highlights Row -->
+      <div id="analyticsHighlights" class="highlights-grid"></div>
+
+      <!-- Map & Agent Stats Grid -->
+      <div class="stats-two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title" data-i18n="mapStatsTitle">Harita Bazlı İstatistikler</h3>
+              <p class="panel-sub" data-i18n="mapStatsSub">Net KP ve kazanma oranına göre harita performansın</p>
+            </div>
+          </div>
+          <div id="mapStatsContainer"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title" data-i18n="agentStatsTitle">Ajan &amp; Rol İstatistikleri</h3>
+              <p class="panel-sub" data-i18n="agentStatsSub">En çok KP kazandıran ajanların ve rol dağılımın</p>
+            </div>
+          </div>
+          <div id="rolePillsContainer" class="role-pills"></div>
+          <div id="agentStatsContainer"></div>
+        </div>
+      </div>
+
+      <!-- Smart Coaching Insights, Time-of-Day, Weekday & Tag Breakdown -->
+      <div id="insightsPanel" class="panel insights-panel"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: Quick Add / Edit Match -->
+  <div id="matchModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle">
+      <div class="modal-header">
+        <h3 id="matchModalTitle" class="modal-title" data-i18n="matchModalAdd">Yeni Dereceli Maç Ekle</h3>
+        <button class="btn btn-icon-sm modal-close" data-close="matchModal" aria-label="Kapat">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <form id="matchForm" class="modal-body">
+        <input type="hidden" id="matchEditId" value="" />
+
+        <div class="form-group">
+          <label class="form-label" data-i18n="matchResultLabel">Maç Sonucu</label>
+          <div class="result-toggle" id="resultToggle">
+            <button type="button" class="res-btn active" data-result="win" data-i18n="resWin">Galibiyet (+)</button>
+            <button type="button" class="res-btn" data-result="loss" data-i18n="resLoss">Mağlubiyet (-)</button>
+            <button type="button" class="res-btn" data-result="draw" data-i18n="resDraw">Beraberlik</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="matchKpInput" data-i18n="matchKpLabel">KP Değişimi</label>
+          <div class="kp-input-row">
+            <input type="number" id="matchKpInput" class="input input-kp" value="21" min="-50" max="60" required />
+            <div class="kp-presets" id="kpPresets"></div>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="matchMapSelect" data-i18n="matchMapLabel">Harita</label>
+            <select id="matchMapSelect" class="input"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="matchAgentSelect" data-i18n="matchAgentLabel">Ajan</label>
+            <select id="matchAgentSelect" class="input"></select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="matchDateInput" data-i18n="matchDateLabel">Tarih</label>
+            <input type="date" id="matchDateInput" class="input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="matchTimeInput" data-i18n="matchTimeLabel">Saat</label>
+            <input type="time" id="matchTimeInput" class="input" required />
+          </div>
+        </div>
+
+        <!-- 1-click Queue & Mood Tags -->
+        <div class="form-group">
+          <label class="form-label" data-i18n="matchTagsLabel">Etiketler (İsteğe Bağlı — Takım &amp; Ruh Hali)</label>
+          <div class="tag-chips-row" id="matchTagChips"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="matchScoreInput" data-i18n="matchScoreLabel">Skor (İsteğe Bağlı)</label>
+            <input type="text" id="matchScoreInput" class="input" placeholder="13-8" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="matchKdaInput" data-i18n="matchKdaLabel">K/D/A (İsteğe Bağlı)</label>
+            <input type="text" id="matchKdaInput" class="input" placeholder="22/14/6" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="matchNoteInput" data-i18n="matchNoteLabel">Kısa Not (İsteğe Bağlı)</label>
+          <input type="text" id="matchNoteInput" class="input" maxlength="140" />
+        </div>
+
+        <label class="checkbox-row" id="autoRankCheckboxWrap">
+          <input type="checkbox" id="matchUpdateRank" checked />
+          <span data-i18n="matchUpdateRankLabel">Bu maçtaki KP değişimini mevcut Rank &amp; KP durumuma otomatik yansıt</span>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="matchModal" data-i18n="btnCancel">Vazgeç</button>
+          <button type="submit" class="btn btn-primary" id="matchSubmitBtn" data-i18n="btnSaveMatch">Maçı Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings, Profiles, HenrikDev API & Automation -->
+  <div id="settingsModal" class="modal-backdrop" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle" class="modal-title" data-i18n="settingsTitle">Ayarlar, Profiller &amp; Otomasyon</h3>
+        <button class="btn btn-icon-sm modal-close" data-close="settingsModal" aria-label="Kapat">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <div class="settings-section">
+          <h4 class="settings-heading" data-i18n="secGoals">Günlük Hedef, Target Rank &amp; Tilt Koruması</h4>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="setDailyGoal" data-i18n="lblDailyGoal">Günlük KP Hedefi</label>
+              <input type="number" id="setDailyGoal" class="input" min="5" max="200" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setStopLoss" data-i18n="lblStopLoss">Günlük Stop-Loss Limiti (-KP)</label>
+              <input type="number" id="setStopLoss" class="input" min="10" max="150" required />
+              <span class="form-hint" data-i18n="hintStopLoss">Örn. 30 girersen gün içinde -30 KP sınırında Tilt uyarısı açılır.</span>
+            </div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label" for="setRankSelect" data-i18n="lblCurrentRank">Mevcut Rank</label>
+              <select id="setRankSelect" class="input"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setCurrentKp" data-i18n="lblCurrentKp">Mevcut KP (0-100)</label>
+              <input type="number" id="setCurrentKp" class="input" min="0" max="1500" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setTargetRankSelect" data-i18n="lblTargetRank">Hedef Rank (Planlayıcı)</label>
+              <select id="setTargetRankSelect" class="input"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4 class="settings-heading" data-i18n="secProfiles">Hesap Profilleri (Main / Alt)</h4>
+          <div class="profile-mgmt-row">
+            <div class="form-group" style="flex:1; min-width:160px;">
+              <label class="form-label" for="setProfileName" data-i18n="lblProfileName">Aktif Profil Adı</label>
+              <input type="text" id="setProfileName" class="input" maxlength="30" />
+            </div>
+            <button type="button" id="btnRenameProfile" class="btn btn-sm btn-secondary" data-i18n="btnRenameProfile">Adı Güncelle</button>
+            <button type="button" id="btnNewProfile" class="btn btn-sm btn-api-shortcut" data-i18n="btnNewProfile">+ Yeni Hesap Ekle</button>
+          </div>
+          <div id="settingsProfileList" class="settings-profile-list"></div>
+        </div>
+
+        <div class="settings-section">
+          <h4 class="settings-heading" data-i18n="secHenrik">HenrikDev API (Otomatik Senkronizasyon)</h4>
+          <p class="settings-info" data-i18n="henrikInfo" data-i18n-html="true">
+            Valorant dereceli maçlarını ve anlık KP durumunu otomatik çekmek için
+            <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ücretsiz bir API anahtarı alabilirsin. Anahtar yalnızca kendi tarayıcında saklanır.
+          </p>
+          <div class="api-shortcuts-row">
+            <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
+              <span class="icon-slot" data-icon="externalLink"></span>
+              <span data-i18n="btnGetApiKey">HenrikDev API Anahtarı Al</span>
+            </a>
+            <a href="https://discord.com/invite/X3GaVkX2YN" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
+              <span class="icon-slot" data-icon="externalLink"></span>
+              <span data-i18n="btnDiscordKey">Discord (#get-a-key)</span>
+            </a>
+            <a href="https://docs.henrikdev.xyz" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">
+              <span data-i18n="btnApiDocs">Dokümantasyon</span>
+            </a>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label" for="setRiotName" data-i18n="lblRiotId">Riot ID</label>
+              <input type="text" id="setRiotName" class="input" placeholder="TenZ" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setRiotTag" data-i18n="lblTag">Etiket (#Tag)</label>
+              <input type="text" id="setRiotTag" class="input" placeholder="TR1" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setRegion" data-i18n="lblRegion">Bölge</label>
+              <select id="setRegion" class="input"></select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setApiKey" data-i18n="lblApiKey">HenrikDev API Anahtarı</label>
+            <input type="password" id="setApiKey" class="input" placeholder="HDEV-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" />
+          </div>
+          <div id="settingsRsoRow" class="settings-rso-row">
+            <div class="settings-rso-info">
+              <span class="icon-slot" data-icon="link"></span>
+              <div>
+                <div class="settings-rso-title" id="settingsRsoStatusText">Riot Sign-On (RSO)</div>
+                <div class="form-hint" data-i18n="settingsRsoHint">Resmi Riot OAuth2 (PUUID doğrulama) ve bulut senkronizasyonu için Bulut / RSO panelini kullan.</div>
+              </div>
+            </div>
+            <button type="button" id="btnOpenAuthFromSettings" class="btn btn-sm btn-secondary" data-i18n="btnOpenCloudModal">Bulut &amp; RSO Yönetimi</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4 class="settings-heading" data-i18n="secAutomation">Otomasyon, Bildirimler &amp; Discord Webhook</h4>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="setAutoSync" data-i18n="lblAutoSync">Arka Plan Otomatik Kontrol</label>
+              <select id="setAutoSync" class="input">
+                <option value="0" data-i18n="optSyncOff">Kapalı (Yalnızca manuel)</option>
+                <option value="5" data-i18n="optSync5">Her 5 dakikada bir</option>
+                <option value="10" data-i18n="optSync10">Her 10 dakikada bir</option>
+                <option value="15" data-i18n="optSync15">Her 15 dakikada bir</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
+              <input type="url" id="setDiscordWebhook" class="input" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
+              <span class="form-hint" data-i18n="hintDiscordServerTip">İpucu: Sadece kendine özel rapor almak için Discord'da 1 kişilik özel bir sunucu kurup kanal ayarlarından Webhook oluşturabilirsin.</span>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="setNotifications" />
+            <span data-i18n="lblNotifications">Tarayıcı Bildirimleri (Hedef &amp; Stop-Loss uyarısı)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="setDiscordAutoGoal" />
+            <span data-i18n="lblDiscordAuto">Günlük +KP hedefine ulaşıldığında Discord'a otomatik rapor gönder</span>
+          </label>
+          <div class="data-actions-row">
+            <button type="button" id="btnSendDiscordNow" class="btn btn-sm btn-secondary">
+              <span class="icon-slot" data-icon="send"></span>
+              <span data-i18n="btnSendDiscordNow">Şimdi Discord'a Günlük Özet Gönder</span>
+            </button>
+            <button type="button" id="btnTestNotification" class="btn btn-sm btn-secondary">
+              <span class="icon-slot" data-icon="bell"></span>
+              <span data-i18n="btnTestNotification">Deneme Bildirimi Gönder</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4 class="settings-heading" data-i18n="secData">Veri Yönetimi (Yedekle / Geri Yükle)</h4>
+          <div class="data-actions-row">
+            <button type="button" id="btnExportJson" class="btn btn-sm btn-secondary">
+              <span class="icon-slot" data-icon="download"></span>
+              <span data-i18n="btnExportJson">JSON İndir</span>
+            </button>
+            <label class="btn btn-sm btn-secondary file-btn">
+              <span class="icon-slot" data-icon="upload"></span>
+              <span data-i18n="btnImportJson">JSON Yükle</span>
+              <input type="file" id="inputImportJson" accept="application/json" hidden />
+            </label>
+            <button type="button" id="btnLoadDemo" class="btn btn-sm btn-ghost" data-i18n="btnLoadDemo">Örnek Veri Yükle</button>
+            <button type="button" id="btnResetAll" class="btn btn-sm btn-danger-outline" data-i18n="btnResetAll">Tüm Maçları Sil</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="settingsModal" data-i18n="btnClose">Kapat</button>
+          <button type="submit" class="btn btn-primary" data-i18n="btnSaveSettings">Ayarları Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Sleek Rounded New Profile Creator -->
+  <div id="profileModal" class="modal-backdrop" hidden>
+    <div class="modal modal-rounded" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="profileModalTitle" class="modal-title" data-i18n="profileModalTitle">Yeni Hesap Profili Oluştur</h3>
+          <p class="modal-sub" data-i18n="profileModalSub">Main ve alt hesaplarının takvim ve KP istatistiklerini ayrı takip et.</p>
+        </div>
+        <button class="btn btn-icon-sm btn-rounded-sm modal-close" data-close="profileModal" aria-label="Kapat">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <form id="profileForm" class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="newProfName" data-i18n="lblProfileName">Profil Adı</label>
+          <input type="text" id="newProfName" class="input input-rounded" maxlength="30" required placeholder="örn. Alt Hesap, Smurf, Solo..." />
+          <div class="preset-row-wrap">
+            <span class="form-hint" data-i18n="quickPresetsLabel">Hızlı İsim Önerileri</span>
+            <div class="tag-chips-row" id="newProfPresets">
+              <button type="button" class="tag-chip" data-prof-preset="Alt Hesap">Alt Hesap</button>
+              <button type="button" class="tag-chip" data-prof-preset="Smurf">Smurf</button>
+              <button type="button" class="tag-chip" data-prof-preset="Solo Grind">Solo Grind</button>
+              <button type="button" class="tag-chip" data-prof-preset="Duo Hesap">Duo Hesap</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="newProfRank" data-i18n="lblCurrentRank">Mevcut Rank</label>
+            <select id="newProfRank" class="input input-rounded"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newProfGoal" data-i18n="lblDailyGoal">Günlük KP Hedefi</label>
+            <input type="number" id="newProfGoal" class="input input-rounded" value="25" min="5" max="200" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="newProfRiotName">Riot ID (İsteğe Bağlı)</label>
+            <input type="text" id="newProfRiotName" class="input input-rounded" placeholder="örn. Player" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newProfRiotTag">Etiket (#Tag)</label>
+            <input type="text" id="newProfRiotTag" class="input input-rounded" placeholder="örn. TR1" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-rounded" data-close="profileModal" data-i18n="btnCancel">Vazgeç</button>
+          <button type="submit" class="btn btn-primary btn-rounded" data-i18n="btnCreateProfile">Profili Oluştur</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Cloud Auth (Supabase) & Riot Sign-On (RSO) -->
+  <div id="authModal" class="modal-backdrop" hidden>
+    <div class="modal modal-rounded" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="authModalTitle" class="modal-title" data-i18n="authModalTitle">Bulut Hesabı &amp; Riot Sign-On</h3>
+          <p class="modal-sub" data-i18n="authModalSub">Maç geçmişini Supabase PostgreSQL bulutunda güvenle sakla ve cihazlar arasında senkronize et.</p>
+        </div>
+        <button class="btn btn-icon-sm btn-rounded-sm modal-close" data-close="authModal" aria-label="Kapat">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Signed-Out View -->
+        <div id="authSignedOutView">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab active" data-auth-mode="signin" data-i18n="tabSignIn">Giriş Yap</button>
+            <button type="button" class="auth-tab" data-auth-mode="signup" data-i18n="tabSignUp">Kayıt Ol</button>
+          </div>
+
+          <form id="authEmailForm" class="auth-form">
+            <div class="form-group">
+              <label class="form-label" for="authEmailInput" data-i18n="lblEmail">E-posta Adresi</label>
+              <input type="email" id="authEmailInput" class="input input-rounded" required placeholder="oyuncu@ornek.com" autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="authPasswordInput" data-i18n="lblPassword">Şifre (min. 6 karakter)</label>
+              <input type="password" id="authPasswordInput" class="input input-rounded" minlength="6" required placeholder="••••••••" autocomplete="current-password" />
+            </div>
+            <button type="submit" id="btnAuthSubmit" class="btn btn-primary btn-rounded auth-submit-btn" data-i18n="btnSignIn">Giriş Yap</button>
+          </form>
+
+          <div class="auth-divider">
+            <span data-i18n="authOrDivider">veya</span>
+          </div>
+
+          <button type="button" id="btnMagicLink" class="btn btn-secondary btn-rounded auth-magic-btn">
+            <span class="icon-slot" data-icon="send"></span>
+            <span data-i18n="btnMagicLink">Tek Tıkla E-posta Bağlantısı (Magic Link) Gönder</span>
+          </button>
+
+          <p id="authInlineMsg" class="auth-inline-msg" hidden></p>
+          <p class="form-hint auth-privacy-hint" data-i18n="cloudPrivacyHint">Verilerin Row Level Security (RLS) ile korunur; yalnızca kendi hesabın erişebilir.</p>
+        </div>
+
+        <!-- Signed-In View -->
+        <div id="authSignedInView" hidden>
+          <div class="cloud-account-card">
+            <div class="cloud-account-head">
+              <div class="cloud-user-meta">
+                <span class="icon-slot" data-icon="user"></span>
+                <div>
+                  <div class="cloud-user-title" data-i18n="cloudAccountTitle">Supabase Bulut Oturumu</div>
+                  <div class="cloud-user-email" id="cloudUserEmail">—</div>
+                </div>
+              </div>
+              <span class="rso-badge rso-badge-live" id="cloudSyncPill">SYNC</span>
+            </div>
+            <div class="cloud-account-stats" id="cloudAccountStats"></div>
+            <div class="cloud-account-actions">
+              <button type="button" id="btnCloudSyncNow" class="btn btn-sm btn-primary btn-rounded">
+                <span class="icon-slot" data-icon="sync"></span>
+                <span data-i18n="cloudSyncNow">Şimdi Buluta Kaydet</span>
+              </button>
+              <button type="button" id="btnCloudSignOut" class="btn btn-sm btn-danger-outline btn-rounded">
+                <span class="icon-slot" data-icon="logOut"></span>
+                <span data-i18n="btnSignOut">Çıkış Yap</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Riot Sign-On (RSO) Card -->
+        <div id="rsoCard" class="rso-card">
+          <div class="rso-card-head">
+            <div class="rso-card-title-wrap">
+              <span class="icon-slot" data-icon="shield"></span>
+              <h4 class="rso-card-title" data-i18n="rsoSectionTitle">Riot Sign-On (RSO) Resmi Bağlantı</h4>
+            </div>
+            <span id="rsoStatusPill" class="rso-badge rso-badge-pending" data-i18n="rsoStatusPending">Riot Portal Onayı Bekleniyor</span>
+          </div>
+
+          <div id="rsoLinkedBox" class="rso-linked-box" hidden>
+            <span class="rso-verified-pill" data-i18n="rsoConnectedBadge">RSO Doğrulandı</span>
+            <strong id="rsoLinkedName">—</strong>
+            <span class="rso-puuid-tag" id="rsoLinkedPuuid"></span>
+          </div>
+
+          <p id="rsoDescText" class="rso-card-desc" data-i18n="rsoDescPending">
+            Resmi Riot OAuth2 girişi için Riot Developer Portal onaylı RIOT_RSO_CLIENT_ID ve RIOT_RSO_CLIENT_SECRET anahtarları gerekir. Onay gelene kadar HenrikDev API + Supabase Bulut senkronizasyonu tam çalışır.
+          </p>
+
+          <div class="rso-card-actions">
+            <button type="button" id="btnConnectRso" class="btn btn-sm btn-secondary btn-rounded">
+              <span class="icon-slot" data-icon="link"></span>
+              <span data-i18n="btnConnectRso">Riot Hesabı ile Bağlan (RSO)</span>
+            </button>
+            <a href="https://developer.riotgames.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost btn-rounded">
+              <span class="icon-slot" data-icon="externalLink"></span>
+              <span>Riot Developer Portal</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

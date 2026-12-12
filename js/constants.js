@@ -1,0 +1,164 @@
+// Valorant constants, TR/EN localizations, ranks, maps, agents, and match tags.
+
+export const RANKS = [
+  { id: 3,  name: 'Demir 1',      nameEn: 'Iron 1',      tier: 'iron',      color: '#7D828A' },
+  { id: 4,  name: 'Demir 2',      nameEn: 'Iron 2',      tier: 'iron',      color: '#7D828A' },
+  { id: 5,  name: 'Demir 3',      nameEn: 'Iron 3',      tier: 'iron',      color: '#7D828A' },
+  { id: 6,  name: 'Bronz 1',      nameEn: 'Bronze 1',    tier: 'bronze',    color: '#B5835A' },
+  { id: 7,  name: 'Bronz 2',      nameEn: 'Bronze 2',    tier: 'bronze',    color: '#B5835A' },
+  { id: 8,  name: 'Bronz 3',      nameEn: 'Bronze 3',    tier: 'bronze',    color: '#B5835A' },
+  { id: 9,  name: 'Gümüş 1',      nameEn: 'Silver 1',    tier: 'silver',    color: '#C5CED8' },
+  { id: 10, name: 'Gümüş 2',      nameEn: 'Silver 2',    tier: 'silver',    color: '#C5CED8' },
+  { id: 11, name: 'Gümüş 3',      nameEn: 'Silver 3',    tier: 'silver',    color: '#C5CED8' },
+  { id: 12, name: 'Altın 1',      nameEn: 'Gold 1',      tier: 'gold',      color: '#EAB308' },
+  { id: 13, name: 'Altın 2',      nameEn: 'Gold 2',      tier: 'gold',      color: '#EAB308' },
+  { id: 14, name: 'Altın 3',      nameEn: 'Gold 3',      tier: 'gold',      color: '#EAB308' },
+  { id: 15, name: 'Platin 1',     nameEn: 'Platinum 1',  tier: 'platinum',  color: '#38BDF8' },
+  { id: 16, name: 'Platin 2',     nameEn: 'Platinum 2',  tier: 'platinum',  color: '#38BDF8' },
+  { id: 17, name: 'Platin 3',     nameEn: 'Platinum 3',  tier: 'platinum',  color: '#38BDF8' },
+  { id: 18, name: 'Elmas 1',      nameEn: 'Diamond 1',   tier: 'diamond',   color: '#C084FC' },
+  { id: 19, name: 'Elmas 2',      nameEn: 'Diamond 2',   tier: 'diamond',   color: '#C084FC' },
+  { id: 20, name: 'Elmas 3',      nameEn: 'Diamond 3',   tier: 'diamond',   color: '#C084FC' },
+  { id: 21, name: 'Yücelik 1',    nameEn: 'Ascendant 1', tier: 'ascendant', color: '#10B981' },
+  { id: 22, name: 'Yücelik 2',    nameEn: 'Ascendant 2', tier: 'ascendant', color: '#10B981' },
+  { id: 23, name: 'Yücelik 3',    nameEn: 'Ascendant 3', tier: 'ascendant', color: '#10B981' },
+  { id: 24, name: 'Ölümsüzlük 1', nameEn: 'Immortal 1',  tier: 'immortal',  color: '#F43F5E' },
+  { id: 25, name: 'Ölümsüzlük 2', nameEn: 'Immortal 2',  tier: 'immortal',  color: '#F43F5E' },
+  { id: 26, name: 'Ölümsüzlük 3', nameEn: 'Immortal 3',  tier: 'immortal',  color: '#F43F5E' },
+  { id: 27, name: 'Radyant',      nameEn: 'Radiant',     tier: 'radiant',   color: '#FDE047' },
+];
+
+export const MAPS = [
+  'Ascent',
+  'Bind',
+  'Haven',
+  'Split',
+  'Lotus',
+  'Sunset',
+  'Icebox',
+  'Pearl',
+  'Fracture',
+  'Breeze',
+  'Abyss',
+  'Corrode',
+];
+
+export const ROLES = {
+  duelist:    { key: 'duelist',    label: 'Düellocu',       labelEn: 'Duelist',    color: '#FF4655' },
+  initiator:  { key: 'initiator',  label: 'Öncü',           labelEn: 'Initiator',  color: '#38BDF8' },
+  controller: { key: 'controller', label: 'Kontrol Uzmanı', labelEn: 'Controller', color: '#A855F7' },
+  sentinel:   { key: 'sentinel',   label: 'Gözcü',          labelEn: 'Sentinel',   color: '#10B981' },
+};
+
+export const AGENTS = [
+  { name: 'Jett',     role: 'duelist' },
+  { name: 'Reyna',    role: 'duelist' },
+  { name: 'Raze',     role: 'duelist' },
+  { name: 'Phoenix',  role: 'duelist' },
+  { name: 'Yoru',     role: 'duelist' },
+  { name: 'Neon',     role: 'duelist' },
+  { name: 'Iso',      role: 'duelist' },
+  { name: 'Waylay',   role: 'duelist' },
+  { name: 'Hush',     role: 'duelist' },
+
+  { name: 'Sova',     role: 'initiator' },
+  { name: 'Breach',   role: 'initiator' },
+  { name: 'Skye',     role: 'initiator' },
+  { name: 'KAY/O',    role: 'initiator' },
+  { name: 'Fade',     role: 'initiator' },
+  { name: 'Gekko',    role: 'initiator' },
+  { name: 'Tejo',     role: 'initiator' },
+
+  { name: 'Omen',     role: 'controller' },
+  { name: 'Brimstone',role: 'controller' },
+  { name: 'Viper',    role: 'controller' },
+  { name: 'Astra',    role: 'controller' },
+  { name: 'Harbor',   role: 'controller' },
+  { name: 'Clove',    role: 'controller' },
+  { name: 'Miks',     role: 'controller' },
+
+  { name: 'Sage',     role: 'sentinel' },
+  { name: 'Cypher',   role: 'sentinel' },
+  { name: 'Killjoy',  role: 'sentinel' },
+  { name: 'Chamber',  role: 'sentinel' },
+  { name: 'Deadlock', role: 'sentinel' },
+  { name: 'Vyse',     role: 'sentinel' },
+  { name: 'Veto',     role: 'sentinel' },
+];
+
+export const MATCH_TAGS = [
+  { id: 'solo',    group: 'queue', color: '#38BDF8' },
+  { id: 'duo',     group: 'queue', color: '#00E5A0' },
+  { id: 'stack',   group: 'queue', color: '#A855F7' },
+  { id: 'hot_aim', group: 'mood',  color: '#FFB800' },
+  { id: 'focused', group: 'mood',  color: '#10B981' },
+  { id: 'tired',   group: 'mood',  color: '#98A8BD' },
+  { id: 'tilted',  group: 'mood',  color: '#FF4655' },
+];
+
+export const REGIONS = [
+  { id: 'eu',    label: 'Avrupa / Türkiye (EU)', labelEn: 'Europe / Turkey (EU)' },
+  { id: 'na',    label: 'Kuzey Amerika (NA)',    labelEn: 'North America (NA)' },
+  { id: 'ap',    label: 'Asya-Pasifik (AP)',     labelEn: 'Asia-Pacific (AP)' },
+  { id: 'kr',    label: 'Kore (KR)',             labelEn: 'Korea (KR)' },
+  { id: 'latam', label: 'Latin Amerika (LATAM)', labelEn: 'Latin America (LATAM)' },
+  { id: 'br',    label: 'Brezilya (BR)',         labelEn: 'Brazil (BR)' },
+];
+
+export const MONTHS_TR = [
+  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+];
+
+export const MONTHS_EN = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+export const DAYS_SHORT_TR = ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM', 'CMT', 'PAZ'];
+export const DAYS_SHORT_EN = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+export const DAYS_FULL_TR = [
+  'Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi',
+];
+
+export const DAYS_FULL_EN = [
+  'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+];
+
+export const DEFAULT_SETTINGS = {
+  dailyGoal: 25,
+  stopLossLimit: 30,
+  currentRankId: 19, // Elmas 2 / Diamond 2
+  currentKp: 64,
+  targetRankId: 21, // Yücelik 1 / Ascendant 1
+  riotName: '',
+  riotTag: '',
+  region: 'eu',
+  platform: 'pc',
+  apiKey: '',
+  puuid: null,
+  autoUpdateRank: true,
+  autoSyncMinutes: 0,
+  notificationsEnabled: false,
+  discordWebhookUrl: '',
+  discordAutoSendOnGoal: false,
+  lastSyncAt: null,
+  lastNotifiedGoalDate: null,
+  lastNotifiedStopLossDate: null,
+  lastDiscordGoalDate: null,
+};
+
+export function getRankById(id) {
+  return RANKS.find((r) => r.id === Number(id)) || RANKS[16];
+}
+
+export function getAgentRole(agentName) {
+  if (!agentName) return null;
+  const found = AGENTS.find((a) => a.name.toLowerCase() === agentName.toLowerCase());
+  return found ? ROLES[found.role] : null;
+}
+
+export function getTagMeta(tagId) {
+  return MATCH_TAGS.find((t) => t.id === tagId) || null;
+}
