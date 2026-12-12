@@ -1,0 +1,1830 @@
+// Main application controller — multi-profile orchestration, i18n, match tags,
+// HenrikDev sync & backfill countdown, background auto-sync, notifications, Discord webhook, and PNG export.
+
+import {
+  AGENTS,
+  DEFAULT_SETTINGS,
+  MAPS,
+  MATCH_TAGS,
+  RANKS,
+  REGIONS,
+  ROLES,
+  getRankById,
+} from './constants.js';
+import { createDemoMatches } from './demoData.js';
+import {
+  enrichMissingMatchesById,
+  sendDiscordWebhook,
+  syncFromHenrikApi,
+} from './api.js';
+import {
+  applyStaticTranslations,
+  getLang,
+  getRankLabel,
+  getRoleLabel,
+  getTagLabel,
+  setLang,
+  t,
+} from './i18n.js';
+import { downloadShareCard } from './shareCard.js';
+import {
+  getCloudConfig,
+  getCloudSyncStatus,
+  getCloudUser,
+  initCloud,
+  linkRsoToState,
+  parseRsoHashCallback,
+  pullCloudState,
+  pushCloudState,
+  signInWithMagicLink,
+  signInWithPassword,
+  signOutCloud,
+  signUpWithPassword,
+  subscribeAuthState,
+  subscribeSyncStatus,
+} from './cloud.js';
+import {
+  applyKpDeltaToRank,
+  computeTiltStatus,
+  createProfile,
+  deleteProfile,
+  getActiveProfile,
+  getTodayKey,
+  loadRootState,
+  registerCloudSaveHook,
+  renameProfile,
+  saveRootState,
+  summarizeDay,
+  syncStateFromLocalDb,
+} from './store.js';
+import {
+  hydrateStaticIcons,
+  renderAnalytics,
+  renderCalendar,
+  renderDayDetail,
+  renderKpiStrip,
+  renderProfileMenu,
+  renderStatusBanner,
+} from './ui.js';
+
+const now = new Date();
+
+let rootState = loadRootState();
+setLang(rootState.lang || 'tr');
+
+let currentView = 'calendar';
+let viewYear = now.getFullYear();
+let viewMonth = now.getMonth();
+let selectedDate = getTodayKey();
+let chartMode = 'cumulative';
+let analyticsScope = 'month';
+let selectedSeason = 'all';
+let dismissedBannerLevel = null;
+let selectedMatchResult = 'win';
+let selectedMatchTags = new Set();
+
+let autoResumeTimer = null;
+let autoResumeState = null;
+let backgroundSyncTimer = null;
+let authMode = 'signin';
+let lastSyncedUserId = null;
+
+function activeProfile() {
+  return getActiveProfile(rootState);
+}
+
+// ==================== CLOUD AUTH & RSO UI ====================
+function setAuthInlineMsg(msg = '', type = 'info') {
+  const el = document.getElementById('authInlineMsg');
+  if (!el) return;
+  if (!msg) {
+    el.hidden = true;
+    el.textContent = '';
+    el.className = 'auth-inline-msg';
+    return;
+  }
+  el.hidden = false;
+  el.textContent = msg;
+  el.className = `auth-inline-msg ${type === 'error' ? 'is-error' : type === 'success' ? 'is-success' : ''}`;
+}
+
+function setAuthMode(mode) {
+  authMode = mode === 'signup' ? 'signup' : 'signin';
+  document.querySelectorAll('.auth-tab[data-auth-mode]').forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.authMode === authMode);
+  });
+  const submitBtn = document.getElementById('btnAuthSubmit');
+  const pwdInput = document.getElementById('authPasswordInput');
+  if (submitBtn) {
+    submitBtn.dataset.i18n = authMode === 'signup' ? 'btnSignUp' : 'btnSignIn';
+    submitBtn.textContent = t(submitBtn.dataset.i18n);
+  }
+  if (pwdInput) {
+    pwdInput.autocomplete = authMode === 'signup' ? 'new-password' : 'current-password';
+  }
+  setAuthInlineMsg('');
+}
+
+function renderCloudStatusUi() {
+  const cfg = getCloudConfig();
+  const user = getCloudUser();
+  const sync = getCloudSyncStatus();
+  const isTr = getLang() === 'tr';
+
+  const dot = document.getElementById('cloudStatusDot');
+  const labelEl = document.getElementById('cloudPillLabel');
+  if (dot) {
+    dot.className = 'cloud-status-dot';
+    if (user) {
+      if (sync.state === 'syncing') dot.classList.add('is-syncing');
+      else if (sync.state === 'error') dot.classList.add('is-error');
+      else dot.classList.add('is-synced');
+    }
+  }
+  if (labelEl) {
+    if (user) {
+      const shortName = (user.email || '').split('@')[0];
+      labelEl.textContent = shortName ? shortName.slice(0, 14) : t('cloudSyncedLabel');
+    } else {
+      labelEl.textContent = t('btnCloudSignIn');
+    }
+  }
+
+  const signedOutView = document.getElementById('authSignedOutView');
+  const signedInView = document.getElementById('authSignedInView');
+  if (signedOutView && signedInView) {
+    signedOutView.hidden = Boolean(user);
+    signedInView.hidden = !user;
+  }
+
+  if (user) {
+    const emailEl = document.getElementById('cloudUserEmail');
+    if (emailEl) emailEl.textContent = user.email || user.id;
+
+    const pillEl = document.getElementById('cloudSyncPill');
+    if (pillEl) {
+      pillEl.className = `rso-badge ${sync.state === 'error' ? 'rso-badge-pending' : 'rso-badge-live'}`;
+      pillEl.textContent =
+        sync.state === 'syncing'
+          ? isTr ? 'SENKRONİZE EDİLİYOR...' : 'SYNCING...'
+          : sync.state === 'error'
+          ? isTr ? 'HATA' : 'ERROR'
+          : isTr ? 'POSTGRES BAĞLI' : 'POSTGRES SYNCED';
+    }
+
+    const statsEl = document.getElementById('cloudAccountStats');
+    if (statsEl) {
+      const totalMatches = rootState.profiles.reduce((sum, p) => sum + (p.matches?.length || 0), 0);
+      statsEl.innerHTML = `
+        <span class="cloud-stat-chip">${t('cloudStatsProfiles', { n: rootState.profiles.length })}</span>
+        <span class="cloud-stat-chip">${t('cloudStatsMatches', { n: totalMatches })}</span>
+      `;
+    }
+  }
+
+  // RSO Status Card
+  const rsoPill = document.getElementById('rsoStatusPill');
+  const rsoDesc = document.getElementById('rsoDescText');
+  if (rsoPill) {
+    rsoPill.className = `rso-badge ${cfg.rsoEnabled ? 'rso-badge-live' : 'rso-badge-pending'}`;
+    rsoPill.textContent = t(cfg.rsoEnabled ? 'rsoStatusLive' : 'rsoStatusPending');
+  }
+  if (rsoDesc) {
+    rsoDesc.textContent = t(cfg.rsoEnabled ? 'rsoDescLive' : 'rsoDescPending');
+  }
+
+  const activeProf = activeProfile();
+  const rsoData = rootState.rso || (activeProf.settings?.rsoVerified && activeProf.settings?.puuid
+    ? {
+        puuid: activeProf.settings.puuid,
+        gameName: activeProf.settings.riotName,
+        tagLine: activeProf.settings.riotTag,
+      }
+    : null);
+
+  const linkedBox = document.getElementById('rsoLinkedBox');
+  const linkedName = document.getElementById('rsoLinkedName');
+  const linkedPuuid = document.getElementById('rsoLinkedPuuid');
+  if (linkedBox && linkedName && linkedPuuid) {
+    if (rsoData?.puuid) {
+      linkedBox.hidden = false;
+      linkedName.textContent =
+        rsoData.gameName && rsoData.tagLine ? `${rsoData.gameName}#${rsoData.tagLine}` : 'Riot Account';
+      linkedPuuid.textContent = `PUUID: ${rsoData.puuid.slice(0, 12)}…`;
+    } else {
+      linkedBox.hidden = true;
+    }
+  }
+
+  const settingsRsoText = document.getElementById('settingsRsoStatusText');
+  if (settingsRsoText) {
+    if (rsoData?.puuid && rsoData.gameName) {
+      settingsRsoText.textContent = `Riot Sign-On: ${rsoData.gameName}#${rsoData.tagLine} (${t('rsoConnectedBadge')})`;
+    } else if (user) {
+      settingsRsoText.textContent = `Supabase: ${user.email || 'Active'} • RSO (${t(cfg.rsoEnabled ? 'rsoStatusLive' : 'rsoStatusPending')})`;
+    } else {
+      settingsRsoText.textContent = `Riot Sign-On (RSO) • ${t(cfg.rsoEnabled ? 'rsoStatusLive' : 'rsoStatusPending')}`;
+    }
+  }
+}
+
+function openAuthModal() {
+  setAuthInlineMsg('');
+  renderCloudStatusUi();
+  document.getElementById('authModal').hidden = false;
+}
+
+async function reconcileCloudOnSignIn(user, { showNotification = true } = {}) {
+  if (!user?.id || lastSyncedUserId === user.id) return;
+  lastSyncedUserId = user.id;
+  const isTr = getLang() === 'tr';
+
+  try {
+    const res = await pullCloudState(user.id);
+    if (res.hasCloudData && res.state) {
+      rootState = res.state;
+      setLang(rootState.lang || 'tr');
+      saveRootState(rootState, { skipCloudSync: true });
+      populateSelects();
+      renderAll();
+      setupBackgroundSyncTimer();
+      if (showNotification) {
+        showToast(
+          isTr
+            ? 'Supabase bulut verilerin senkronize edildi.'
+            : 'Synced your profile and matches from Supabase Cloud.',
+          'success'
+        );
+      }
+    } else {
+      await pushCloudState(user.id, rootState);
+      if (showNotification) {
+        showToast(
+          isTr
+            ? 'Yerel verilerin Supabase bulutuna kaydedildi!'
+            : 'Uploaded your local data to Supabase Cloud!',
+          'success'
+        );
+      }
+    }
+  } catch (err) {
+    console.warn('Supabase reconcile hatası:', err);
+    if (showNotification) {
+      showToast(err?.message || 'Supabase senkronizasyon hatası.', 'error');
+    }
+  } finally {
+    renderCloudStatusUi();
+  }
+}
+
+// ==================== TOASTS ====================
+function showToast(message, type = 'info', { actionLabel = null, onAction = null } = {}) {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.style.display = 'flex';
+  toast.style.alignItems = 'center';
+  toast.style.justifyContent = 'space-between';
+  toast.style.gap = '10px';
+
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = message;
+  toast.appendChild(msgSpan);
+
+  if (actionLabel && typeof onAction === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-xs btn-secondary';
+    btn.textContent = actionLabel;
+    btn.addEventListener('click', () => {
+      onAction();
+      toast.remove();
+    });
+    toast.appendChild(btn);
+  }
+
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.remove();
+  }, actionLabel ? 5500 : 4000);
+}
+
+// ==================== RENDER ALL ====================
+function renderAll() {
+  const profile = activeProfile();
+
+  const langLabel = document.getElementById('langToggleLabel');
+  if (langLabel) langLabel.textContent = getLang().toUpperCase();
+  applyStaticTranslations();
+  renderCloudStatusUi();
+
+  const autoDot = document.getElementById('autoSyncDot');
+  if (autoDot) autoDot.hidden = !(Number(profile.settings.autoSyncMinutes) > 0);
+
+  renderProfileMenu(rootState);
+
+  const demoBanner = document.getElementById('demoBanner');
+  if (demoBanner) {
+    demoBanner.hidden = !profile.isDemoMode;
+  }
+
+  renderStatusBanner(profile, dismissedBannerLevel);
+  renderKpiStrip(profile, viewYear, viewMonth);
+
+  const calSection = document.getElementById('viewCalendar');
+  const anaSection = document.getElementById('viewAnalytics');
+  calSection.hidden = currentView !== 'calendar';
+  anaSection.hidden = currentView !== 'analytics';
+
+  if (currentView === 'calendar') {
+    renderCalendar(profile, viewYear, viewMonth, selectedDate);
+    renderDayDetail(profile, selectedDate, { autoResumeState });
+  } else {
+    renderAnalytics(profile, viewYear, viewMonth, {
+      chartMode,
+      scope: analyticsScope,
+      selectedSeason,
+      autoResumeState,
+    });
+  }
+}
+
+function persistAndRender() {
+  saveRootState(rootState);
+  renderAll();
+}
+
+// ==================== POPULATE FORM SELECTS ====================
+function populateSelects() {
+  const mapSelect = document.getElementById('matchMapSelect');
+  mapSelect.innerHTML = MAPS.map((m) => `<option value="${m}">${m}</option>`).join('');
+
+  const agentSelect = document.getElementById('matchAgentSelect');
+  const roleOrder = ['duelist', 'initiator', 'controller', 'sentinel'];
+  agentSelect.innerHTML = roleOrder
+    .map((rk) => {
+      const groupAgents = AGENTS.filter((a) => a.role === rk);
+      return `<optgroup label="${getRoleLabel(rk)}">${groupAgents
+        .map((a) => `<option value="${a.name}">${a.name}</option>`)
+        .join('')}</optgroup>`;
+    })
+    .join('');
+
+  const rankOptionsHtml = RANKS.map(
+    (r) => `<option value="${r.id}">${getRankLabel(r)}</option>`
+  ).join('');
+  document.getElementById('setRankSelect').innerHTML = rankOptionsHtml;
+  document.getElementById('setTargetRankSelect').innerHTML = rankOptionsHtml;
+  const newProfRank = document.getElementById('newProfRank');
+  if (newProfRank) newProfRank.innerHTML = rankOptionsHtml;
+
+  const regionSelect = document.getElementById('setRegion');
+  const isEn = getLang() === 'en';
+  regionSelect.innerHTML = REGIONS.map(
+    (r) => `<option value="${r.id}">${isEn ? r.labelEn : r.label}</option>`
+  ).join('');
+}
+
+function renderTagChipsPicker() {
+  const container = document.getElementById('matchTagChips');
+  if (!container) return;
+  container.innerHTML = MATCH_TAGS.map((tg) => {
+    const active = selectedMatchTags.has(tg.id);
+    return `<button type="button" class="tag-chip ${active ? 'active' : ''}" data-tag-id="${tg.id}" style="--tag-color:${tg.color};">${getTagLabel(tg.id)}</button>`;
+  }).join('');
+}
+
+// ==================== MATCH MODAL ====================
+function renderKpPresets(result) {
+  const presetsEl = document.getElementById('kpPresets');
+  const values =
+    result === 'win'
+      ? [15, 18, 21, 25, 30]
+      : result === 'loss'
+      ? [-12, -15, -18, -22, -25]
+      : [0, 1, 2, 3, -1];
+
+  presetsEl.innerHTML = values
+    .map(
+      (v) =>
+        `<button type="button" class="kp-chip ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}" data-kp-preset="${v}">${v > 0 ? `+${v}` : v}</button>`
+    )
+    .join('');
+}
+
+function setResultToggle(result, adjustInputSign = true) {
+  selectedMatchResult = result;
+  document.querySelectorAll('#resultToggle .res-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.result === result);
+  });
+
+  renderKpPresets(result);
+
+  if (adjustInputSign) {
+    const kpInput = document.getElementById('matchKpInput');
+    const cur = Math.abs(Number(kpInput.value) || 18);
+    if (result === 'win') kpInput.value = cur || 21;
+    else if (result === 'loss') kpInput.value = -(cur || 16);
+    else kpInput.value = 0;
+  }
+}
+
+function openMatchModal({ date = selectedDate, editMatch = null } = {}) {
+  const profile = activeProfile();
+  const modal = document.getElementById('matchModal');
+  const titleEl = document.getElementById('matchModalTitle');
+  const submitBtn = document.getElementById('matchSubmitBtn');
+  const editIdInput = document.getElementById('matchEditId');
+  const kpInput = document.getElementById('matchKpInput');
+  const mapSelect = document.getElementById('matchMapSelect');
+  const agentSelect = document.getElementById('matchAgentSelect');
+  const dateInput = document.getElementById('matchDateInput');
+  const timeInput = document.getElementById('matchTimeInput');
+  const scoreInput = document.getElementById('matchScoreInput');
+  const kdaInput = document.getElementById('matchKdaInput');
+  const noteInput = document.getElementById('matchNoteInput');
+  const autoRankWrap = document.getElementById('autoRankCheckboxWrap');
+  const autoRankCheck = document.getElementById('matchUpdateRank');
+
+  const todayKey = getTodayKey();
+  dateInput.max = todayKey;
+
+  if (editMatch) {
+    titleEl.textContent = t('matchModalEdit');
+    submitBtn.textContent = t('btnSaveEdit');
+    editIdInput.value = editMatch.id;
+    setResultToggle(editMatch.result || 'win', false);
+    kpInput.value = editMatch.kp;
+    mapSelect.value = MAPS.includes(editMatch.map) ? editMatch.map : MAPS[0];
+    agentSelect.value = AGENTS.some((a) => a.name === editMatch.agent) ? editMatch.agent : AGENTS[0].name;
+    dateInput.value = editMatch.date;
+    timeInput.value = editMatch.time || '20:00';
+    scoreInput.value = editMatch.score || '';
+    kdaInput.value = editMatch.kda || '';
+    noteInput.value = editMatch.note || '';
+    selectedMatchTags = new Set(Array.isArray(editMatch.tags) ? editMatch.tags : []);
+    autoRankWrap.style.display = 'none';
+    autoRankCheck.checked = false;
+  } else {
+    titleEl.textContent = t('matchModalAdd');
+    submitBtn.textContent = t('btnSaveMatch');
+    editIdInput.value = '';
+    setResultToggle('win', false);
+    kpInput.value = 21;
+    const d = new Date();
+    dateInput.value = date && date <= todayKey ? date : todayKey;
+    timeInput.value = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    scoreInput.value = '';
+    kdaInput.value = '';
+    noteInput.value = '';
+    selectedMatchTags = new Set();
+    autoRankWrap.style.display = 'flex';
+    autoRankCheck.checked = Boolean(profile.settings.autoUpdateRank);
+  }
+
+  renderTagChipsPicker();
+  modal.hidden = false;
+  kpInput.focus();
+}
+
+function closeModal(id) {
+  const modal = document.getElementById(id);
+  if (modal) modal.hidden = true;
+}
+
+function closeProfilePopover() {
+  const popover = document.getElementById('profilePopover');
+  const btn = document.getElementById('profileMenuBtn');
+  if (popover) popover.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function closeSeasonPopover() {
+  const popover = document.getElementById('seasonPopover');
+  const btn = document.getElementById('seasonMenuBtn');
+  if (popover) popover.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function openNewProfileModal() {
+  closeProfilePopover();
+  const profile = activeProfile();
+  const nameInput = document.getElementById('newProfName');
+  nameInput.value = '';
+  nameInput.placeholder = t('profileNamePlaceholder');
+  document.getElementById('newProfRank').value = profile.settings.currentRankId || 19;
+  document.getElementById('newProfGoal').value = profile.settings.dailyGoal || 25;
+  document.getElementById('newProfRiotName').value = '';
+  document.getElementById('newProfRiotTag').value = '';
+  document.getElementById('profileModal').hidden = false;
+  nameInput.focus();
+}
+
+function handleDeleteProfileById(profileId) {
+  if (rootState.profiles.length <= 1) {
+    showToast('En az bir hesap profili kalmalıdır.', 'warn');
+    return;
+  }
+  const idx = rootState.profiles.findIndex((p) => p.id === profileId);
+  if (idx === -1) return;
+
+  const removed = rootState.profiles[idx];
+  const prevActiveId = rootState.activeProfileId;
+
+  if (deleteProfile(rootState, profileId)) {
+    cancelAutoResume();
+    dismissedBannerLevel = null;
+    persistAndRender();
+    setupBackgroundSyncTimer();
+
+    // Keep Settings active-profile input synced if Settings modal is open
+    if (!document.getElementById('settingsModal').hidden) {
+      openSettingsModal();
+    }
+
+    showToast(`"${removed.label}" profili silindi.`, 'info', {
+      actionLabel: 'Geri Al',
+      onAction: () => {
+        rootState.profiles.splice(idx, 0, removed);
+        rootState.activeProfileId = prevActiveId;
+        persistAndRender();
+        if (!document.getElementById('settingsModal').hidden) {
+          openSettingsModal();
+        }
+        setupBackgroundSyncTimer();
+      },
+    });
+  }
+}
+
+// ==================== SETTINGS MODAL ====================
+function openSettingsModal() {
+  const profile = activeProfile();
+  const s = profile.settings;
+  document.getElementById('setDailyGoal').value = s.dailyGoal;
+  document.getElementById('setStopLoss').value = s.stopLossLimit;
+  document.getElementById('setRankSelect').value = s.currentRankId;
+  document.getElementById('setCurrentKp').value = s.currentKp;
+  document.getElementById('setTargetRankSelect').value = s.targetRankId || 21;
+  document.getElementById('setProfileName').value = profile.label || '';
+
+  document.getElementById('setRiotName').value = s.riotName || '';
+  document.getElementById('setRiotTag').value = s.riotTag || '';
+  document.getElementById('setRegion').value = s.region || 'eu';
+  document.getElementById('setApiKey').value = s.apiKey || rootState.sharedApiKey || '';
+
+  document.getElementById('setAutoSync').value = String(s.autoSyncMinutes || 0);
+  document.getElementById('setNotifications').checked = Boolean(s.notificationsEnabled);
+  document.getElementById('setDiscordWebhook').value = s.discordWebhookUrl || '';
+  document.getElementById('setDiscordAutoGoal').checked = Boolean(s.discordAutoSendOnGoal);
+
+  document.getElementById('settingsModal').hidden = false;
+  renderCloudStatusUi();
+}
+
+// ==================== NOTIFICATIONS & DISCORD ====================
+function buildDiscordEmbed(profile) {
+  const todayKey = getTodayKey();
+  const todayMatches = profile.matches.filter((m) => m.date === todayKey);
+  const sum = summarizeDay(todayMatches, profile.settings.dailyGoal, profile.settings.stopLossLimit);
+  const rank = getRankById(profile.settings.currentRankId);
+  const player =
+    profile.settings.riotName && profile.settings.riotTag
+      ? `${profile.settings.riotName}#${profile.settings.riotTag}`
+      : profile.label;
+
+  const netStr = sum.netKp > 0 ? `+${sum.netKp}` : `${sum.netKp}`;
+  const goalReached = sum.goalReached;
+
+  return {
+    title: goalReached
+      ? `✅ Günlük +${profile.settings.dailyGoal} KP Hedefi Tamamlandı!`
+      : `📊 Günlük Valorant KP Özeti (${todayKey})`,
+    color: goalReached ? 0x00e5a0 : sum.netKp < 0 ? 0xff4655 : 0xffb800,
+    fields: [
+      { name: 'Oyuncu', value: player, inline: true },
+      { name: 'Rank', value: `${getRankLabel(rank)} (${profile.settings.currentKp} KP)`, inline: true },
+      { name: 'Bugün Net KP', value: `${netStr} / +${profile.settings.dailyGoal} KP`, inline: true },
+      { name: 'Maçlar', value: `${sum.count} Maç (${sum.wins}G - ${sum.losses}M)`, inline: true },
+    ],
+    footer: { text: 'KP // PROTOCOL • Valorant Rank Tracker' },
+    timestamp: new Date().toISOString(),
+  };
+}
+
+async function checkMilestonesAndNotify(profile) {
+  const todayKey = getTodayKey();
+  const todayMatches = profile.matches.filter((m) => m.date === todayKey);
+  if (todayMatches.length === 0) return;
+
+  const sum = summarizeDay(todayMatches, profile.settings.dailyGoal, profile.settings.stopLossLimit);
+  const tilt = computeTiltStatus(profile.matches, profile.settings);
+
+  // Browser Desktop Notification
+  if (
+    profile.settings.notificationsEnabled &&
+    typeof Notification !== 'undefined' &&
+    Notification.permission === 'granted'
+  ) {
+    if (sum.goalReached && profile.settings.lastNotifiedGoalDate !== todayKey) {
+      profile.settings.lastNotifiedGoalDate = todayKey;
+      new Notification(`KP // PROTOCOL — +${profile.settings.dailyGoal} KP Hedefi Tamam!`, {
+        body: `Bugün net +${sum.netKp} KP ile hedefine ulaştın.`,
+      });
+      saveRootState(rootState);
+    } else if (
+      tilt.level === 'stop_loss' &&
+      profile.settings.lastNotifiedStopLossDate !== todayKey
+    ) {
+      profile.settings.lastNotifiedStopLossDate = todayKey;
+      new Notification('KP // PROTOCOL — Tilt Koruması (Stop-Loss)', {
+        body: `Bugün ${sum.netKp} KP seviyesine indin. Mola vermen önerilir.`,
+      });
+      saveRootState(rootState);
+    }
+  }
+
+  // Auto-send Discord Webhook when daily goal is reached (once per day)
+  if (
+    sum.goalReached &&
+    profile.settings.discordAutoSendOnGoal &&
+    profile.settings.discordWebhookUrl &&
+    profile.settings.lastDiscordGoalDate !== todayKey
+  ) {
+    profile.settings.lastDiscordGoalDate = todayKey;
+    saveRootState(rootState);
+    try {
+      await sendDiscordWebhook({
+        webhookUrl: profile.settings.discordWebhookUrl,
+        embed: buildDiscordEmbed(profile),
+      });
+      showToast('Günlük hedef tamamlandı — Discord özet raporu gönderildi!', 'success');
+    } catch (err) {
+      console.warn('Otomatik Discord gönderimi başarısız:', err.message);
+    }
+  }
+}
+
+// ==================== API MATCH ENRICHMENT & AUTO-RESUME ====================
+function isApiMatchIncomplete(m) {
+  return Boolean(
+    m?.matchId &&
+      !m.detailUnavailable &&
+      (!m.agent ||
+        m.agent === 'Bilinmiyor' ||
+        !m.map ||
+        m.map === 'Bilinmiyor' ||
+        !m.score ||
+        !m.kda)
+  );
+}
+
+function cancelAutoResume() {
+  if (autoResumeTimer) {
+    clearInterval(autoResumeTimer);
+    autoResumeTimer = null;
+  }
+  autoResumeState = null;
+}
+
+function updateCountdownDom() {
+  if (!autoResumeState) return;
+  const { secondsLeft, remainingCount, reason } = autoResumeState;
+  const dayLabel = document.querySelector('[data-countdown-label]');
+  if (dayLabel) {
+    dayLabel.textContent = `${secondsLeft}s...`;
+  }
+  const bannerText = document.querySelector('[data-countdown-banner-text]');
+  if (bannerText) {
+    const reasonNote =
+      reason === 'rate_limit' ? t('autoReasonLimit') : t('autoReasonCooldown');
+    bannerText.innerHTML = t('autoText', {
+      reason: reasonNote,
+      sec: secondsLeft,
+      n: remainingCount,
+    });
+  }
+}
+
+function scheduleAutoResume(seconds, remainingCount, reason = 'rate_limit') {
+  cancelAutoResume();
+  if (remainingCount <= 0) return;
+
+  autoResumeState = {
+    secondsLeft: Math.max(5, Math.round(seconds || 60)),
+    remainingCount,
+    reason,
+  };
+  renderAll();
+
+  autoResumeTimer = setInterval(() => {
+    if (!autoResumeState) {
+      cancelAutoResume();
+      return;
+    }
+    autoResumeState.secondsLeft -= 1;
+    if (autoResumeState.secondsLeft <= 0) {
+      cancelAutoResume();
+      renderAll();
+      handleEnrichMissing(null, { isAuto: true });
+      return;
+    }
+    updateCountdownDom();
+  }, 1000);
+}
+
+function applyDetailsToMatch(existing, det) {
+  if (!existing || !det) return false;
+  let updated = false;
+  if ((!existing.agent || existing.agent === 'Bilinmiyor') && det.agent && det.agent !== 'Bilinmiyor') {
+    existing.agent = det.agent;
+    updated = true;
+  }
+  if ((!existing.map || existing.map === 'Bilinmiyor') && det.map && det.map !== 'Bilinmiyor') {
+    existing.map = det.map;
+    updated = true;
+  }
+  if (!existing.score && det.score) {
+    existing.score = det.score;
+    updated = true;
+  }
+  if (!existing.kda && det.kda) {
+    existing.kda = det.kda;
+    updated = true;
+  }
+  if (!existing.season && det.season) {
+    existing.season = det.season;
+    updated = true;
+  }
+  if (updated) existing.detailUnavailable = false;
+  return updated;
+}
+
+// ==================== HENRIKDEV SYNC ====================
+async function handleApiSync({ silent = false } = {}) {
+  if (!silent) cancelAutoResume();
+  const profile = activeProfile();
+  const btn = document.getElementById('btnSync');
+  const labelEl = btn.querySelector('.btn-label');
+  const { riotName, riotTag, region, platform } = profile.settings;
+  const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
+
+  if (!riotName || !riotTag || !apiKey) {
+    if (!silent) {
+      openSettingsModal();
+      showToast('Otomatik senkronizasyon için önce Riot ID ve HenrikDev API anahtarını gir.', 'warn');
+    }
+    return;
+  }
+
+  btn.disabled = true;
+  btn.classList.add('btn-syncing');
+
+  try {
+    const existingMissingMatchIds = profile.matches
+      .filter(isApiMatchIncomplete)
+      .map((m) => m.matchId);
+    const unavailableMatchIds = profile.matches
+      .filter((m) => m.matchId && m.detailUnavailable)
+      .map((m) => m.matchId);
+
+    const result = await syncFromHenrikApi({
+      riotName,
+      riotTag,
+      region,
+      platform: platform || 'pc',
+      apiKey,
+      existingMissingMatchIds,
+      unavailableMatchIds,
+      maxLookups: silent ? 4 : 10,
+      onProgress: (msg) => {
+        if (!silent && labelEl) labelEl.textContent = msg;
+      },
+    });
+
+    if (result.puuid) profile.settings.puuid = result.puuid;
+    if (result.currentRankId) profile.settings.currentRankId = result.currentRankId;
+    if (typeof result.currentKp === 'number') profile.settings.currentKp = result.currentKp;
+    profile.settings.lastSyncAt = result.syncedAt;
+
+    if (profile.isDemoMode) {
+      profile.matches = profile.matches.filter((m) => m.source !== 'demo');
+      profile.isDemoMode = false;
+    }
+
+    const existingByKey = new Map();
+    for (const m of profile.matches) {
+      existingByKey.set(m.matchId || m.id, m);
+    }
+
+    let addedCount = 0;
+    let enrichedCount = 0;
+
+    for (const m of result.matches) {
+      const key = m.matchId || m.id;
+      const existing = existingByKey.get(key);
+      if (!existing) {
+        profile.matches.push(m);
+        existingByKey.set(key, m);
+        addedCount += 1;
+      } else if (existing.source === 'api') {
+        if (applyDetailsToMatch(existing, m)) enrichedCount += 1;
+        if (m.detailUnavailable) existing.detailUnavailable = true;
+      }
+    }
+
+    for (const m of profile.matches) {
+      if (!m.matchId) continue;
+      if (result.extraDetailsByMatchId?.has(m.matchId)) {
+        if (applyDetailsToMatch(m, result.extraDetailsByMatchId.get(m.matchId))) {
+          enrichedCount += 1;
+        }
+      }
+      if (result.unavailableIds?.has(m.matchId)) {
+        m.detailUnavailable = true;
+      }
+    }
+
+    dismissedBannerLevel = null;
+    persistAndRender();
+    await checkMilestonesAndNotify(profile);
+
+    const stillMissing = profile.matches.filter(isApiMatchIncomplete).length;
+    if (!silent) {
+      const parts = [];
+      if (addedCount > 0) parts.push(`${addedCount} yeni maç eklendi`);
+      if (enrichedCount > 0) parts.push(`${enrichedCount} maç detayı tamamlandı`);
+      let summaryMsg =
+        parts.length > 0
+          ? `Senkronize edildi! ${parts.join(', ')} (Arşivden toplam ${result.totalFetched} maç tarandı).`
+          : `Güncel! Mevcut rank/KP yenilendi (Arşivde ${result.totalFetched} maç kontrol edildi).`;
+
+      if (stillMissing > 0 && result.rateLimited) {
+        const waitSec = result.retryAfterSeconds || 60;
+        summaryMsg += ` API limiti nedeniyle ${waitSec} sn sonra kalan ${stillMissing} maç otomatik tamamlanacak.`;
+        scheduleAutoResume(waitSec, stillMissing, 'rate_limit');
+      }
+
+      showToast(summaryMsg, result.rateLimited ? 'warn' : 'success');
+    } else if (addedCount > 0) {
+      showToast(`Arka plan senkronizasyonu: ${addedCount} yeni maç eklendi.`, 'success');
+    }
+  } catch (err) {
+    if (!silent) showToast(err.message || 'API senkronizasyonu başarısız oldu.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('btn-syncing');
+    if (labelEl) labelEl.textContent = t('btnSync');
+  }
+}
+
+async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
+  cancelAutoResume();
+  const profile = activeProfile();
+  const { riotName, riotTag, region, puuid } = profile.settings;
+  const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
+
+  if (!riotName || !riotTag || !apiKey) {
+    if (!isAuto) {
+      openSettingsModal();
+      showToast('Eksik detayları çekmek için önce Riot ID ve HenrikDev API anahtarını gir.', 'warn');
+    }
+    return;
+  }
+
+  const missingMatches = profile.matches.filter(isApiMatchIncomplete);
+  if (missingMatches.length === 0) {
+    if (!isAuto) showToast('Tüm API maçlarının detayları zaten dolu!', 'success');
+    return;
+  }
+
+  const origHtml = triggerBtn ? triggerBtn.innerHTML : '';
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.classList.add('btn-syncing');
+  }
+
+  try {
+    const res = await enrichMissingMatchesById({
+      matchIds: missingMatches.map((m) => m.matchId),
+      region,
+      riotName,
+      riotTag,
+      puuid: puuid || null,
+      apiKey,
+      maxLookups: 12,
+      delayMs: 350,
+      onProgress: (msg) => {
+        if (triggerBtn) triggerBtn.textContent = msg;
+      },
+    });
+
+    if (res.puuid) profile.settings.puuid = res.puuid;
+
+    let updatedCount = 0;
+    let unavailableCount = 0;
+    for (const m of profile.matches) {
+      if (!m.matchId) continue;
+      if (res.detailsByMatchId.has(m.matchId)) {
+        if (applyDetailsToMatch(m, res.detailsByMatchId.get(m.matchId))) {
+          updatedCount += 1;
+        }
+      } else if (res.unavailableIds.has(m.matchId) && !m.detailUnavailable) {
+        m.detailUnavailable = true;
+        unavailableCount += 1;
+      }
+    }
+
+    persistAndRender();
+
+    const stillMissing = profile.matches.filter(isApiMatchIncomplete).length;
+    if (stillMissing > 0) {
+      const waitSec = res.rateLimited ? res.retryAfterSeconds || 60 : 20;
+      const reason = res.rateLimited ? 'rate_limit' : 'batch_cooldown';
+      const prefix = updatedCount > 0 ? `${updatedCount} maç tamamlandı. ` : '';
+      const limitMsg = res.rateLimited
+        ? `API limiti (429) doldu; ${waitSec} sn sonra kalan ${stillMissing} maç otomatik devam edecek.`
+        : `Güvenli hız için ${waitSec} sn sonra kalan ${stillMissing} maç otomatik tamamlanacak.`;
+      showToast(`${prefix}${limitMsg}`, res.rateLimited ? 'warn' : 'info');
+      scheduleAutoResume(waitSec, stillMissing, reason);
+    } else if (updatedCount > 0) {
+      showToast(`${updatedCount} maçın eksik detayları tamamlandı!`, 'success');
+    } else if (unavailableCount > 0) {
+      showToast(
+        `${unavailableCount} eski maç HenrikDev arşivinde bulunamadı (404); tekrar sorulmamak üzere işaretlendi.`,
+        'info'
+      );
+    } else if (res.rateLimited) {
+      scheduleAutoResume(res.retryAfterSeconds || 60, missingMatches.length, 'rate_limit');
+      showToast('HenrikDev API istek limiti doldu (429). Geri sayım bittiğinde otomatik devam edecek.', 'warn');
+    }
+  } catch (err) {
+    showToast(err.message || 'Eksik detaylar çekilirken hata oluştu.', 'error');
+  } finally {
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.classList.remove('btn-syncing');
+      triggerBtn.innerHTML = origHtml;
+    }
+  }
+}
+
+function setupBackgroundSyncTimer() {
+  if (backgroundSyncTimer) {
+    clearInterval(backgroundSyncTimer);
+    backgroundSyncTimer = null;
+  }
+  const profile = activeProfile();
+  const mins = Number(profile.settings.autoSyncMinutes) || 0;
+  if (mins > 0) {
+    backgroundSyncTimer = setInterval(() => {
+      if (!document.hidden) {
+        handleApiSync({ silent: true });
+      }
+    }, mins * 60 * 1000);
+  }
+  const autoDot = document.getElementById('autoSyncDot');
+  if (autoDot) autoDot.hidden = !(mins > 0);
+}
+
+// ==================== MONTH NAVIGATION ====================
+function shiftMonth(delta) {
+  viewMonth += delta;
+  if (viewMonth < 0) {
+    viewMonth = 11;
+    viewYear -= 1;
+  } else if (viewMonth > 11) {
+    viewMonth = 0;
+    viewYear += 1;
+  }
+  renderAll();
+}
+
+// ==================== EVENT WIRING ====================
+function bindEvents() {
+  // View tabs
+  document.querySelectorAll('.nav-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      currentView = tab.dataset.view;
+      document.querySelectorAll('.nav-tab').forEach((tEl) => {
+        const active = tEl.dataset.view === currentView;
+        tEl.classList.toggle('active', active);
+        tEl.setAttribute('aria-selected', String(active));
+      });
+      renderAll();
+    });
+  });
+
+  // Language Toggle (TR <-> EN)
+  document.getElementById('btnLangToggle').addEventListener('click', () => {
+    const next = getLang() === 'tr' ? 'en' : 'tr';
+    rootState.lang = next;
+    setLang(next);
+    populateSelects();
+    persistAndRender();
+  });
+
+  // Profile Pill Popover & Menu Actions
+  document.getElementById('profileMenuBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeSeasonPopover();
+    const popover = document.getElementById('profilePopover');
+    const btn = document.getElementById('profileMenuBtn');
+    const nextHidden = !popover.hidden;
+    popover.hidden = nextHidden;
+    btn.setAttribute('aria-expanded', String(!nextHidden));
+  });
+
+  // Season Pill Popover & Selection
+  document.getElementById('seasonMenuBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeProfilePopover();
+    const popover = document.getElementById('seasonPopover');
+    const btn = document.getElementById('seasonMenuBtn');
+    const nextHidden = !popover.hidden;
+    popover.hidden = nextHidden;
+    btn.setAttribute('aria-expanded', String(!nextHidden));
+  });
+
+  document.getElementById('seasonPopover').addEventListener('click', (e) => {
+    const row = e.target.closest('[data-select-season]');
+    if (!row) return;
+    selectedSeason = row.dataset.selectSeason || 'all';
+    closeSeasonPopover();
+    renderAll();
+  });
+
+  document.addEventListener('click', (e) => {
+    const profWrap = document.getElementById('profileMenuWrap');
+    if (profWrap && !profWrap.contains(e.target)) {
+      closeProfilePopover();
+    }
+    const seasonWrap = document.getElementById('seasonMenuWrap');
+    if (seasonWrap && !seasonWrap.contains(e.target)) {
+      closeSeasonPopover();
+    }
+  });
+
+  const handleProfileListInteraction = (e) => {
+    const delBtn = e.target.closest('[data-delete-profile-id]');
+    if (delBtn) {
+      e.stopPropagation();
+      handleDeleteProfileById(delBtn.dataset.deleteProfileId);
+      return;
+    }
+
+    const addBtn = e.target.closest('[data-open-new-profile]');
+    if (addBtn) {
+      openNewProfileModal();
+      return;
+    }
+
+    const row = e.target.closest('[data-select-profile-id]');
+    if (row) {
+      const nextId = row.dataset.selectProfileId;
+      if (nextId !== rootState.activeProfileId) {
+        cancelAutoResume();
+        rootState.activeProfileId = nextId;
+        dismissedBannerLevel = null;
+        persistAndRender();
+        setupBackgroundSyncTimer();
+        if (!document.getElementById('settingsModal').hidden) {
+          openSettingsModal();
+        }
+      }
+      closeProfilePopover();
+    }
+  };
+
+  document.getElementById('profilePopover').addEventListener('click', handleProfileListInteraction);
+  document.getElementById('settingsProfileList').addEventListener('click', handleProfileListInteraction);
+
+  // New Profile Modal presets & submit
+  document.getElementById('newProfPresets').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-prof-preset]');
+    if (!chip) return;
+    const input = document.getElementById('newProfName');
+    input.value = chip.dataset.profPreset;
+    input.focus();
+  });
+
+  document.getElementById('profileForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const label = document.getElementById('newProfName').value.trim();
+    if (!label) return;
+
+    cancelAutoResume();
+    const prof = createProfile(rootState, label, { withDemo: false });
+    prof.settings.currentRankId = Number(document.getElementById('newProfRank').value) || 19;
+    prof.settings.currentKp = 0;
+    prof.settings.dailyGoal = Math.max(5, Number(document.getElementById('newProfGoal').value) || 25);
+    prof.settings.riotName = document.getElementById('newProfRiotName').value.trim();
+    prof.settings.riotTag = document.getElementById('newProfRiotTag').value.trim().replace(/^#/, '');
+
+    dismissedBannerLevel = null;
+    closeModal('profileModal');
+    persistAndRender();
+    setupBackgroundSyncTimer();
+    if (!document.getElementById('settingsModal').hidden) {
+      openSettingsModal();
+    }
+    showToast(`"${label}" profili oluşturuldu.`, 'success');
+  });
+
+  // Topbar buttons
+  document.getElementById('btnAddMatch').addEventListener('click', () => {
+    openMatchModal({ date: selectedDate });
+  });
+  document.getElementById('btnSettings').addEventListener('click', openSettingsModal);
+  document.getElementById('btnSync').addEventListener('click', () => handleApiSync({ silent: false }));
+
+  // Share PNG Card
+  document.getElementById('btnShareCard').addEventListener('click', async () => {
+    try {
+      await downloadShareCard({
+        profile: activeProfile(),
+        viewYear,
+        viewMonth,
+        scope: analyticsScope,
+        selectedSeason,
+      });
+      showToast(t('shareGenerated'), 'success');
+    } catch (err) {
+      showToast(err.message || 'Rapor kartı oluşturulamadı.', 'error');
+    }
+  });
+
+  // Backfill / Cancel auto-resume
+  document.addEventListener('click', (e) => {
+    const cancelBtn = e.target.closest('[data-cancel-enrich]');
+    if (cancelBtn) {
+      cancelAutoResume();
+      renderAll();
+      showToast('Otomatik tamamlama durduruldu.', 'info');
+      return;
+    }
+    const enrichBtn = e.target.closest('[data-enrich-missing]');
+    if (!enrichBtn) return;
+    handleEnrichMissing(enrichBtn);
+  });
+
+  // Demo clear button
+  document.getElementById('btnClearDemo').addEventListener('click', () => {
+    const profile = activeProfile();
+    profile.matches = profile.matches.filter((m) => m.source !== 'demo');
+    profile.isDemoMode = false;
+    dismissedBannerLevel = null;
+    persistAndRender();
+    showToast('Örnek veriler temizlendi. Kendi KP yolculuğuna başlayabilirsin!', 'success');
+  });
+
+  // Status banner dismiss
+  document.getElementById('statusBanner').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dismiss-banner]');
+    if (!btn) return;
+    dismissedBannerLevel = btn.dataset.dismissBanner;
+    renderStatusBanner(activeProfile(), dismissedBannerLevel);
+  });
+
+  // Calendar & Analytics month navigation
+  document.getElementById('btnPrevMonth').addEventListener('click', () => shiftMonth(-1));
+  document.getElementById('btnNextMonth').addEventListener('click', () => shiftMonth(1));
+  document.getElementById('btnJumpToday').addEventListener('click', () => {
+    const dt = new Date();
+    viewYear = dt.getFullYear();
+    viewMonth = dt.getMonth();
+    selectedDate = getTodayKey();
+    renderAll();
+  });
+
+  document.getElementById('btnAnalyticsPrevMonth').addEventListener('click', () => shiftMonth(-1));
+  document.getElementById('btnAnalyticsNextMonth').addEventListener('click', () => shiftMonth(1));
+
+  document.querySelectorAll('[data-chart-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      chartMode = btn.dataset.chartMode;
+      document.querySelectorAll('[data-chart-mode]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.chartMode === chartMode);
+      });
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-scope]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      analyticsScope = btn.dataset.scope;
+      selectedSeason = 'all';
+      document.querySelectorAll('[data-scope]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.scope === analyticsScope);
+      });
+      renderAll();
+    });
+  });
+
+  // Calendar day selection
+  document.getElementById('calendarGrid').addEventListener('click', (e) => {
+    const cell = e.target.closest('.cal-day[data-date]');
+    if (!cell || cell.disabled || cell.classList.contains('is-future') || cell.dataset.date > getTodayKey()) return;
+    selectedDate = cell.dataset.date;
+    const profile = activeProfile();
+    renderCalendar(profile, viewYear, viewMonth, selectedDate);
+    renderDayDetail(profile, selectedDate, { autoResumeState });
+  });
+
+  // Day Detail actions
+  document.getElementById('dayDetailPanel').addEventListener('click', (e) => {
+    const profile = activeProfile();
+    const addBtn = e.target.closest('[data-add-for-date]');
+    if (addBtn) {
+      openMatchModal({ date: addBtn.dataset.addForDate });
+      return;
+    }
+
+    const editBtn = e.target.closest('[data-edit-match]');
+    if (editBtn) {
+      const m = profile.matches.find((item) => item.id === editBtn.dataset.editMatch);
+      if (m) openMatchModal({ editMatch: m });
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-delete-match]');
+    if (delBtn) {
+      const id = delBtn.dataset.deleteMatch;
+      const idx = profile.matches.findIndex((item) => item.id === id);
+      if (idx === -1) return;
+      const removed = profile.matches[idx];
+      profile.matches.splice(idx, 1);
+      persistAndRender();
+      showToast('Maç silindi.', 'info', {
+        actionLabel: 'Geri Al',
+        onAction: () => {
+          profile.matches.splice(idx, 0, removed);
+          persistAndRender();
+        },
+      });
+    }
+  });
+
+  // Match Tag chips
+  document.getElementById('matchTagChips').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-tag-id]');
+    if (!chip) return;
+    const id = chip.dataset.tagId;
+    if (selectedMatchTags.has(id)) selectedMatchTags.delete(id);
+    else selectedMatchTags.add(id);
+    renderTagChipsPicker();
+  });
+
+  // Modal close buttons & backdrop clicks
+  document.querySelectorAll('[data-close]').forEach((btn) => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.close));
+  });
+
+  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) backdrop.hidden = true;
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeProfilePopover();
+      closeSeasonPopover();
+      closeModal('matchModal');
+      closeModal('settingsModal');
+      closeModal('profileModal');
+      closeModal('authModal');
+    }
+  });
+
+  // Cloud Auth & RSO modal wiring
+  document.getElementById('btnCloudAuth').addEventListener('click', () => openAuthModal());
+  document.getElementById('btnOpenAuthFromSettings').addEventListener('click', () => {
+    closeModal('settingsModal');
+    openAuthModal();
+  });
+
+  document.querySelectorAll('.auth-tab[data-auth-mode]').forEach((tab) => {
+    tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode));
+  });
+
+  document.getElementById('authEmailForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const isTr = getLang() === 'tr';
+    const cfg = getCloudConfig();
+    if (!cfg.configured) {
+      setAuthInlineMsg(
+        isTr
+          ? 'Supabase URL/anahtarı bulunamadı. Lütfen .env yapılandırmasını kontrol et.'
+          : 'Supabase configuration is not available in /api/config.',
+        'error'
+      );
+      return;
+    }
+
+    const email = document.getElementById('authEmailInput').value.trim();
+    const password = document.getElementById('authPasswordInput').value;
+    const submitBtn = document.getElementById('btnAuthSubmit');
+    submitBtn.disabled = true;
+    setAuthInlineMsg('');
+
+    try {
+      if (authMode === 'signup') {
+        const res = await signUpWithPassword(email, password);
+        if (res.needsEmailConfirm) {
+          setAuthInlineMsg(
+            isTr
+              ? 'Hesap oluşturuldu! Giriş yapabilmek için e-postana gönderilen doğrulama bağlantısına tıkla.'
+              : 'Account created! Check your email inbox and click the confirmation link to finish signing in.',
+            'success'
+          );
+        } else if (res.user) {
+          await reconcileCloudOnSignIn(res.user);
+          closeModal('authModal');
+        }
+      } else {
+        const res = await signInWithPassword(email, password);
+        if (res.user) {
+          await reconcileCloudOnSignIn(res.user);
+          closeModal('authModal');
+        }
+      }
+    } catch (err) {
+      setAuthInlineMsg(err?.message || (isTr ? 'Giriş başarısız.' : 'Authentication failed.'), 'error');
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  document.getElementById('btnMagicLink').addEventListener('click', async () => {
+    const isTr = getLang() === 'tr';
+    const email = document.getElementById('authEmailInput').value.trim();
+    if (!email) {
+      setAuthInlineMsg(
+        isTr ? 'Önce e-posta adresini gir.' : 'Enter your email address first.',
+        'error'
+      );
+      return;
+    }
+    try {
+      await signInWithMagicLink(email);
+      setAuthInlineMsg(
+        isTr
+          ? 'Tek tıkla giriş bağlantısı e-posta kutuna gönderildi!'
+          : 'Magic link sent! Check your email inbox.',
+        'success'
+      );
+    } catch (err) {
+      setAuthInlineMsg(err?.message || 'Magic link gönderilemedi.', 'error');
+    }
+  });
+
+  document.getElementById('btnCloudSyncNow').addEventListener('click', async () => {
+    const user = getCloudUser();
+    if (!user) return;
+    const isTr = getLang() === 'tr';
+    try {
+      await pushCloudState(user.id, rootState);
+      showToast(isTr ? 'Veriler Supabase bulutuna kaydedildi!' : 'Saved to Supabase Cloud!', 'success');
+    } catch (err) {
+      showToast(err?.message || 'Bulut kaydı başarısız.', 'error');
+    }
+  });
+
+  document.getElementById('btnCloudSignOut').addEventListener('click', async () => {
+    const isTr = getLang() === 'tr';
+    try {
+      await signOutCloud();
+      lastSyncedUserId = null;
+      renderCloudStatusUi();
+      showToast(isTr ? 'Bulut oturumundan çıkış yapıldı.' : 'Signed out of Supabase Cloud.', 'info');
+    } catch (err) {
+      showToast(err?.message || 'Çıkış yapılamadı.', 'error');
+    }
+  });
+
+  document.getElementById('btnConnectRso').addEventListener('click', () => {
+    const cfg = getCloudConfig();
+    if (!cfg.hasBackendApi || !cfg.rsoEnabled) {
+      const isTr = getLang() === 'tr';
+      showToast(
+        isTr
+          ? 'Riot Sign-On (RSO) için Riot Developer Portal onaylı RIOT_RSO_CLIENT_ID ve RIOT_RSO_CLIENT_SECRET ortam değişkenleri + backend sunucusu gerekir.'
+          : 'Riot Sign-On (RSO) requires approved RIOT_RSO_CLIENT_ID & RIOT_RSO_CLIENT_SECRET plus a serverless/Python backend.',
+        'warn'
+      );
+      return;
+    }
+    window.location.href = '/api/auth/rso/login';
+  });
+
+  // Match modal result toggle & KP presets
+  document.getElementById('resultToggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('.res-btn');
+    if (!btn) return;
+    setResultToggle(btn.dataset.result, true);
+  });
+
+  document.getElementById('kpPresets').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-kp-preset]');
+    if (!chip) return;
+    document.getElementById('matchKpInput').value = chip.dataset.kpPreset;
+  });
+
+  // Match form submit
+  document.getElementById('matchForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const chosenDate = document.getElementById('matchDateInput').value;
+    if (chosenDate > getTodayKey()) {
+      showToast('Bulunduğumuz günden sonraki günler için maç eklenemez.', 'warn');
+      return;
+    }
+
+    const profile = activeProfile();
+    const editId = document.getElementById('matchEditId').value;
+    let kpVal = Number(document.getElementById('matchKpInput').value);
+
+    if (selectedMatchResult === 'win' && kpVal < 0) kpVal = Math.abs(kpVal);
+    if (selectedMatchResult === 'loss' && kpVal > 0) kpVal = -Math.abs(kpVal);
+
+    const matchPayload = {
+      id: editId || `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      date: chosenDate,
+      time: document.getElementById('matchTimeInput').value || '20:00',
+      kp: kpVal,
+      result: selectedMatchResult,
+      map: document.getElementById('matchMapSelect').value,
+      agent: document.getElementById('matchAgentSelect').value,
+      score: document.getElementById('matchScoreInput').value.trim(),
+      kda: document.getElementById('matchKdaInput').value.trim(),
+      tags: Array.from(selectedMatchTags),
+      note: document.getElementById('matchNoteInput').value.trim(),
+      source: 'manual',
+      matchId: null,
+    };
+
+    if (editId) {
+      const idx = profile.matches.findIndex((m) => m.id === editId);
+      if (idx !== -1) {
+        const prev = profile.matches[idx];
+        profile.matches[idx] = {
+          ...prev,
+          ...matchPayload,
+          source: prev.source || 'manual',
+          matchId: prev.matchId || null,
+          detailUnavailable: false,
+        };
+      }
+      showToast('Maç güncellendi.', 'success');
+    } else {
+      profile.matches.push(matchPayload);
+      const shouldUpdateRank = document.getElementById('matchUpdateRank').checked;
+      profile.settings.autoUpdateRank = shouldUpdateRank;
+      if (shouldUpdateRank) {
+        const updated = applyKpDeltaToRank(
+          profile.settings.currentRankId,
+          profile.settings.currentKp,
+          kpVal
+        );
+        profile.settings.currentRankId = updated.currentRankId;
+        profile.settings.currentKp = updated.currentKp;
+      }
+      showToast(
+        `Maç kaydedildi (${kpVal > 0 ? `+${kpVal}` : kpVal} KP).`,
+        kpVal >= 0 ? 'success' : 'warn'
+      );
+    }
+
+    selectedDate = matchPayload.date;
+    const [y, m] = matchPayload.date.split('-').map(Number);
+    viewYear = y;
+    viewMonth = m - 1;
+    dismissedBannerLevel = null;
+
+    closeModal('matchModal');
+    persistAndRender();
+    await checkMilestonesAndNotify(profile);
+  });
+
+  // Profile actions inside Settings
+  document.getElementById('btnRenameProfile').addEventListener('click', () => {
+    const profile = activeProfile();
+    const nextName = document.getElementById('setProfileName').value.trim();
+    if (renameProfile(rootState, profile.id, nextName)) {
+      persistAndRender();
+      showToast(`Profil adı "${nextName}" olarak güncellendi.`, 'success');
+    }
+  });
+
+  document.getElementById('btnNewProfile').addEventListener('click', () => {
+    openNewProfileModal();
+  });
+
+  // Request Browser Notification permission on checkbox enable
+  document.getElementById('setNotifications').addEventListener('change', async (e) => {
+    if (!e.target.checked) return;
+    if (typeof Notification === 'undefined') {
+      e.target.checked = false;
+      showToast('Bu tarayıcı masaüstü bildirimlerini desteklemiyor.', 'warn');
+      return;
+    }
+    if (Notification.permission === 'default') {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        e.target.checked = false;
+        showToast('Bildirim izni verilmedi.', 'warn');
+      }
+    } else if (Notification.permission === 'denied') {
+      e.target.checked = false;
+      showToast('Tarayıcı ayarlarından bildirim izni engellenmiş.', 'warn');
+    }
+  });
+
+  // Send Discord summary manually
+  document.getElementById('btnSendDiscordNow').addEventListener('click', async () => {
+    const profile = activeProfile();
+    const webhookUrl = document.getElementById('setDiscordWebhook').value.trim();
+    if (!webhookUrl) {
+      showToast('Önce Discord Webhook URL\'sini gir.', 'warn');
+      return;
+    }
+    profile.settings.discordWebhookUrl = webhookUrl;
+    saveRootState(rootState);
+
+    try {
+      await sendDiscordWebhook({
+        webhookUrl,
+        embed: buildDiscordEmbed(profile),
+      });
+      showToast('Günlük KP özeti Discord\'a gönderildi!', 'success');
+    } catch (err) {
+      showToast(err.message || 'Discord gönderimi başarısız oldu.', 'error');
+    }
+  });
+
+  // Send demo desktop notification
+  document.getElementById('btnTestNotification').addEventListener('click', async () => {
+    const isTr = getLang() === 'tr';
+    if (typeof Notification === 'undefined') {
+      showToast(
+        isTr
+          ? 'Tarayıcın masaüstü bildirimlerini desteklemiyor.'
+          : 'Your browser does not support desktop notifications.',
+        'warn'
+      );
+      return;
+    }
+
+    let perm = Notification.permission;
+    if (perm === 'default') {
+      perm = await Notification.requestPermission();
+    }
+
+    if (perm !== 'granted') {
+      showToast(
+        isTr
+          ? 'Tarayıcı bildirim izni verilmedi. Adres çubuğundan izin verebilirsin.'
+          : 'Notification permission denied. Please allow notifications in your browser settings.',
+        'warn'
+      );
+      return;
+    }
+
+    const profile = activeProfile();
+    const goal = Number(profile.settings.dailyGoal) || 25;
+    const stopLoss = Math.abs(Number(profile.settings.stopLossLimit) || 40);
+
+    try {
+      new Notification(
+        isTr ? 'KP // PROTOCOL — Deneme Bildirimi' : 'KP // PROTOCOL — Test Notification',
+        {
+          body: isTr
+            ? `Bildirimler aktif! Günlük hedefin +${goal} KP, stop-loss limitin -${stopLoss} KP.`
+            : `Notifications are active! Daily goal: +${goal} KP, stop-loss limit: -${stopLoss} KP.`,
+          tag: 'kp-protocol-demo-notification',
+        }
+      );
+
+      document.getElementById('setNotifications').checked = true;
+      profile.settings.notificationsEnabled = true;
+      saveRootState(rootState);
+
+      showToast(
+        isTr ? 'Deneme bildirimi gönderildi!' : 'Test notification sent!',
+        'success'
+      );
+    } catch (err) {
+      showToast(
+        err?.message || (isTr ? 'Bildirim gönderilemedi.' : 'Failed to send notification.'),
+        'error'
+      );
+    }
+  });
+
+  // Settings form submit
+  document.getElementById('settingsForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const profile = activeProfile();
+    const nextName = document.getElementById('setRiotName').value.trim();
+    const nextTag = document.getElementById('setRiotTag').value.trim().replace(/^#/, '');
+    const nextRegion = document.getElementById('setRegion').value;
+    if (
+      nextName !== profile.settings.riotName ||
+      nextTag !== profile.settings.riotTag ||
+      nextRegion !== profile.settings.region
+    ) {
+      profile.settings.puuid = null;
+    }
+
+    const profLabel = document.getElementById('setProfileName').value.trim();
+    if (profLabel) profile.label = profLabel;
+
+    profile.settings.dailyGoal = Math.max(5, Number(document.getElementById('setDailyGoal').value) || 25);
+    profile.settings.stopLossLimit = Math.max(10, Math.abs(Number(document.getElementById('setStopLoss').value) || 30));
+    profile.settings.currentRankId = Number(document.getElementById('setRankSelect').value);
+    profile.settings.currentKp = Math.max(0, Number(document.getElementById('setCurrentKp').value) || 0);
+    profile.settings.targetRankId = Number(document.getElementById('setTargetRankSelect').value);
+    profile.settings.riotName = nextName;
+    profile.settings.riotTag = nextTag;
+    profile.settings.region = nextRegion;
+
+    const apiKey = document.getElementById('setApiKey').value.trim();
+    profile.settings.apiKey = apiKey;
+    if (apiKey) rootState.sharedApiKey = apiKey;
+
+    profile.settings.autoSyncMinutes = Number(document.getElementById('setAutoSync').value) || 0;
+    profile.settings.notificationsEnabled = document.getElementById('setNotifications').checked;
+    profile.settings.discordWebhookUrl = document.getElementById('setDiscordWebhook').value.trim();
+    profile.settings.discordAutoSendOnGoal = document.getElementById('setDiscordAutoGoal').checked;
+
+    dismissedBannerLevel = null;
+    closeModal('settingsModal');
+    persistAndRender();
+    setupBackgroundSyncTimer();
+    showToast('Ayarlar kaydedildi.', 'success');
+  });
+
+  // Export JSON (active profile)
+  document.getElementById('btnExportJson').addEventListener('click', () => {
+    const profile = activeProfile();
+    const safeExport = {
+      exportedAt: new Date().toISOString(),
+      profileLabel: profile.label,
+      settings: {
+        ...profile.settings,
+        apiKey: '',
+        discordWebhookUrl: '',
+      },
+      matches: profile.matches,
+    };
+    const blob = new Blob([JSON.stringify(safeExport, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `val-kp-backup-${getTodayKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Yedek dosyası indirildi (API anahtarı ve Webhook URL hariç tutuldu).', 'success');
+  });
+
+  // Import JSON into active profile
+  document.getElementById('inputImportJson').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed.matches)) throw new Error('Geçersiz yedek dosyası.');
+      const profile = activeProfile();
+      profile.matches = parsed.matches;
+      if (parsed.settings) {
+        const preservedKey = profile.settings.apiKey;
+        const preservedHook = profile.settings.discordWebhookUrl;
+        profile.settings = {
+          ...profile.settings,
+          ...parsed.settings,
+          apiKey: parsed.settings.apiKey || preservedKey,
+          discordWebhookUrl: parsed.settings.discordWebhookUrl || preservedHook,
+        };
+      }
+      profile.isDemoMode = false;
+      closeModal('settingsModal');
+      persistAndRender();
+      showToast(`${profile.matches.length} maç başarıyla içe aktarıldı.`, 'success');
+    } catch (err) {
+      showToast(`İçe aktarma hatası: ${err.message}`, 'error');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  // Load Demo Data into active profile
+  document.getElementById('btnLoadDemo').addEventListener('click', () => {
+    const profile = activeProfile();
+    profile.matches = createDemoMatches();
+    profile.settings.currentRankId = DEFAULT_SETTINGS.currentRankId;
+    profile.settings.currentKp = DEFAULT_SETTINGS.currentKp;
+    profile.settings.targetRankId = DEFAULT_SETTINGS.targetRankId;
+    profile.isDemoMode = true;
+    dismissedBannerLevel = null;
+    closeModal('settingsModal');
+    persistAndRender();
+    showToast('Örnek maç verileri yüklendi.', 'info');
+  });
+
+  // Reset all matches in active profile
+  document.getElementById('btnResetAll').addEventListener('click', () => {
+    const profile = activeProfile();
+    const backup = [...profile.matches];
+    profile.matches = [];
+    profile.isDemoMode = false;
+    dismissedBannerLevel = null;
+    closeModal('settingsModal');
+    persistAndRender();
+    showToast('Tüm maç kayıtları temizlendi.', 'warn', {
+      actionLabel: 'Geri Al',
+      onAction: () => {
+        profile.matches = backup;
+        persistAndRender();
+      },
+    });
+  });
+}
+
+// ==================== INIT ====================
+async function init() {
+  hydrateStaticIcons();
+  populateSelects();
+  bindEvents();
+  renderAll();
+  setupBackgroundSyncTimer();
+
+  const dbSync = await syncStateFromLocalDb(rootState);
+  if (dbSync.adopted && dbSync.state) {
+    rootState = dbSync.state;
+    setLang(rootState.lang || 'tr');
+    populateSelects();
+    renderAll();
+    setupBackgroundSyncTimer();
+  }
+
+  // Handle Riot Sign-On (RSO) redirect hash before/independently of Supabase hash tokens
+  const rsoResult = parseRsoHashCallback();
+  if (rsoResult) {
+    const isTr = getLang() === 'tr';
+    if (rsoResult.status === 'linked' && rsoResult.puuid) {
+      linkRsoToState(rootState, rsoResult);
+      persistAndRender();
+      showToast(
+        isTr
+          ? `Riot hesabın (${rsoResult.gameName}#${rsoResult.tagLine}) RSO ile doğrulandı!`
+          : `Verified Riot account (${rsoResult.gameName}#${rsoResult.tagLine}) via RSO!`,
+        'success'
+      );
+    } else if (rsoResult.status === 'unconfigured') {
+      showToast(
+        isTr
+          ? 'Riot Sign-On (RSO) için Riot Developer Portal onaylı RIOT_RSO_CLIENT_ID ve RIOT_RSO_CLIENT_SECRET anahtarları gerekir.'
+          : 'Riot Sign-On (RSO) requires approved RIOT_RSO_CLIENT_ID and RIOT_RSO_CLIENT_SECRET in environment variables.',
+        'warn'
+      );
+    } else if (rsoResult.status === 'error') {
+      showToast(
+        isTr
+          ? `Riot Sign-On hatası: ${rsoResult.reason || 'Bilinmeyen hata'}`
+          : `Riot Sign-On error: ${rsoResult.reason || 'Unknown error'}`,
+        'error'
+      );
+    }
+  }
+
+  // Initialize Supabase Cloud Auth & auto-sync hook
+  const cloudInit = await initCloud();
+  subscribeSyncStatus(() => renderCloudStatusUi());
+
+  registerCloudSaveHook((nextState) => {
+    const user = getCloudUser();
+    if (!user) return;
+    pushCloudState(user.id, nextState).catch((err) => {
+      console.warn('Otomatik bulut kaydı hatası:', err);
+    });
+  });
+
+  subscribeAuthState(async (event, _session, user) => {
+    if (event === 'SIGNED_IN' && user) {
+      await reconcileCloudOnSignIn(user);
+    } else if (event === 'SIGNED_OUT') {
+      lastSyncedUserId = null;
+    }
+    renderCloudStatusUi();
+  });
+
+  if (cloudInit.user) {
+    await reconcileCloudOnSignIn(cloudInit.user, { showNotification: false });
+  }
+  renderCloudStatusUi();
+}
+
+init();

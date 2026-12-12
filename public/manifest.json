@@ -1,0 +1,10 @@
+{
+  "name": "KP // PROTOCOL — Valorant Günlük KP Takipçisi",
+  "short_name": "KP Protocol",
+  "description": "Valorant günlük +25 KP hedefi, takvim takibi, tilt koruması ve harita/ajan analitiği.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0B1219",
+  "theme_color": "#0F1923",
+  "icons": []
+}

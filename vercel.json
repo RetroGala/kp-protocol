@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/config",
+      "destination": "/api/config"
+    },
+    {
+      "source": "/api/auth/rso/login",
+      "destination": "/api/rso?action=login"
+    },
+    {
+      "source": "/api/auth/rso/callback",
+      "destination": "/api/rso?action=callback"
+    },
+    {
+      "source": "/api/henrik/(.*)",
+      "destination": "/api/henrik?path=$1"
+    },
+    {
+      "source": "/api/discord-webhook",
+      "destination": "/api/discord"
+    }
+  ]
+}
