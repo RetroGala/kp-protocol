@@ -1046,7 +1046,7 @@ async function handleApiSync({ silent = false } = {}) {
         'warn'
       );
     }
-    return;
+    return { ok: false, error: 'missing_credentials' };
   }
 
   btn.disabled = true;
@@ -1148,8 +1148,11 @@ async function handleApiSync({ silent = false } = {}) {
     } else if (addedCount > 0) {
       showToast(`Arka plan senkronizasyonu: ${addedCount} yeni maç eklendi.`, 'success');
     }
+    return { ok: true, addedCount, totalFetched: result.totalFetched };
   } catch (err) {
-    if (!silent) showToast(err.message || 'API senkronizasyonu başarısız oldu.', 'error');
+    const errMsg = err?.message || 'API senkronizasyonu başarısız oldu.';
+    if (!silent) showToast(errMsg, 'error');
+    return { ok: false, error: errMsg };
   } finally {
     btn.disabled = false;
     btn.classList.remove('btn-syncing');
@@ -1305,36 +1308,112 @@ function bindEvents() {
     openAuthModal();
   });
 
-  document.getElementById('quickConnectForm')?.addEventListener('submit', async (e) => {
+  const quickForm = document.getElementById('quickConnectForm');
+  const quickErrEl = document.getElementById('quickConnectError');
+  const setQuickErr = (msg = '') => {
+    if (!quickErrEl) return;
+    quickErrEl.hidden = !msg;
+    quickErrEl.textContent = msg;
+  };
+
+  quickForm?.addEventListener('input', () => setQuickErr(''));
+
+  quickForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    setQuickErr('');
     const isTr = getLang() === 'tr';
-    let rName = document.getElementById('quickRiotName').value.trim();
-    let rTag = document.getElementById('quickRiotTag').value.trim().replace(/^#/, '');
+    const nameInput = document.getElementById('quickRiotName');
+    const tagInput = document.getElementById('quickRiotTag');
+    let rName = nameInput.value.trim();
+    let rTag = tagInput.value.trim().replace(/^#/, '');
     if (rName.includes('#') && !rTag) {
       const idx = rName.lastIndexOf('#');
       rTag = rName.slice(idx + 1).trim();
       rName = rName.slice(0, idx).trim();
     }
     if (!rName || !rTag) {
-      showToast(
-        isTr
-          ? 'Riot ID ve #TAG bilgini gir (ör. Oyuncu ve TR1).'
-          : 'Enter both your Riot ID and #TAG (e.g. Player and EUW).',
-        'warn'
-      );
+      const msg = isTr
+        ? 'Riot ID ve #TAG bilgini gir (ör. Oyuncu ve TR1).'
+        : 'Enter both your Riot ID and #TAG (e.g. Player and EUW).';
+      setQuickErr(msg);
+      showToast(msg, 'warn');
+      (!rName ? nameInput : tagInput).focus();
       return;
     }
 
     const profile = activeProfile();
+    const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
+    const canUseServerKey = getCloudConfig().hasServerHenrikKey;
+    const nextRegion = document.getElementById('quickRegion')?.value || 'eu';
+    const nextGoal = Math.max(
+      5,
+      Number(document.getElementById('quickDailyGoal')?.value) || 25
+    );
+
+    if (apiKey || canUseServerKey) {
+      const prevSettings = { ...profile.settings };
+      const prevLabel = profile.label;
+      const prevIsDemo = profile.isDemoMode;
+      const prevMatches = [...profile.matches];
+
+      profile.settings.riotName = rName;
+      profile.settings.riotTag = rTag;
+      profile.settings.region = nextRegion;
+      profile.settings.dailyGoal = nextGoal;
+      profile.settings.puuid = null;
+
+      const btn = document.getElementById('btnQuickStart');
+      const btnLabel = btn?.querySelector('[data-i18n]');
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('btn-syncing');
+      }
+      if (btnLabel) {
+        btnLabel.textContent = isTr ? 'Doğrulanıyor...' : 'Verifying...';
+      }
+
+      try {
+        const res = await handleApiSync({ silent: false });
+        if (res?.ok) {
+          if (!prevLabel || prevLabel === 'Ana Hesap') {
+            profile.label = `${rName}#${rTag}`;
+          }
+          welcomeDismissed = true;
+          dismissedBannerLevel = null;
+          persistAndRender();
+        } else {
+          profile.settings = prevSettings;
+          profile.label = prevLabel;
+          profile.isDemoMode = prevIsDemo;
+          profile.matches = prevMatches;
+          welcomeDismissed = false;
+          setQuickErr(
+            res?.error ||
+              (isTr
+                ? 'Riot ID veya bölge bulunamadı. Bilgilerini kontrol edip tekrar dene.'
+                : 'Riot ID or region not found. Check your details and try again.')
+          );
+          nameInput.focus();
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('btn-syncing');
+        }
+        if (btnLabel) {
+          btnLabel.textContent = t('btnQuickStart');
+        }
+      }
+      return;
+    }
+
+    // Fallback when neither server key nor user key is configured
     profile.matches = profile.matches.filter((m) => m.source !== 'demo');
     profile.isDemoMode = false;
     profile.settings.riotName = rName;
     profile.settings.riotTag = rTag;
-    profile.settings.region = document.getElementById('quickRegion')?.value || 'eu';
-    profile.settings.dailyGoal = Math.max(
-      5,
-      Number(document.getElementById('quickDailyGoal')?.value) || 25
-    );
+    profile.settings.region = nextRegion;
+    profile.settings.dailyGoal = nextGoal;
     profile.settings.puuid = null;
     if (!profile.label || profile.label === 'Ana Hesap') {
       profile.label = `${rName}#${rTag}`;
@@ -1344,22 +1423,16 @@ function bindEvents() {
     dismissedBannerLevel = null;
     persistAndRender();
 
-    const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
-    const canUseServerKey = getCloudConfig().hasServerHenrikKey;
-    if (apiKey || canUseServerKey) {
-      await handleApiSync({ silent: false });
-    } else {
-      openSettingsModal();
-      const detailsEl = document.getElementById('byokApiDetails');
-      if (detailsEl) detailsEl.open = true;
-      document.getElementById('setApiKey')?.focus();
-      showToast(
-        isTr
-          ? `${rName}#${rTag} kaydedildi! Maçları otomatik çekmek için ücretsiz HenrikDev API anahtarını ekle.`
-          : `${rName}#${rTag} saved! Add your free HenrikDev API key to sync matches automatically.`,
-        'info'
-      );
-    }
+    openSettingsModal();
+    const detailsEl = document.getElementById('byokApiDetails');
+    if (detailsEl) detailsEl.open = true;
+    document.getElementById('setApiKey')?.focus();
+    showToast(
+      isTr
+        ? `${rName}#${rTag} kaydedildi! Maçları otomatik çekmek için ücretsiz HenrikDev API anahtarını ekle.`
+        : `${rName}#${rTag} saved! Add your free HenrikDev API key to sync matches automatically.`,
+      'info'
+    );
   });
 
   // Language Toggle (TR <-> EN)
