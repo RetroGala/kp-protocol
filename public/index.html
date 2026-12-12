@@ -6,6 +6,7 @@
   <title>KP // PROTOCOL — Valorant Günlük KP Takipçisi</title>
   <meta name="theme-color" content="#0F1923" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -50,7 +51,7 @@
           <div id="profilePopover" class="profile-popover" hidden></div>
         </div>
 
-        <button type="button" id="btnCloudAuth" class="cloud-pill-btn" title="Bulut Hesabı (Supabase) &amp; Riot Sign-On">
+        <button type="button" id="btnCloudAuth" class="cloud-pill-btn" title="Bulut Hesabı (Supabase)">
           <span class="cloud-status-dot" id="cloudStatusDot"></span>
           <span class="icon-slot" data-icon="cloud"></span>
           <span class="cloud-pill-label" id="cloudPillLabel" data-i18n="btnCloudSignIn">Bulut Giriş</span>
@@ -94,6 +95,7 @@
 
     <!-- Top KPI Summary Strip -->
     <section id="kpiStrip" class="kpi-grid" aria-label="Özet İstatistikler"></section>
+    <section id="weeklySummary" class="weekly-summary" aria-label="Haftalık Özet"></section>
 
     <!-- VIEW 1: Calendar + Day Detail -->
     <section id="viewCalendar" class="view-section">
@@ -148,7 +150,7 @@
           </div>
           <button id="btnShareCard" type="button" class="btn btn-sm btn-secondary">
             <span class="icon-slot" data-icon="image"></span>
-            <span data-i18n="btnShareCard">Rapor Kartı (PNG)</span>
+            <span data-i18n="btnShareCard">KP Performans Kartı</span>
           </button>
           <div class="scope-toggle" role="group" aria-label="İstatistik Kapsamı">
             <button class="seg-btn active" data-scope="month" data-i18n="scopeMonth">Seçili Ay</button>
@@ -385,15 +387,15 @@
             <label class="form-label" for="setApiKey" data-i18n="lblApiKey">HenrikDev API Anahtarı</label>
             <input type="password" id="setApiKey" class="input" placeholder="HDEV-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" />
           </div>
-          <div id="settingsRsoRow" class="settings-rso-row">
-            <div class="settings-rso-info">
+          <div id="settingsCloudRow" class="settings-cloud-row">
+            <div class="settings-cloud-info">
               <span class="icon-slot" data-icon="link"></span>
               <div>
-                <div class="settings-rso-title" id="settingsRsoStatusText">Riot Sign-On (RSO)</div>
-                <div class="form-hint" data-i18n="settingsRsoHint">Resmi Riot OAuth2 (PUUID doğrulama) ve bulut senkronizasyonu için Bulut / RSO panelini kullan.</div>
+                <div class="settings-cloud-title" id="settingsCloudStatusText">Supabase</div>
+                <div class="form-hint" data-i18n="settingsCloudHint">Maç geçmişini bulutta saklamak ve cihazlar arasında senkronize etmek için Bulut panelini kullan.</div>
               </div>
             </div>
-            <button type="button" id="btnOpenAuthFromSettings" class="btn btn-sm btn-secondary" data-i18n="btnOpenCloudModal">Bulut &amp; RSO Yönetimi</button>
+            <button type="button" id="btnOpenAuthFromSettings" class="btn btn-sm btn-secondary" data-i18n="btnOpenCloudModal">Bulut Yönetimi</button>
           </div>
         </div>
 
@@ -518,12 +520,12 @@
     </div>
   </div>
 
-  <!-- MODAL: Cloud Auth (Supabase) & Riot Sign-On (RSO) -->
+  <!-- MODAL: Cloud Auth (Supabase) -->
   <div id="authModal" class="modal-backdrop" hidden>
     <div class="modal modal-rounded" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
       <div class="modal-header">
         <div>
-          <h3 id="authModalTitle" class="modal-title" data-i18n="authModalTitle">Bulut Hesabı &amp; Riot Sign-On</h3>
+          <h3 id="authModalTitle" class="modal-title" data-i18n="authModalTitle">Bulut Hesabı</h3>
           <p class="modal-sub" data-i18n="authModalSub">Maç geçmişini Supabase PostgreSQL bulutunda güvenle sakla ve cihazlar arasında senkronize et.</p>
         </div>
         <button class="btn btn-icon-sm btn-rounded-sm modal-close" data-close="authModal" aria-label="Kapat">
@@ -577,7 +579,7 @@
                   <div class="cloud-user-email" id="cloudUserEmail">—</div>
                 </div>
               </div>
-              <span class="rso-badge rso-badge-live" id="cloudSyncPill">SYNC</span>
+              <span class="cloud-badge cloud-badge-live" id="cloudSyncPill">SYNC</span>
             </div>
             <div class="cloud-account-stats" id="cloudAccountStats"></div>
             <div class="cloud-account-actions">
@@ -604,38 +606,39 @@
             </form>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
 
-        <!-- Riot Sign-On (RSO) Card -->
-        <div id="rsoCard" class="rso-card">
-          <div class="rso-card-head">
-            <div class="rso-card-title-wrap">
-              <span class="icon-slot" data-icon="shield"></span>
-              <h4 class="rso-card-title" data-i18n="rsoSectionTitle">Riot Sign-On (RSO) Resmi Bağlantı</h4>
-            </div>
-            <span id="rsoStatusPill" class="rso-badge rso-badge-pending" data-i18n="rsoStatusPending">Riot Portal Onayı Bekleniyor</span>
-          </div>
-
-          <div id="rsoLinkedBox" class="rso-linked-box" hidden>
-            <span class="rso-verified-pill" data-i18n="rsoConnectedBadge">RSO Doğrulandı</span>
-            <strong id="rsoLinkedName">—</strong>
-            <span class="rso-puuid-tag" id="rsoLinkedPuuid"></span>
-          </div>
-
-          <p id="rsoDescText" class="rso-card-desc" data-i18n="rsoDescPending">
-            Resmi Riot OAuth2 girişi için Riot Developer Portal onaylı RIOT_RSO_CLIENT_ID ve RIOT_RSO_CLIENT_SECRET anahtarları gerekir. Onay gelene kadar HenrikDev API + Supabase Bulut senkronizasyonu tam çalışır.
-          </p>
-
-          <div class="rso-card-actions">
-            <button type="button" id="btnConnectRso" class="btn btn-sm btn-secondary btn-rounded">
-              <span class="icon-slot" data-icon="link"></span>
-              <span data-i18n="btnConnectRso">Riot Hesabı ile Bağlan (RSO)</span>
-            </button>
-            <a href="https://developer.riotgames.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost btn-rounded">
-              <span class="icon-slot" data-icon="externalLink"></span>
-              <span>Riot Developer Portal</span>
-            </a>
-          </div>
-        </div>
+  <!-- MODAL: Share Card Preview -->
+  <div id="shareModal" class="modal-backdrop" hidden>
+    <div class="modal modal-rounded modal-share" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+      <div class="modal-header">
+        <h3 id="shareModalTitle" class="modal-title" data-i18n="shareModalTitle">KP Performans Kartı Önizleme</h3>
+        <button class="btn btn-icon-sm btn-rounded-sm modal-close" data-close="shareModal" aria-label="Kapat">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div class="share-actions">
+        <button type="button" id="btnShareDownload" class="btn btn-sm btn-primary btn-rounded">
+          <span class="icon-slot" data-icon="download"></span>
+          <span data-i18n="btnShareDownload">Resmi Kaydet</span>
+        </button>
+        <button type="button" id="btnShareDiscord" class="btn btn-sm btn-secondary btn-rounded">
+          <span class="icon-slot" data-icon="send"></span>
+          <span data-i18n="btnShareDiscord">DC Gönder</span>
+        </button>
+        <button type="button" id="btnShareCopy" class="btn btn-sm btn-secondary btn-rounded">
+          <span class="icon-slot" data-icon="image"></span>
+          <span data-i18n="btnShareCopy">Panoya Kopyala</span>
+        </button>
+        <button type="button" id="btnShareNative" class="btn btn-sm btn-secondary btn-rounded" hidden>
+          <span class="icon-slot" data-icon="externalLink"></span>
+          <span data-i18n="btnShareNative">Mobilde Paylaş</span>
+        </button>
+      </div>
+      <div class="modal-body share-preview-wrap">
+        <img id="sharePreviewImg" class="share-preview-img" alt="KP // PROTOCOL performans kartı" />
       </div>
     </div>
   </div>

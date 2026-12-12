@@ -14,6 +14,7 @@ import {
 import { createDemoMatches } from './demoData.js';
 import {
   enrichMissingMatchesById,
+  sendDiscordImage,
   sendDiscordWebhook,
   syncFromHenrikApi,
 } from './api.js';
@@ -26,14 +27,13 @@ import {
   setLang,
   t,
 } from './i18n.js';
-import { downloadShareCard } from './shareCard.js';
+import { renderWeeklySummary } from './weekly.js';
+import { buildShareCard, downloadShareBlob } from './shareCard.js';
 import {
   getCloudConfig,
   getCloudSyncStatus,
   getCloudUser,
   initCloud,
-  linkRsoToState,
-  parseRsoHashCallback,
   pullCloudState,
   pushCloudState,
   sendPasswordResetEmail,
@@ -95,7 +95,7 @@ function activeProfile() {
   return getActiveProfile(rootState);
 }
 
-// ==================== CLOUD AUTH & RSO UI ====================
+// ==================== CLOUD AUTH UI ====================
 function formatAuthError(err, isTr) {
   const code = String(err?.code || '').toLowerCase();
   const msg = String(err?.message || '').toLowerCase();
@@ -186,7 +186,7 @@ function renderCloudStatusUi() {
 
     const pillEl = document.getElementById('cloudSyncPill');
     if (pillEl) {
-      pillEl.className = `rso-badge ${sync.state === 'error' ? 'rso-badge-pending' : 'rso-badge-live'}`;
+      pillEl.className = `cloud-badge ${sync.state === 'error' ? 'cloud-badge-pending' : 'cloud-badge-live'}`;
       pillEl.textContent =
         sync.state === 'syncing'
           ? isTr ? 'SENKRONİZE EDİLİYOR...' : 'SYNCING...'
@@ -205,49 +205,9 @@ function renderCloudStatusUi() {
     }
   }
 
-  // RSO Status Card
-  const rsoPill = document.getElementById('rsoStatusPill');
-  const rsoDesc = document.getElementById('rsoDescText');
-  if (rsoPill) {
-    rsoPill.className = `rso-badge ${cfg.rsoEnabled ? 'rso-badge-live' : 'rso-badge-pending'}`;
-    rsoPill.textContent = t(cfg.rsoEnabled ? 'rsoStatusLive' : 'rsoStatusPending');
-  }
-  if (rsoDesc) {
-    rsoDesc.textContent = t(cfg.rsoEnabled ? 'rsoDescLive' : 'rsoDescPending');
-  }
-
-  const activeProf = activeProfile();
-  const rsoData = rootState.rso || (activeProf.settings?.rsoVerified && activeProf.settings?.puuid
-    ? {
-        puuid: activeProf.settings.puuid,
-        gameName: activeProf.settings.riotName,
-        tagLine: activeProf.settings.riotTag,
-      }
-    : null);
-
-  const linkedBox = document.getElementById('rsoLinkedBox');
-  const linkedName = document.getElementById('rsoLinkedName');
-  const linkedPuuid = document.getElementById('rsoLinkedPuuid');
-  if (linkedBox && linkedName && linkedPuuid) {
-    if (rsoData?.puuid) {
-      linkedBox.hidden = false;
-      linkedName.textContent =
-        rsoData.gameName && rsoData.tagLine ? `${rsoData.gameName}#${rsoData.tagLine}` : 'Riot Account';
-      linkedPuuid.textContent = `PUUID: ${rsoData.puuid.slice(0, 12)}…`;
-    } else {
-      linkedBox.hidden = true;
-    }
-  }
-
-  const settingsRsoText = document.getElementById('settingsRsoStatusText');
-  if (settingsRsoText) {
-    if (rsoData?.puuid && rsoData.gameName) {
-      settingsRsoText.textContent = `Riot Sign-On: ${rsoData.gameName}#${rsoData.tagLine} (${t('rsoConnectedBadge')})`;
-    } else if (user) {
-      settingsRsoText.textContent = `Supabase: ${user.email || 'Active'} • RSO (${t(cfg.rsoEnabled ? 'rsoStatusLive' : 'rsoStatusPending')})`;
-    } else {
-      settingsRsoText.textContent = `Riot Sign-On (RSO) • ${t(cfg.rsoEnabled ? 'rsoStatusLive' : 'rsoStatusPending')}`;
-    }
+  const settingsCloudText = document.getElementById('settingsCloudStatusText');
+  if (settingsCloudText) {
+    settingsCloudText.textContent = user ? `Supabase: ${user.email || 'Active'}` : t('settingsCloudOff');
   }
 }
 
@@ -355,6 +315,7 @@ function renderAll() {
 
   renderStatusBanner(profile, dismissedBannerLevel);
   renderKpiStrip(profile, viewYear, viewMonth);
+  renderWeeklySummary(profile);
 
   const calSection = document.getElementById('viewCalendar');
   const anaSection = document.getElementById('viewAnalytics');
@@ -1163,21 +1124,103 @@ function bindEvents() {
   document.getElementById('btnSettings').addEventListener('click', openSettingsModal);
   document.getElementById('btnSync').addEventListener('click', () => handleApiSync({ silent: false }));
 
-  // Share PNG Card
+  // Share PNG Card: preview first, then download or send to Discord
+  let shareCardData = null;
+  let sharePreviewUrl = null;
+
   document.getElementById('btnShareCard').addEventListener('click', async () => {
     try {
-      await downloadShareCard({
+      shareCardData = await buildShareCard({
         profile: activeProfile(),
         viewYear,
         viewMonth,
         scope: analyticsScope,
         selectedSeason,
       });
-      showToast(t('shareGenerated'), 'success');
+      if (sharePreviewUrl) URL.revokeObjectURL(sharePreviewUrl);
+      sharePreviewUrl = URL.createObjectURL(shareCardData.blob);
+      document.getElementById('sharePreviewImg').src = sharePreviewUrl;
+      document.getElementById('shareModal').hidden = false;
     } catch (err) {
-      showToast(err.message || 'Rapor kartı oluşturulamadı.', 'error');
+      showToast(err.message || 'KP Performans Kartı oluşturulamadı.', 'error');
     }
   });
+
+  document.getElementById('btnShareDownload').addEventListener('click', () => {
+    if (!shareCardData) return;
+    downloadShareBlob(shareCardData);
+    showToast(t('shareGenerated'), 'success');
+  });
+
+  document.getElementById('btnShareDiscord').addEventListener('click', async () => {
+    if (!shareCardData) return;
+    const webhookUrl = (activeProfile().settings.discordWebhookUrl || '').trim();
+    if (!webhookUrl) {
+      showToast(t('shareNoWebhook'), 'warn');
+      return;
+    }
+    const btn = document.getElementById('btnShareDiscord');
+    const label = btn.querySelector('[data-i18n]');
+    const prevText = label.textContent;
+    btn.disabled = true;
+    label.textContent = t('shareSending');
+    try {
+      await sendDiscordImage({
+        webhookUrl,
+        blob: shareCardData.blob,
+        filename: shareCardData.filename,
+      });
+      showToast(t('shareDiscordSent'), 'success');
+    } catch (err) {
+      showToast(err.message || 'Discord gönderimi başarısız.', 'error');
+    } finally {
+      btn.disabled = false;
+      label.textContent = prevText;
+    }
+  });
+
+  document.getElementById('btnShareCopy').addEventListener('click', async () => {
+    if (!shareCardData) return;
+    try {
+      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('unsupported');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': shareCardData.blob })]);
+      showToast(t('shareCopied'), 'success');
+    } catch (err) {
+      showToast(t('shareCopyFail'), 'warn');
+    }
+  });
+
+  const nativeShareBtn = document.getElementById('btnShareNative');
+  const canNativeShare = (() => {
+    try {
+      return Boolean(
+        navigator.share &&
+          navigator.canShare &&
+          navigator.canShare({ files: [new File([new Blob()], 'a.png', { type: 'image/png' })] })
+      );
+    } catch (e) {
+      return false;
+    }
+  })();
+  if (canNativeShare) nativeShareBtn.hidden = false;
+  nativeShareBtn.addEventListener('click', async () => {
+    if (!shareCardData) return;
+    try {
+      const file = new File([shareCardData.blob], shareCardData.filename, { type: 'image/png' });
+      await navigator.share({ files: [file], title: 'KP // PROTOCOL' });
+    } catch (err) {
+      if (err?.name !== 'AbortError') showToast(err.message || 'Paylaşım başarısız.', 'error');
+    }
+  });
+
+  // Free the preview image when the modal is closed (X, backdrop or Escape)
+  new MutationObserver(() => {
+    if (document.getElementById('shareModal').hidden && sharePreviewUrl) {
+      URL.revokeObjectURL(sharePreviewUrl);
+      sharePreviewUrl = null;
+      shareCardData = null;
+    }
+  }).observe(document.getElementById('shareModal'), { attributes: true, attributeFilter: ['hidden'] });
 
   // Backfill / Dismiss / Cancel auto-resume
   document.addEventListener('click', (e) => {
@@ -1342,10 +1385,11 @@ function bindEvents() {
       closeModal('settingsModal');
       closeModal('profileModal');
       closeModal('authModal');
+      closeModal('shareModal');
     }
   });
 
-  // Cloud Auth & RSO modal wiring
+  // Cloud Auth modal wiring
   document.getElementById('btnCloudAuth').addEventListener('click', () => openAuthModal());
   document.getElementById('btnOpenAuthFromSettings').addEventListener('click', () => {
     closeModal('settingsModal');
@@ -1514,21 +1558,6 @@ function bindEvents() {
     } catch (err) {
       showToast(err?.message || 'Çıkış yapılamadı.', 'error');
     }
-  });
-
-  document.getElementById('btnConnectRso').addEventListener('click', () => {
-    const cfg = getCloudConfig();
-    if (!cfg.hasBackendApi || !cfg.rsoEnabled) {
-      const isTr = getLang() === 'tr';
-      showToast(
-        isTr
-          ? 'Riot Sign-On (RSO) için Riot Developer Portal onaylı RIOT_RSO_CLIENT_ID ve RIOT_RSO_CLIENT_SECRET ortam değişkenleri + backend sunucusu gerekir.'
-          : 'Riot Sign-On (RSO) requires approved RIOT_RSO_CLIENT_ID & RIOT_RSO_CLIENT_SECRET plus a serverless/Python backend.',
-        'warn'
-      );
-      return;
-    }
-    window.location.href = '/api/auth/rso/login';
   });
 
   // Match modal result toggle & KP presets
@@ -1881,36 +1910,6 @@ async function init() {
     setupBackgroundSyncTimer();
   }
 
-  // Handle Riot Sign-On (RSO) redirect hash before/independently of Supabase hash tokens
-  const rsoResult = parseRsoHashCallback();
-  if (rsoResult) {
-    const isTr = getLang() === 'tr';
-    if (rsoResult.status === 'linked' && rsoResult.puuid) {
-      linkRsoToState(rootState, rsoResult);
-      persistAndRender();
-      showToast(
-        isTr
-          ? `Riot hesabın (${rsoResult.gameName}#${rsoResult.tagLine}) RSO ile doğrulandı!`
-          : `Verified Riot account (${rsoResult.gameName}#${rsoResult.tagLine}) via RSO!`,
-        'success'
-      );
-    } else if (rsoResult.status === 'unconfigured') {
-      showToast(
-        isTr
-          ? 'Riot Sign-On (RSO) için Riot Developer Portal onaylı RIOT_RSO_CLIENT_ID ve RIOT_RSO_CLIENT_SECRET anahtarları gerekir.'
-          : 'Riot Sign-On (RSO) requires approved RIOT_RSO_CLIENT_ID and RIOT_RSO_CLIENT_SECRET in environment variables.',
-        'warn'
-      );
-    } else if (rsoResult.status === 'error') {
-      showToast(
-        isTr
-          ? `Riot Sign-On hatası: ${rsoResult.reason || 'Bilinmeyen hata'}`
-          : `Riot Sign-On error: ${rsoResult.reason || 'Unknown error'}`,
-        'error'
-      );
-    }
-  }
-
   // Initialize Supabase Cloud Auth & auto-sync hook
   const cloudInit = await initCloud();
   subscribeSyncStatus(() => renderCloudStatusUi());
@@ -1952,3 +1951,10 @@ async function init() {
 }
 
 init();
+
+// PWA: offline app shell (only on http/https, never for file://)
+if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW kaydı başarısız:', err));
+  });
+}

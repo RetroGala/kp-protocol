@@ -45,11 +45,8 @@ Proje hem **Vercel** hem **Cloudflare Pages** için hazır serverless proxy dosy
 
 ---
 
-## SaaS Bulut Altyapısı (Supabase PostgreSQL + RLS + Riot Sign-On)
+## SaaS Bulut Altyapısı (Supabase PostgreSQL + RLS)
 
 - **Veritabanı & Kimlik Doğrulama (Supabase Auth + PostgreSQL):**
   - Şema ve Row Level Security (RLS) politikaları [0001_initial_saas_schema.sql](supabase/migrations/0001_initial_saas_schema.sql) içinde yer alır (`user_profiles`, `valorant_accounts`, `matches`).
   - `.env` veya Vercel/Cloudflare ortam değişkenlerine `SUPABASE_URL` ve `SUPABASE_PUBLISHABLE_KEY` tanımlandığında, kullanıcılar E-posta/Şifre veya Magic Link ile giriş yapıp tüm sezonlardaki maç geçmişini cihazlar arasında senkronize edebilir.
-- **Riot Sign-On (RSO) OAuth2:**
-  - `/api/auth/rso/login` ve `/api/auth/rso/callback` uç noktaları Python sunucusunda (`server.py`), Vercel'de (`api/rso.js`) ve Cloudflare Pages'te (`functions/api/auth/rso/*`) hazırdır.
-  - [Riot Developer Portal](https://developer.riotgames.com/) üzerinden Production RSO onayı alındığında `RIOT_RSO_CLIENT_ID`, `RIOT_RSO_CLIENT_SECRET`, `RIOT_RSO_REDIRECT_URI` ve `RIOT_RSO_ACCOUNT_REGION` değerlerini eklemen yeterlidir.

@@ -7,15 +7,36 @@ import { getRoleLabel, t } from './i18n.js';
 
 const STORAGE_KEY = 'val_kp_protocol_state_v1';
 
+function stripRsoState(state) {
+  if (!state || typeof state !== 'object') return false;
+  let removed = false;
+  if (Object.prototype.hasOwnProperty.call(state, 'rso')) {
+    delete state.rso;
+    removed = true;
+  }
+  for (const profile of Array.isArray(state.profiles) ? state.profiles : []) {
+    if (
+      profile?.settings &&
+      Object.prototype.hasOwnProperty.call(profile.settings, 'rsoVerified')
+    ) {
+      delete profile.settings.rsoVerified;
+      removed = true;
+    }
+  }
+  return removed;
+}
+
 export function getTodayKey() {
   return formatDateKey(new Date());
 }
 
 function makeProfile(id, label, { settings = {}, matches = [], isDemoMode = false } = {}) {
+  const profileSettings = { ...DEFAULT_SETTINGS, ...settings };
+  delete profileSettings.rsoVerified;
   return {
     id,
     label,
-    settings: { ...DEFAULT_SETTINGS, ...settings },
+    settings: profileSettings,
     matches: Array.isArray(matches) ? matches : [],
     isDemoMode: Boolean(isDemoMode),
   };
@@ -29,6 +50,7 @@ export function loadRootState() {
 
       // v2 multi-profile schema
       if (parsed && parsed.version === 2 && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+        const hadRsoState = stripRsoState(parsed);
         const profiles = parsed.profiles.map((p, idx) =>
           makeProfile(p.id || `prof_${idx + 1}`, p.label || `Hesap ${idx + 1}`, {
             settings: {
@@ -43,13 +65,15 @@ export function loadRootState() {
           ? parsed.activeProfileId
           : profiles[0].id;
 
-        return {
+        const state = {
           version: 2,
           lang: parsed.lang === 'en' ? 'en' : 'tr',
           sharedApiKey: parsed.sharedApiKey || profiles[0].settings.apiKey || '',
           activeProfileId: activeId,
           profiles,
         };
+        if (hadRsoState) saveRootState(state, { skipCloudSync: true });
+        return state;
       }
 
       // Seamless v1 -> v2 migration
@@ -116,6 +140,7 @@ function postStateToLocalDb(root) {
 }
 
 export function saveRootState(root, { skipCloudSync = false } = {}) {
+  stripRsoState(root);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(root));
   } catch (err) {
@@ -164,6 +189,7 @@ export async function syncStateFromLocalDb(localRoot) {
     if (!res.ok) return { adopted: false };
     const data = await res.json();
     const dbState = data?.state;
+    if (stripRsoState(dbState)) postStateToLocalDb(dbState);
 
     const localStats = countRealMatches(localRoot);
     const dbStats = countRealMatches(dbState);

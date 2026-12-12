@@ -670,3 +670,60 @@ export async function sendDiscordWebhook({ webhookUrl, embed }) {
   }
   return { ok: true };
 }
+
+export async function sendDiscordImage({ webhookUrl, blob, filename, content = '' }) {
+  const cleanUrl = (webhookUrl || '').trim();
+  if (
+    !cleanUrl.startsWith('https://discord.com/api/webhooks/') &&
+    !cleanUrl.startsWith('https://discordapp.com/api/webhooks/')
+  ) {
+    throw new Error('Geçerli bir Discord Webhook URL\'si girilmelidir.');
+  }
+
+  const form = new FormData();
+  form.append(
+    'payload_json',
+    JSON.stringify({
+      username: 'KP // PROTOCOL',
+      content,
+      attachments: [{ id: 0, filename }],
+    })
+  );
+  form.append('files[0]', blob, filename);
+
+  // Prefer the backend proxy (avoids browser CORS blocks); fall back to a direct upload
+  if (window.location.protocol.startsWith('http')) {
+    try {
+      const dataBase64 = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(',')[1] || '');
+        r.onerror = () => reject(new Error('read'));
+        r.readAsDataURL(blob);
+      });
+      const pres = await fetch('/api/discord-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ webhookUrl: cleanUrl, filename, content, dataBase64 }),
+      });
+      const ct = (pres.headers.get('content-type') || '').toLowerCase();
+      if (!((pres.status === 404 || pres.status === 405) && !ct.includes('application/json'))) {
+        if (pres.ok) return;
+        const data = await pres.json().catch(() => ({}));
+        throw new Error(data.error || `Discord Webhook hatası (${pres.status})`);
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith('Discord Webhook')) throw err;
+      // No proxy on this host — fall through to direct upload
+    }
+  }
+
+  let res;
+  try {
+    res = await fetch(cleanUrl, { method: 'POST', body: form });
+  } catch (err) {
+    throw new Error('Discord\'a bağlanılamadı (ağ veya tarayıcı CORS engeli).');
+  }
+  if (!res.ok) {
+    throw new Error(`Discord Webhook hatası (${res.status})`);
+  }
+}

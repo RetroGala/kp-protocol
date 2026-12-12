@@ -1,4 +1,4 @@
-// Vercel Serverless Endpoint: Public Supabase & RSO client configuration (never leaks secrets)
+// Vercel Serverless Endpoint: Public Supabase client configuration (never leaks secrets)
 
 export default function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -15,21 +15,10 @@ export default function handler(req, res) {
     process.env.SUPABASE_ANON_KEY ||
     ''
   ).trim();
-  const rsoClientId = (process.env.RIOT_RSO_CLIENT_ID || '').trim();
-  const rsoClientSecret = (process.env.RIOT_RSO_CLIENT_SECRET || '').trim();
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
-  const baseUrl = (process.env.APP_BASE_URL || (host ? `${proto}://${host}` : '')).replace(/\/+$/, '');
-  const rsoRedirectUri = (
-    process.env.RIOT_RSO_REDIRECT_URI ||
-    (baseUrl ? `${baseUrl}/api/auth/rso/callback` : '/api/auth/rso/callback')
-  ).trim();
 
   return res.status(200).json({
     ok: true,
     supabaseUrl,
     supabasePublishableKey,
-    rsoEnabled: Boolean(rsoClientId && rsoClientSecret),
-    rsoRedirectUri,
   });
 }

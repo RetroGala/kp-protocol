@@ -1,5 +1,5 @@
 // Generates a sharp 1200x675 Valorant-style PNG summary card on an offscreen HTML5 Canvas
-// and triggers download for Discord/X sharing.
+// and returns it as a Blob so the UI can preview, download or send it to Discord.
 
 import { getRankById } from './constants.js';
 import { getMonthName, getRankLabel, t } from './i18n.js';
@@ -25,7 +25,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export async function downloadShareCard({
+export async function buildShareCard({
   profile,
   viewYear,
   viewMonth,
@@ -142,7 +142,7 @@ export async function downloadShareCard({
   ctx.textAlign = 'center';
   ctx.fillText(playerBadge, width - 64 - badgeW / 2, 94);
 
-  // 3. Top 4 KPI Cards
+  // 3. Top KPI Cards
   const scopeTotalNet = scopedMatches.reduce((s, m) => s + (Number(m.kp) || 0), 0);
   const scopeWins = scopedMatches.filter((m) => m.result === 'win').length;
   const scopeLosses = scopedMatches.filter((m) => m.result === 'loss').length;
@@ -151,46 +151,38 @@ export async function downloadShareCard({
       ? Math.round((scopeWins / (scopeWins + scopeLosses)) * 100)
       : 0;
 
-  const netVal = scope === 'month' ? monthSum.netKp : scopeTotalNet;
-  const wrVal = scope === 'month' ? monthSum.winrate : scopeWr;
+  const useMonthSum = scope === 'month' && (!selectedSeason || selectedSeason === 'all');
+  const netVal = useMonthSum ? monthSum.netKp : scopeTotalNet;
+  const wrVal = useMonthSum ? monthSum.winrate : scopeWr;
   const kpiCards = [
     {
       label: t('shareNetKp'),
       value: `${netVal > 0 ? `+${netVal}` : netVal} KP`,
       sub: t('shareMatches', {
-        n: scope === 'month' ? monthSum.totalMatches : scopedMatches.length,
-        w: scope === 'month' ? monthSum.wins : scopeWins,
-        l: scope === 'month' ? monthSum.losses : scopeLosses,
+        n: useMonthSum ? monthSum.totalMatches : scopedMatches.length,
+        w: useMonthSum ? monthSum.wins : scopeWins,
+        l: useMonthSum ? monthSum.losses : scopeLosses,
       }),
       color: netVal >= 0 ? '#00E5A0' : '#FF4655',
     },
     {
       label: t('shareWinrate'),
       value: `%${wrVal}`,
-      sub: `+${settings.dailyGoal} KP / day`,
+      sub: t('shareDailyGoalSub', { goal: settings.dailyGoal }),
       color: wrVal >= 50 ? '#00E5A0' : '#FFB800',
     },
     {
-      label: t('shareGoalDays'),
-      value:
-        scope === 'month'
-          ? `${monthSum.goalDays} / ${monthSum.playedDays}`
-          : `${streaks.totalGoalDays}`,
-      sub: getRankLabel(rank) + ` • ${settings.currentKp} KP`,
-      color: '#38BDF8',
-    },
-    {
       label: t('shareBestStreak'),
-      value: `${streaks.bestStreak}d`,
-      sub: `Current: ${streaks.currentStreak}d`,
+      value: t('shareDaysShort', { n: streaks.bestStreak }),
+      sub: t('shareCurrentStreakSub', { n: streaks.currentStreak }),
       color: '#FFB800',
     },
   ];
 
-  const cardW = 256;
+  const cardW = 320;
   const cardH = 148;
-  const gap = 16;
-  const startX = 64;
+  const gap = 24;
+  const startX = 96;
   const rowY = 152;
 
   kpiCards.forEach((c, idx) => {
@@ -345,10 +337,22 @@ export async function downloadShareCard({
   ctx.textAlign = 'right';
   ctx.fillText(`${getRankLabel(rank)} (${settings.currentKp} KP)`, width - 64, height - 46);
 
-  // Trigger download
-  const dataUrl = canvas.toDataURL('image/png');
+  const blob = await new Promise((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG oluşturulamadı.'))), 'image/png');
+  });
+  return {
+    blob,
+    filename: `kp-protocol-${viewYear}-${String(viewMonth + 1).padStart(2, '0')}.png`,
+  };
+}
+
+export function downloadShareBlob({ blob, filename }) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = `kp-protocol-${viewYear}-${String(viewMonth + 1).padStart(2, '0')}.png`;
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
