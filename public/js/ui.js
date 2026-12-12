@@ -908,10 +908,13 @@ export function renderAnalytics(
             <span class="demo-pill" style="background:rgba(255,184,0,0.2);color:#FCD34D;">${t('missingBadge')}</span>
             <span>${t('missingText', { n: incompleteCount })}</span>
           </div>
-          <button type="button" class="btn btn-sm btn-api-shortcut" data-enrich-missing>
-            <span class="icon-slot" style="width:15px;height:15px;">${ICONS.sync}</span>
-            <span>${t('btnEnrichMissing')}</span>
-          </button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-api-shortcut" data-enrich-missing>
+              <span class="icon-slot" style="width:15px;height:15px;">${ICONS.sync}</span>
+              <span>${t('btnEnrichMissing')}</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost" data-dismiss-missing>${t('btnDismissMissing')}</button>
+          </div>
         `;
       }
     } else {

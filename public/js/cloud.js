@@ -227,7 +227,7 @@ export async function pullCloudState(userId) {
       note: row.note || '',
       source: row.source || 'manual',
       matchId: row.match_id || null,
-      detailNotFound: Boolean(row.detail_not_found),
+      detailUnavailable: Boolean(row.detail_not_found),
     });
     matchesByAccount.set(row.account_id, list);
   }
@@ -381,7 +381,7 @@ export async function pushCloudState(userId, rootState) {
           season: String(m.season || ''),
           note: String(m.note || ''),
           source: String(m.source || 'manual'),
-          detail_not_found: Boolean(m.detailNotFound),
+          detail_not_found: Boolean(m.detailUnavailable || m.detailNotFound),
         });
       }
 

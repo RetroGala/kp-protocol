@@ -1156,13 +1156,36 @@ function bindEvents() {
     }
   });
 
-  // Backfill / Cancel auto-resume
+  // Backfill / Dismiss / Cancel auto-resume
   document.addEventListener('click', (e) => {
     const cancelBtn = e.target.closest('[data-cancel-enrich]');
     if (cancelBtn) {
       cancelAutoResume();
       renderAll();
       showToast('Otomatik tamamlama durduruldu.', 'info');
+      return;
+    }
+    const dismissBtn = e.target.closest('[data-dismiss-missing]');
+    if (dismissBtn) {
+      const profile = activeProfile();
+      let dismissedCount = 0;
+      for (const m of profile.matches) {
+        if (isApiMatchIncomplete(m)) {
+          m.detailUnavailable = true;
+          dismissedCount += 1;
+        }
+      }
+      if (dismissedCount > 0) {
+        cancelAutoResume();
+        persistAndRender();
+        const isTr = getLang() === 'tr';
+        showToast(
+          isTr
+            ? 'Eksik arşiv maçları yoksayıldı ve buluta kaydedildi.'
+            : 'Missing archived matches dismissed and saved to cloud.',
+          'info'
+        );
+      }
       return;
     }
     const enrichBtn = e.target.closest('[data-enrich-missing]');
