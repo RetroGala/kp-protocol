@@ -843,35 +843,57 @@ export function getAvailableSeasons(matches) {
 }
 
 export function sanitizePublicSlug(raw, fallbackSuffix = 'kp') {
-  let clean = String(raw || '')
+  const trMap = {
+    ğ: 'g',
+    Ğ: 'g',
+    ü: 'u',
+    Ü: 'u',
+    ş: 's',
+    Ş: 's',
+    ı: 'i',
+    İ: 'i',
+    ö: 'o',
+    Ö: 'o',
+    ç: 'c',
+    Ç: 'c',
+  };
+  const ascii = String(raw || '').replace(/[ğĞüÜşŞıİöÖçÇ]/g, (ch) => trMap[ch] || ch);
+  let clean = ascii
     .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '_')
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/-{2,}/g, '-')
     .replace(/^[_-]+|[_-]+$/g, '')
     .slice(0, 29);
   if (!clean || !/^[a-z0-9]/.test(clean)) {
-    clean = `u_${clean}`.replace(/^[_-]+/, '');
+    clean = `u-${clean}`.replace(/^[_-]+/, '');
   }
   if (clean.length < 3) {
-    clean = `${clean}_${fallbackSuffix}`.slice(0, 29);
+    clean = `${clean}-${fallbackSuffix}`.slice(0, 29);
   }
   if (!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(clean)) {
-    clean = `agent_${String(fallbackSuffix).replace(/[^a-z0-9]/g, '0') || '001'}`.slice(0, 29);
+    clean = `agent-${String(fallbackSuffix).replace(/[^a-z0-9]/g, '0') || '001'}`.slice(0, 29);
   }
   return clean;
 }
 
 export function getDefaultPublicSlug(profile, user) {
   const s = profile?.settings || {};
-  const idSuffix = String(user?.id || '0000').replace(/[^a-z0-9]/gi, '').slice(0, 4).toLowerCase() || '001';
+  const idSuffix =
+    String(user?.id || '0000')
+      .replace(/[^a-z0-9]/gi, '')
+      .slice(0, 4)
+      .toLowerCase() || '001';
+  if (s.riotName && s.riotTag) {
+    return sanitizePublicSlug(`${s.riotName}-${s.riotTag}`, idSuffix);
+  }
   const base =
-    (s.riotName && s.riotTag && `${s.riotName}_${s.riotTag}`) ||
+    s.riotName ||
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
     (user?.email ? user.email.split('@')[0] : '') ||
-    profile?.label ||
+    (profile?.label && profile.label !== 'Ana Hesap' ? profile.label : '') ||
     'agent';
-  const prefix = sanitizePublicSlug(base, idSuffix).slice(0, 24);
-  return sanitizePublicSlug(`${prefix}_${idSuffix}`, idSuffix);
+  return sanitizePublicSlug(base, idSuffix);
 }
 
 export function computeChallengeBadges(matches, settings, { includeDemo = false } = {}) {
