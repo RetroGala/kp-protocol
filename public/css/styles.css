@@ -5392,39 +5392,25 @@ body {
 /* ==================== 30-DAY CLIMB INTRO SHOWCASE ==================== */
 .intro-backdrop {
   z-index: 120;
-  background: rgba(5, 9, 14, 0.84);
+  background: rgba(5, 9, 14, 0.86);
   backdrop-filter: blur(8px);
 }
 
 .intro-modal {
   position: relative;
   width: 100%;
-  max-width: 680px;
-  overflow: hidden;
-  padding: 16px 20px 20px;
+  max-width: 860px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 20px 24px 22px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   background:
-    radial-gradient(circle at 12% 0%, rgba(255, 70, 85, 0.14), transparent 48%),
-    radial-gradient(circle at 90% 10%, rgba(0, 229, 160, 0.1), transparent 45%),
+    radial-gradient(circle at 10% 0%, rgba(255, 70, 85, 0.14), transparent 46%),
+    radial-gradient(circle at 90% 8%, rgba(0, 229, 160, 0.12), transparent 44%),
     var(--bg-panel);
   border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.intro-progress-track {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.intro-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--val-red), var(--amber), var(--emerald));
-  transition: width 0.18s linear;
 }
 
 .intro-top-bar {
@@ -5449,48 +5435,405 @@ body {
   color: var(--text-secondary);
 }
 
-.intro-hero-grid {
+.intro-story-tabs {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.intro-story-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(11, 18, 25, 0.6);
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.intro-story-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.intro-story-tab.is-active {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.08);
+  color: var(--text-primary);
+}
+
+.intro-story-tab.is-done {
+  color: var(--emerald);
+}
+
+.intro-story-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.intro-story-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--val-red), var(--cyan), var(--emerald));
+}
+
+.intro-story-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.intro-stage {
+  min-height: 340px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: rgba(11, 18, 25, 0.72);
+  border: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.intro-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: introFadeIn 0.28s ease;
+}
+
+@keyframes introFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.intro-scene-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.intro-scene-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.intro-scene-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+/* Chapter 1 & 2 grids */
+.intro-ch1-grid,
+.intro-ch2-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
   align-items: stretch;
 }
 
-.intro-rank-card {
+.intro-match-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.intro-match-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(20, 32, 44, 0.85);
+  border: 1px solid var(--border);
+  opacity: 0.25;
+  transform: translateX(-14px);
+  transition: opacity 0.35s ease, transform 0.35s ease, border-color 0.25s ease;
+}
+
+.intro-match-card.is-shown {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.intro-match-card.is-win.is-shown {
+  border-color: rgba(0, 229, 160, 0.38);
+}
+
+.intro-match-card.is-loss.is-shown {
+  border-color: rgba(255, 70, 85, 0.45);
+}
+
+.intro-match-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.intro-match-info strong {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.intro-match-info span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.intro-match-kp {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.intro-match-kp.pos { color: var(--emerald); }
+.intro-match-kp.neg { color: var(--val-red); }
+
+.intro-goal-card,
+.intro-stoploss-banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(20, 32, 44, 0.78);
+  border: 1px solid var(--border-strong);
+}
+
+.intro-goal-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.intro-goal-big,
+.intro-stoploss-big {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.intro-goal-big span {
+  font-size: 20px;
+  color: var(--text-muted);
+}
+
+.intro-stoploss-big {
+  color: #FCA5A5;
+}
+
+.intro-big-track {
+  height: 12px !important;
+}
+
+.intro-goal-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: rgba(0, 229, 160, 0.16);
+  color: var(--emerald);
+  border: 1px solid rgba(0, 229, 160, 0.42);
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.intro-goal-done-pill.is-shown {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.intro-stoploss-banner {
+  border-color: rgba(255, 46, 76, 0.25);
+  transition: border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.intro-stoploss-banner.is-triggered {
+  border-color: rgba(255, 46, 76, 0.65);
+  background: rgba(255, 46, 76, 0.12);
+  box-shadow: 0 0 24px rgba(255, 46, 76, 0.16);
+}
+
+.intro-stoploss-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #FCA5A5;
+  letter-spacing: 0.04em;
+}
+
+.intro-stoploss-msg {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Chapter 3 spacious 6x5 calendar */
+.intro-cal-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.intro-kpi-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(20, 32, 44, 0.85);
+  border: 1px solid var(--border);
+}
+
+.intro-kpi-pill span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.intro-kpi-pill strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.intro-big-cal {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.intro-big-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(20, 32, 44, 0.52);
+  border: 1px solid var(--border);
+  opacity: 0.38;
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.intro-big-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.intro-big-kp {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.intro-big-cell.is-goal {
+  opacity: 1;
+  background: rgba(0, 229, 160, 0.16);
+  border-color: rgba(0, 229, 160, 0.45);
+}
+
+.intro-big-cell.is-goal .intro-big-kp { color: var(--emerald); }
+
+.intro-big-cell.is-partial {
+  opacity: 1;
+  background: rgba(255, 184, 0, 0.14);
+  border-color: rgba(255, 184, 0, 0.42);
+}
+
+.intro-big-cell.is-partial .intro-big-kp { color: var(--amber); }
+
+.intro-big-cell.is-stoploss {
+  opacity: 1;
+  background: rgba(255, 46, 76, 0.2);
+  border-color: rgba(255, 46, 76, 0.6);
+}
+
+.intro-big-cell.is-stoploss .intro-big-kp { color: #FDA4AF; }
+
+/* Chapter 4 Rank Road Finale */
+.intro-road-wrap {
   position: relative;
+  padding: 14px 6px 4px;
+}
+
+.intro-road-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 0 40px 18px;
+  overflow: hidden;
+}
+
+.intro-road-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #EAB308, #38BDF8, #C084FC);
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.intro-road-nodes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.intro-road-node {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 14px;
+  gap: 5px;
+  padding: 12px 10px;
   border-radius: 14px;
-  background: rgba(11, 18, 25, 0.72);
-  border: 1px solid var(--border-strong);
+  background: rgba(20, 32, 44, 0.48);
+  border: 1px solid var(--border);
   text-align: center;
+  opacity: 0.38;
+  transform: translateY(6px);
+  transition: opacity 0.35s ease, transform 0.35s ease, border-color 0.35s ease, background 0.35s ease;
 }
 
-.intro-rank-up-tag {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(0, 229, 160, 0.18);
-  color: var(--emerald);
-  border: 1px solid rgba(0, 229, 160, 0.4);
+.intro-road-node.is-reached {
+  opacity: 1;
+  transform: translateY(0);
+  background: rgba(20, 32, 44, 0.92);
+  border-color: rgba(0, 229, 160, 0.42);
 }
 
-.intro-rank-visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.intro-rank-burst {
+.intro-road-node.is-reached .intro-road-emblem {
   animation: introRankBurst 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -5500,139 +5843,47 @@ body {
   100% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(0, 229, 160, 0.25)); }
 }
 
-.intro-rank-name {
+.intro-road-day {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.intro-road-rank {
   font-family: var(--font-display);
-  font-size: 21px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1.1;
 }
 
-.intro-rank-kp {
+.intro-road-kp {
   font-size: 12px;
   font-weight: 700;
-  color: var(--text-secondary);
+  color: var(--emerald);
 }
 
-.intro-goal-wrap {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 4px;
-}
-
-.intro-goal-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.intro-stats-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(11, 18, 25, 0.72);
-  border: 1px solid var(--border);
-}
-
-.intro-counters-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.intro-counter {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 7px 9px;
-  border-radius: 10px;
-  background: rgba(20, 32, 44, 0.78);
-  border: 1px solid var(--border);
-}
-
-.intro-counter-lbl {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
-
-.intro-counter strong {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.intro-cal-grid {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.intro-day-cell {
-  aspect-ratio: 1;
-  border-radius: 7px;
+.intro-finale-banner {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-muted);
-  background: rgba(26, 41, 56, 0.52);
-  border: 1px solid var(--border);
-  transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-
-.intro-day-cell.is-goal {
-  background: rgba(0, 229, 160, 0.18);
-  border-color: rgba(0, 229, 160, 0.48);
-  color: var(--emerald);
-}
-
-.intro-day-cell.is-partial {
-  background: rgba(255, 184, 0, 0.16);
-  border-color: rgba(255, 184, 0, 0.45);
-  color: var(--amber);
-}
-
-.intro-day-cell.is-stoploss {
-  background: rgba(255, 46, 76, 0.22);
-  border-color: rgba(255, 46, 76, 0.65);
-  color: #FDA4AF;
-}
-
-.intro-day-cell.is-active {
-  transform: scale(1.1);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.32);
-}
-
-.intro-caption {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(20, 32, 44, 0.85);
-  border: 1px solid var(--border-strong);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-align: center;
-}
-
-.intro-caption.is-warn {
-  background: rgba(255, 46, 76, 0.14);
-  border-color: rgba(255, 46, 76, 0.45);
-  color: #FCA5A5;
-}
-
-.intro-caption.is-finale {
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 12px;
   background: rgba(0, 229, 160, 0.14);
-  border-color: rgba(0, 229, 160, 0.45);
+  border: 1px solid rgba(0, 229, 160, 0.45);
   color: var(--emerald);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.intro-finale-banner.is-shown {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .intro-footer {
@@ -5649,20 +5900,50 @@ body {
   gap: 6px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .intro-modal {
+    max-height: 92dvh;
     padding: 14px 14px 16px;
-    gap: 10px;
+    gap: 12px;
   }
-  .intro-hero-grid {
+  .intro-story-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .intro-stage {
+    min-height: 0;
+    padding: 14px 12px;
+  }
+  .intro-scene-title {
+    font-size: 20px;
+  }
+  .intro-ch1-grid,
+  .intro-ch2-grid {
     grid-template-columns: 1fr;
   }
-  .intro-rank-card {
-    padding: 12px;
+  .intro-cal-kpis {
+    grid-template-columns: 1fr;
+    gap: 6px;
   }
-  .intro-cal-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  .intro-big-cal {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
+  }
+  .intro-big-cell {
+    flex-direction: column;
+    padding: 6px 4px;
+    gap: 2px;
+  }
+  .intro-road-track {
+    margin: 0 12px 12px;
+  }
+  .intro-road-nodes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .intro-finale-banner {
+    font-size: 15px;
+    text-align: center;
   }
   .intro-footer {
     flex-direction: column;
