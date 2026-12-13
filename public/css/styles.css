@@ -1894,12 +1894,9 @@ input[type="number"]::-webkit-inner-spin-button {
   gap: 7px;
   padding: 11px 13px;
   border-radius: 12px;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--rank-color, #38BDF8) 11%, rgba(15, 25, 35, 0.92)),
-    rgba(11, 18, 25, 0.94)
-  );
-  border: 1px solid color-mix(in srgb, var(--rank-color, #38BDF8) 28%, rgba(236, 232, 225, 0.08));
+  background: linear-gradient(155deg, rgba(20, 33, 46, 0.95), rgba(11, 18, 25, 0.96));
+  border: 1px solid rgba(236, 232, 225, 0.1);
+  border-left: 3px solid var(--rank-color, #38BDF8);
   text-align: left;
   color: var(--text-primary);
   font-family: var(--font-body);
@@ -3550,7 +3547,7 @@ body {
 .hero-bar {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr) minmax(0, 0.9fr);
-  align-items: center;
+  align-items: stretch;
   background: linear-gradient(135deg, rgba(20, 32, 44, 0.94), rgba(15, 25, 35, 0.92));
   border: 1px solid rgba(236, 232, 225, 0.09);
   border-radius: var(--radius-lg);
@@ -3565,15 +3562,6 @@ body {
   gap: 14px;
   min-width: 0;
   position: relative;
-}
-
-.hero-zone.hero-rank {
-  background: radial-gradient(
-    circle at 0% 50%,
-    color-mix(in srgb, var(--rank-color, #38BDF8) 14%, transparent),
-    transparent 70%
-  );
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
 }
 
 .hero-zone + .hero-zone::before {
