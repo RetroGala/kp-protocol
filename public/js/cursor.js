@@ -18,6 +18,8 @@ const MAGNETIC_SEL = [
   '.settings-rank-card.is-picker',
   '.target-rank-trigger',
   '.rank-grid-opt',
+  '.kp-select-trigger:not(:disabled)',
+  '.kp-select-opt',
   '.tag-chip',
   '.seg-btn',
   '.subtab-btn',
