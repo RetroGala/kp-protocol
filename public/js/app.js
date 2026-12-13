@@ -1045,7 +1045,7 @@ function applyDetailsToMatch(existing, det) {
 }
 
 // ==================== HENRIKDEV SYNC ====================
-async function handleApiSync({ silent = false } = {}) {
+async function handleApiSync({ silent = false, forceClean = false } = {}) {
   if (!silent) cancelAutoResume();
   const profile = activeProfile();
   const btn = document.getElementById('btnSync');
@@ -1074,6 +1074,12 @@ async function handleApiSync({ silent = false } = {}) {
   btn.classList.add('btn-syncing');
 
   try {
+    if (forceClean) {
+      profile.matches = [];
+      profile.settings.puuid = null;
+      profile.settings.lastSyncAt = null;
+    }
+
     const existingKnownMatchIds = profile.matches
       .filter((m) => m.source === 'api' && m.matchId)
       .map((m) => m.matchId);
@@ -1084,8 +1090,9 @@ async function handleApiSync({ silent = false } = {}) {
       .filter((m) => m.matchId && m.detailUnavailable)
       .map((m) => m.matchId);
     const usingSharedQuota = !apiKey && canUseServerKey;
+    const wasIncremental = !forceClean && usingSharedQuota && existingKnownMatchIds.length > 0;
 
-    const result = await syncFromHenrikApi({
+    let result = await syncFromHenrikApi({
       riotName,
       riotTag,
       region,
@@ -1093,7 +1100,7 @@ async function handleApiSync({ silent = false } = {}) {
       apiKey,
       allowServerKey: canUseServerKey,
       existingKnownMatchIds,
-      incremental: usingSharedQuota && existingKnownMatchIds.length > 0,
+      incremental: wasIncremental,
       existingMissingMatchIds,
       unavailableMatchIds,
       maxLookups: usingSharedQuota ? 0 : silent ? 4 : 10,
@@ -1103,10 +1110,52 @@ async function handleApiSync({ silent = false } = {}) {
     });
 
     const prevPuuid = profile.settings.puuid;
-    if (prevPuuid && result.puuid && prevPuuid !== result.puuid) {
+    const existingApi = profile.matches.filter((m) => m && m.source === 'api' && m.matchId);
+    const fetchedIds = new Set((result.matches || []).map((m) => m.matchId).filter(Boolean));
+    const fetchedDates = (result.matches || []).map((m) => m.date).filter(Boolean).sort();
+    const oldestFetchedDate = fetchedDates[0] || '';
+    const foreignAfterOldest = oldestFetchedDate
+      ? existingApi.filter((m) => m.date && m.date > oldestFetchedDate && !fetchedIds.has(m.matchId))
+      : [];
+    const overlapCount = existingApi.filter((m) => fetchedIds.has(m.matchId)).length;
+    const latestExistingDate = existingApi.map((m) => m.date).filter(Boolean).sort().pop() || '';
+    const zeroOverlapInWindow =
+      existingApi.length > 0 &&
+      fetchedIds.size > 0 &&
+      overlapCount === 0 &&
+      latestExistingDate >= oldestFetchedDate;
+    const puuidMismatch = Boolean(prevPuuid && result.puuid && prevPuuid !== result.puuid);
+
+    let cleanedForeignCount = 0;
+    let forceCloudReconcile = Boolean(forceClean);
+
+    if (!forceClean && (puuidMismatch || foreignAfterOldest.length > 0 || zeroOverlapInWindow)) {
+      cleanedForeignCount = profile.matches.length;
       profile.matches = [];
-      profile.settings.challengeStartDate = getTodayKey();
+      forceCloudReconcile = true;
+      if (puuidMismatch) {
+        profile.settings.challengeStartDate = getTodayKey();
+      }
+      if (wasIncremental) {
+        result = await syncFromHenrikApi({
+          riotName,
+          riotTag,
+          region,
+          platform: platform || 'pc',
+          apiKey,
+          allowServerKey: canUseServerKey,
+          existingKnownMatchIds: [],
+          incremental: false,
+          existingMissingMatchIds: [],
+          unavailableMatchIds: [],
+          maxLookups: usingSharedQuota ? 0 : silent ? 4 : 10,
+          onProgress: (msg) => {
+            if (!silent && labelEl) labelEl.textContent = msg;
+          },
+        });
+      }
     }
+
     if (result.puuid) {
       profile.matches = profile.matches.filter((m) => !m.puuid || m.puuid === result.puuid);
       profile.settings.puuid = result.puuid;
@@ -1159,15 +1208,35 @@ async function handleApiSync({ silent = false } = {}) {
     persistAndRender();
     await checkMilestonesAndNotify(profile);
 
+    if (forceCloudReconcile) {
+      const cloudUser = getCloudUser();
+      if (cloudUser) {
+        try {
+          await pushCloudState(cloudUser.id, rootState, { forceFull: true });
+          await syncPublicSnapshotInBackground({ ensureCreated: true });
+        } catch (cloudErr) {
+          console.warn('Temiz senkronizasyon bulut güncellemesi başarısız:', cloudErr?.message || cloudErr);
+        }
+      }
+    }
+
     const stillMissing = profile.matches.filter(isApiMatchIncomplete).length;
     if (!silent) {
       const parts = [];
       if (addedCount > 0) parts.push(`${addedCount} yeni maç eklendi`);
       if (enrichedCount > 0) parts.push(`${enrichedCount} maç detayı tamamlandı`);
-      let summaryMsg =
-        parts.length > 0
-          ? `Senkronize edildi! ${parts.join(', ')} (Arşivden toplam ${result.totalFetched} maç tarandı).`
-          : `Güncel! Mevcut rank/KP yenilendi (Arşivde ${result.totalFetched} maç kontrol edildi).`;
+      let summaryMsg;
+      if (cleanedForeignCount > 0 || forceClean) {
+        summaryMsg =
+          getLang() === 'tr'
+            ? `Önceki/yabancı hesap maçları temizlendi ve ${result.totalFetched} maç bu hesap için yeniden senkronize edildi (${addedCount} maç eklendi).`
+            : `Previous account matches cleared and ${result.totalFetched} matches re-synced cleanly (${addedCount} added).`;
+      } else {
+        summaryMsg =
+          parts.length > 0
+            ? `Senkronize edildi! ${parts.join(', ')} (Arşivden toplam ${result.totalFetched} maç tarandı).`
+            : `Güncel! Mevcut rank/KP yenilendi (Arşivde ${result.totalFetched} maç kontrol edildi).`;
+      }
 
       if (stillMissing > 0 && result.rateLimited) {
         const waitSec = result.retryAfterSeconds || 60;
@@ -1196,9 +1265,6 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
   const profile = activeProfile();
   const { riotName, riotTag, region, puuid } = profile.settings;
   const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
-  if (silent && !apiKey) {
-    return { ok: false, error: 'byok_required' };
-  }
   const canUseServerKey = getCloudConfig().hasServerHenrikKey;
 
   if (!riotName || !riotTag || (!apiKey && !canUseServerKey)) {
@@ -2477,6 +2543,12 @@ function bindEvents() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Yedek dosyası indirildi (API anahtarı ve Webhook URL hariç tutuldu).', 'success');
+  });
+
+  // Clean Re-Sync: wipe active profile matches and pull a fresh full archive for the active Riot ID
+  document.getElementById('btnResyncClean')?.addEventListener('click', () => {
+    closeModal('settingsModal');
+    handleApiSync({ silent: false, forceClean: true });
   });
 
   // Factory Reset: clear local storage, session storage, SW caches & sign out on this device
