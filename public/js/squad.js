@@ -69,6 +69,9 @@ export function renderSquadView({
   searchResults = [],
   searchLoading = false,
   searchHasRun = false,
+  pendingVerification = null,
+  verifyBusy = false,
+  verifyMessage = '',
 }) {
   if (!container) return;
 
@@ -82,17 +85,78 @@ export function renderSquadView({
 
   const effectiveSlug =
     mySnapshot?.slug || (user ? getDefaultPublicSlug(profile, user) : 'player');
-  const isPublic = Boolean(mySnapshot?.is_public);
+  const isVerified = Boolean(mySnapshot?.is_verified);
+  const isPublic = isVerified && Boolean(mySnapshot?.is_public);
   const publicUrl = `${getBaseShareUrl()}?u=${encodeURIComponent(effectiveSlug)}`;
+
+  let verifyBoxHtml = '';
+  if (user) {
+    if (isVerified) {
+      verifyBoxHtml = `
+        <div class="verify-box is-verified">
+          <div class="verify-status-row">
+            <span class="verify-status-pill is-verified">${ICONS.shield} <span>${esc(t('verifyBadgeVerified'))}</span></span>
+            <strong>${esc(mySnapshot.verified_riot_id || '')}</strong>
+          </div>
+          <p class="form-hint">${esc(t('verifyDoneHint'))}</p>
+        </div>
+      `;
+    } else if (pendingVerification && pendingVerification.requiredCard) {
+      const card = pendingVerification.requiredCard;
+      const cardName = isTr ? card.nameTr : card.nameEn;
+      verifyBoxHtml = `
+        <div class="verify-box is-pending">
+          <div class="verify-status-row">
+            <span class="verify-status-pill is-pending">${esc(t('verifyBadgePending'))}</span>
+            <strong>${esc(pendingVerification.riot_name)}#${esc(pendingVerification.riot_tag)}</strong>
+          </div>
+          <div class="verify-card-preview">
+            <img class="verify-card-img" src="${esc(card.artUrl)}" alt="${esc(cardName)}" />
+            <div class="verify-card-copy">
+              <div class="verify-card-name">${esc(cardName)}</div>
+              <p class="form-hint">${esc(t('verifyStepInstructions', { card: cardName }))}</p>
+            </div>
+          </div>
+          ${verifyMessage ? `<div class="verify-inline-msg">${esc(verifyMessage)}</div>` : ''}
+          <div class="verify-actions-row">
+            <button type="button" id="btnCheckRiotVerify" class="btn btn-sm btn-primary btn-rounded" ${verifyBusy ? 'disabled' : ''}>
+              <span>${esc(verifyBusy ? t('verifyChecking') : t('btnCheckVerify'))}</span>
+            </button>
+            <button type="button" id="btnStartRiotVerify" class="btn btn-sm btn-ghost btn-rounded" ${verifyBusy ? 'disabled' : ''}>
+              <span>${esc(t('btnSwapCard'))}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      verifyBoxHtml = `
+        <div class="verify-box is-unverified">
+          <div class="verify-status-row">
+            <span class="verify-status-pill is-unverified">${esc(t('verifyBadgeRequired'))}</span>
+          </div>
+          <p class="form-hint">${esc(t('verifyIntroHint'))}</p>
+          ${verifyMessage ? `<div class="verify-inline-msg">${esc(verifyMessage)}</div>` : ''}
+          <div class="verify-actions-row">
+            <button type="button" id="btnStartRiotVerify" class="btn btn-sm btn-api-shortcut btn-rounded" ${verifyBusy ? 'disabled' : ''}>
+              <span class="icon-slot" style="width:14px;height:14px;">${ICONS.shield}</span>
+              <span>${esc(verifyBusy ? t('verifyChecking') : t('btnStartVerify'))}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+  }
 
   // 1. Challenge & Public Profile Left Column
   const publicProfileCardHtml = user
     ? `
+      ${verifyBoxHtml}
       <form id="publicProfileForm" class="public-profile-form">
-        <label class="checkbox-row public-toggle-row">
-          <input type="checkbox" id="togglePublicProfile" ${isPublic ? 'checked' : ''} />
+        <label class="checkbox-row public-toggle-row ${isVerified ? '' : 'is-disabled'}">
+          <input type="checkbox" id="togglePublicProfile" ${isPublic ? 'checked' : ''} ${isVerified ? '' : 'disabled'} />
           <span>${esc(t('pubToggleLabel'))}</span>
         </label>
+        ${!isVerified ? `<span class="form-hint">${esc(t('verifyCheckboxHint'))}</span>` : ''}
         <div class="form-group">
           <label class="form-label" for="publicSlugInput">${esc(t('pubSlugLabel'))}</label>
           <div class="slug-input-row">
@@ -264,6 +328,13 @@ export function renderSquadView({
                 <div class="lb-player-meta">
                   <div class="lb-player-name">
                     <span>${esc(name)}</span>
+                    ${
+                      snap?.is_verified
+                        ? `<span class="verified-check-badge" title="${esc(t('verifyBadgeVerified'))}">✓</span>`
+                        : snap
+                        ? `<span class="unverified-tag">${esc(t('verifyUnverifiedShort'))}</span>`
+                        : ''
+                    }
                     ${isMe ? `<span class="lb-me-tag">${isTr ? 'SEN' : 'YOU'}</span>` : ''}
                     ${pubBtn}
                   </div>
@@ -405,7 +476,10 @@ export function renderSquadView({
                               ${rankPosHtml}
                               ${renderRankVisual(r, 28)}
                               <div class="pub-search-meta">
-                                <div class="pub-search-name">${esc(item.display_name)}</div>
+                                <div class="pub-search-name">
+                                  <span>${esc(item.display_name)}</span>
+                                  <span class="verified-check-badge" title="${esc(t('verifyBadgeVerified'))}">✓</span>
+                                </div>
                                 <div class="pub-search-sub">${esc(getRankLabel(r))} (${item.current_kp ?? 0} KP) • ${esc(t('pubActiveDaysShort', { n: activeDays }))}</div>
                               </div>
                             </div>
@@ -513,7 +587,14 @@ export function renderPublicProfileView({
         ${renderRankVisual(rank, 64)}
         <div class="pub-hero-identity">
           <div class="pub-hero-kicker">${esc(getRankLabel(rank))} • ${snapshot.current_kp ?? 0} KP</div>
-          <h2 class="pub-hero-name">${esc(snapshot.display_name)}</h2>
+          <h2 class="pub-hero-name">
+            <span>${esc(snapshot.display_name)}</span>
+            ${
+              snapshot.is_verified !== false
+                ? `<span class="verified-check-badge is-lg" title="${esc(t('verifyBadgeVerified'))}">✓ ${esc(t('verifyBadgeVerified'))}</span>`
+                : ''
+            }
+          </h2>
           <div class="pub-hero-chips">
             <span class="hero-streak-pill">🔥 ${esc(t('heroStreakPill', { n: snapshot.current_streak || 0 }))}</span>
             <span class="pub-chip">${esc(t('pubDailyGoal'))}: +${snapshot.daily_goal || 25} KP</span>
