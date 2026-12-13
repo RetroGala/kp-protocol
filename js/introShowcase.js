@@ -12,38 +12,39 @@ const BASE_RANK_ID = 12; // Altın 1 / Gold 1 (0 KP -> 1200 abs KP)
 const RING_RADIUS = 84;
 const RING_CIRC = 2 * Math.PI * RING_RADIUS; // ~527.79
 
-// 30 simulated days summing to +750 KP (27 goal days, 2 partial, 1 Stop-Loss on Day 4)
+// 30 simulated days summing to +750 KP (27 goal days, 2 partial, 1 Stop-Loss on Day 4),
+// each split into 2 discrete matches with varied Match 1 / Match 2 proportions.
 const SIM_DAYS = [
-  { day: 1, kp: 28, type: 'goal', delay: 760 },
-  { day: 2, kp: 26, type: 'goal', delay: 760 },
-  { day: 3, kp: 31, type: 'goal', delay: 760 },
-  { day: 4, kp: -30, type: 'stoploss', delay: 1450 },
-  { day: 5, kp: 27, type: 'goal', delay: 290 },
-  { day: 6, kp: 29, type: 'goal', delay: 280 },
-  { day: 7, kp: 30, type: 'goal', delay: 280 },
-  { day: 8, kp: 16, type: 'partial', delay: 280 },
-  { day: 9, kp: 28, type: 'goal', delay: 280 },
-  { day: 10, kp: 31, type: 'goal', delay: 280 },
-  { day: 11, kp: 25, type: 'goal', delay: 280 },
-  { day: 12, kp: 27, type: 'goal', delay: 280 },
-  { day: 13, kp: 26, type: 'goal', delay: 460 },
-  { day: 14, kp: 29, type: 'goal', delay: 280 },
-  { day: 15, kp: 26, type: 'goal', delay: 280 },
-  { day: 16, kp: 28, type: 'goal', delay: 280 },
-  { day: 17, kp: 18, type: 'partial', delay: 280 },
-  { day: 18, kp: 29, type: 'goal', delay: 280 },
-  { day: 19, kp: 30, type: 'goal', delay: 280 },
-  { day: 20, kp: 26, type: 'goal', delay: 280 },
-  { day: 21, kp: 25, type: 'goal', delay: 280 },
-  { day: 22, kp: 28, type: 'goal', delay: 280 },
-  { day: 23, kp: 31, type: 'goal', delay: 280 },
-  { day: 24, kp: 26, type: 'goal', delay: 280 },
-  { day: 25, kp: 27, type: 'goal', delay: 460 },
-  { day: 26, kp: 29, type: 'goal', delay: 280 },
-  { day: 27, kp: 25, type: 'goal', delay: 280 },
-  { day: 28, kp: 26, type: 'goal', delay: 280 },
-  { day: 29, kp: 28, type: 'goal', delay: 280 },
-  { day: 30, kp: 25, type: 'goal', delay: 460 },
+  { day: 1, kp: 28, chunks: [15, 13], type: 'goal', delay: 880 },
+  { day: 2, kp: 26, chunks: [6, 20], type: 'goal', delay: 880 },
+  { day: 3, kp: 31, chunks: [22, 9], type: 'goal', delay: 880 },
+  { day: 4, kp: -30, chunks: [-13, -17], type: 'stoploss', delay: 1450 },
+  { day: 5, kp: 27, chunks: [8, 19], type: 'goal', delay: 340 },
+  { day: 6, kp: 29, chunks: [21, 8], type: 'goal', delay: 340 },
+  { day: 7, kp: 30, chunks: [12, 18], type: 'goal', delay: 340 },
+  { day: 8, kp: 16, chunks: [5, 11], type: 'partial', delay: 340 },
+  { day: 9, kp: 28, chunks: [23, 5], type: 'goal', delay: 340 },
+  { day: 10, kp: 31, chunks: [10, 21], type: 'goal', delay: 340 },
+  { day: 11, kp: 25, chunks: [19, 6], type: 'goal', delay: 340 },
+  { day: 12, kp: 27, chunks: [7, 20], type: 'goal', delay: 340 },
+  { day: 13, kp: 26, chunks: [17, 9], type: 'goal', delay: 520 },
+  { day: 14, kp: 29, chunks: [22, 7], type: 'goal', delay: 340 },
+  { day: 15, kp: 26, chunks: [5, 21], type: 'goal', delay: 340 },
+  { day: 16, kp: 28, chunks: [14, 14], type: 'goal', delay: 340 },
+  { day: 17, kp: 18, chunks: [13, 5], type: 'partial', delay: 340 },
+  { day: 18, kp: 29, chunks: [9, 20], type: 'goal', delay: 340 },
+  { day: 19, kp: 30, chunks: [23, 7], type: 'goal', delay: 340 },
+  { day: 20, kp: 26, chunks: [11, 15], type: 'goal', delay: 340 },
+  { day: 21, kp: 25, chunks: [18, 7], type: 'goal', delay: 340 },
+  { day: 22, kp: 28, chunks: [6, 22], type: 'goal', delay: 340 },
+  { day: 23, kp: 31, chunks: [21, 10], type: 'goal', delay: 340 },
+  { day: 24, kp: 26, chunks: [13, 13], type: 'goal', delay: 340 },
+  { day: 25, kp: 27, chunks: [22, 5], type: 'goal', delay: 520 },
+  { day: 26, kp: 29, chunks: [8, 21], type: 'goal', delay: 340 },
+  { day: 27, kp: 25, chunks: [16, 9], type: 'goal', delay: 340 },
+  { day: 28, kp: 26, chunks: [20, 6], type: 'goal', delay: 340 },
+  { day: 29, kp: 28, chunks: [7, 21], type: 'goal', delay: 340 },
+  { day: 30, kp: 25, chunks: [19, 6], type: 'goal', delay: 520 },
 ];
 
 // Precompute exact timeline intervals and cumulative totals
@@ -254,7 +255,10 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
 
           <div class="intro-daily-card">
             <div class="intro-goal-row">
-              <span>${t('introGoalBarLabel')}</span>
+              <span class="intro-goal-label">
+                <span>${t('introGoalBarLabel')}</span>
+                <span id="introMatchChip" class="intro-match-chip" hidden></span>
+              </span>
               <strong id="introDailyVal">+0 / +25 KP</strong>
             </div>
             <div class="progress-track intro-big-track">
@@ -274,7 +278,12 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
       </div>
 
       <div class="intro-footer">
-        <button type="button" id="btnIntroStart" class="btn btn-primary btn-rounded">
+        <button
+          type="button"
+          id="btnIntroStart"
+          class="btn btn-primary btn-rounded"
+          ${isFirstVisit ? 'disabled aria-disabled="true"' : ''}
+        >
           <span>${t('introBtnStart')}</span>
         </button>
         <div class="intro-footer-secondary">
@@ -307,6 +316,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   const streakPillEl = document.getElementById('introStreakPill');
   const dailyValEl = document.getElementById('introDailyVal');
   const dailyBarEl = document.getElementById('introDailyBar');
+  const matchChipEl = document.getElementById('introMatchChip');
   const storyEl = document.getElementById('introRingStory');
   const ribbonGoalsEl = document.getElementById('introRibbonGoals');
 
@@ -367,6 +377,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
     let animStartTs = 0;
     let lastRankId = BASE_RANK_ID;
     let lastStepDay = -1;
+    let lastChunkKey = '';
     let burstHideAt = 0;
 
     if (ringEmblemEl) ringEmblemEl.innerHTML = renderRankVisual(startRank, 58);
@@ -376,6 +387,10 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
     }
     if (ringBurstEl) ringBurstEl.hidden = true;
     if (shockEl) shockEl.hidden = true;
+    if (matchChipEl) {
+      matchChipEl.hidden = true;
+      matchChipEl.textContent = '';
+    }
     modal.querySelectorAll('.intro-ribbon-cell').forEach((c) => {
       c.className = 'intro-ribbon-cell';
     });
@@ -394,11 +409,30 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
       const step = TIMELINE[stepIdx];
       const dur = Math.max(1, step.endMs - step.startMs);
       const localT = Math.max(0, Math.min(1, (elapsed - step.startMs) / dur));
-      const fillLinear = Math.min(1, localT / 0.74);
-      const easedFill = 1 - Math.pow(1 - fillLinear, 2);
+      const [m1, m2] = step.chunks;
 
-      // Interpolate live total KP & per-day bar value at 60fps
-      const liveDelta = step.kp * easedFill;
+      // Discrete 2-match phase per day: 0 = day reset, 1 = Match 1 snap, 2 = Match 2 snap
+      let chunkPhase = 2;
+      if (elapsed < TOTAL_DURATION_MS) {
+        if (localT < 0.08) chunkPhase = 0;
+        else if (localT < 0.52) chunkPhase = 1;
+        else chunkPhase = 2;
+      }
+
+      // Sync RR SVG Ring & net KP to the same 2 match impulses (85ms ease-out snap per match)
+      const snapFrac = Math.min(0.22, 85 / dur);
+      let liveDelta = 0;
+      if (elapsed >= TOTAL_DURATION_MS) {
+        liveDelta = step.kp;
+      } else if (localT >= 0.52) {
+        const t2 = Math.min(1, (localT - 0.52) / snapFrac);
+        const e2 = 1 - Math.pow(1 - t2, 2);
+        liveDelta = m1 + m2 * e2;
+      } else if (localT >= 0.08) {
+        const t1 = Math.min(1, (localT - 0.08) / snapFrac);
+        const e1 = 1 - Math.pow(1 - t1, 2);
+        liveDelta = m1 * e1;
+      }
       const liveCum = step.cumBefore + liveDelta;
       const roundedLiveCum = Math.round(liveCum);
       const { rank, kpInTier, exactPct } = rankStateForLiveCum(liveCum);
@@ -442,22 +476,51 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         ringBurstEl.hidden = true;
       }
 
-      // Per-day 0% -> 100% animated Daily +25 KP Goal Bar
-      if (dailyBarEl && dailyValEl) {
-        const curDayVal = Math.round(liveDelta);
-        if (step.type === 'stoploss') {
-          const pct = Math.min(100, Math.round((Math.abs(liveDelta) / 30) * 100));
-          dailyBarEl.className = 'progress-fill red';
-          dailyBarEl.style.width = `${pct}%`;
-          dailyValEl.textContent = `${curDayVal} KP (${t('introStopLossBadge')})`;
-          dailyValEl.className = 'text-red';
+      // Discrete 2-chunk instant jump for Daily +25 KP Goal Bar (no linear sweep)
+      const chunkKey = `${step.day}:${chunkPhase}`;
+      if (chunkKey !== lastChunkKey && dailyBarEl && dailyValEl) {
+        lastChunkKey = chunkKey;
+        const denom = step.type === 'stoploss' ? 30 : 25;
+        if (chunkPhase === 0) {
+          dailyBarEl.className = `progress-fill ${step.type === 'stoploss' ? 'red' : 'amber'}`;
+          dailyBarEl.style.width = '0%';
+          dailyValEl.textContent = step.type === 'stoploss' ? '0 KP' : '+0 / +25 KP';
+          dailyValEl.className = '';
+          if (matchChipEl) {
+            matchChipEl.hidden = true;
+            matchChipEl.textContent = '';
+          }
         } else {
-          const pct = Math.min(100, Math.round((Math.max(0, liveDelta) / 25) * 100));
-          const isGoalNow = curDayVal >= 25;
-          dailyBarEl.className = `progress-fill ${isGoalNow ? 'green' : 'amber'}`;
+          const discreteDayKp = chunkPhase === 1 ? m1 : m1 + m2;
+          const matchDelta = chunkPhase === 1 ? m1 : m2;
+          const pct = Math.min(100, Math.round((Math.abs(discreteDayKp) / denom) * 100));
+          const isGoalNow = step.type !== 'stoploss' && discreteDayKp >= 25;
+
+          dailyBarEl.className = `progress-fill ${
+            step.type === 'stoploss' ? 'red' : isGoalNow ? 'green' : 'amber'
+          }`;
           dailyBarEl.style.width = `${pct}%`;
-          dailyValEl.textContent = `+${curDayVal} / +25 KP`;
-          dailyValEl.className = isGoalNow ? 'text-green' : '';
+          dailyBarEl.classList.remove('intro-bar-snap');
+          void dailyBarEl.offsetWidth;
+          dailyBarEl.classList.add('intro-bar-snap');
+
+          if (step.type === 'stoploss') {
+            dailyValEl.textContent =
+              chunkPhase === 2 ? `${discreteDayKp} KP (${t('introStopLossBadge')})` : `${discreteDayKp} KP`;
+            dailyValEl.className = 'text-red';
+          } else {
+            dailyValEl.textContent = `+${discreteDayKp} / +25 KP`;
+            dailyValEl.className = isGoalNow ? 'text-green' : '';
+          }
+
+          if (matchChipEl) {
+            const matchNum = chunkPhase === 1 ? (isTr ? '1. Maç' : 'M1') : isTr ? '2. Maç' : 'M2';
+            matchChipEl.textContent = `${matchNum} ${matchDelta > 0 ? `+${matchDelta}` : matchDelta}`;
+            matchChipEl.className = `intro-match-chip ${
+              step.type === 'stoploss' ? 'is-neg' : isGoalNow ? 'is-goal' : ''
+            }`;
+            matchChipEl.hidden = false;
+          }
         }
       }
 
@@ -519,6 +582,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   if (isFirstVisit) {
     const cdEl = document.getElementById('introSkipCountdown');
     const closeBtn = document.getElementById('btnIntroClose');
+    const startBtn = document.getElementById('btnIntroStart');
     skipTimers.push(
       setTimeout(() => {
         if (cdEl) cdEl.textContent = `${t('introBtnSkip')} (2s)`;
@@ -530,6 +594,10 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         closeLocked = false;
         if (cdEl) cdEl.hidden = true;
         if (closeBtn) closeBtn.hidden = false;
+        if (startBtn) {
+          startBtn.disabled = false;
+          startBtn.removeAttribute('aria-disabled');
+        }
       }, 3000)
     );
   }
@@ -550,6 +618,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   document.addEventListener('keydown', escHandler);
 
   document.getElementById('btnIntroStart')?.addEventListener('click', () => {
+    if (closeLocked) return;
     closeIntroShowcase();
     if (typeof onStartClick === 'function') onStartClick();
   });

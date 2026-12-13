@@ -5613,8 +5613,59 @@ body {
   color: var(--text-secondary);
 }
 
+.intro-goal-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.intro-match-chip {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #FCD34D;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.intro-match-chip.is-goal {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.38);
+  color: var(--emerald);
+}
+
+.intro-match-chip.is-neg {
+  background: rgba(255, 70, 85, 0.16);
+  border-color: rgba(255, 70, 85, 0.4);
+  color: #FCA5A5;
+}
+
 .intro-big-track {
   height: 11px !important;
+}
+
+.intro-bar-snap {
+  animation: introBarSnap 0.16s ease-out;
+}
+
+@keyframes introBarSnap {
+  0% {
+    filter: brightness(1.65);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+.intro-modal #btnIntroStart:disabled {
+  opacity: 0.42;
+  filter: grayscale(0.35);
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .intro-ring-story {
