@@ -27,6 +27,7 @@ import { buildShareCard, downloadShareBlob } from './shareCard.js';
 import {
   checkRiotVerification,
   createSquad,
+  deleteCloudAccount,
   fetchMySnapshot,
   fetchMySquadsWithMembers,
   fetchPendingVerification,
@@ -172,13 +173,13 @@ function formatAuthError(err, isTr) {
   }
   if (code.includes('manual_linking_disabled') || msg.includes('manual linking is disabled')) {
     return isTr
-      ? 'Manuel hesap bağlama Supabase Auth ayarlarında kapalı. Supabase Dashboard → Authentication → Settings üzerinden "Allow manual linking" seçeneğini açmalısın.'
-      : 'Manual identity linking is disabled in Supabase Auth Settings. Enable "Allow manual linking" under Supabase Dashboard → Authentication → Settings.';
+      ? 'Manuel hesap bağlama Supabase ayarlarında kapalı. Proje sahibi Supabase Dashboard → Authentication → Sign In / Providers → User Signups altından "Allow manual linking" seçeneğini açıp Save demelidir.'
+      : 'Manual identity linking is disabled in Supabase. Enable "Allow manual linking" under Authentication → Sign In / Providers → User Signups and click Save.';
   }
   if (code.includes('identity_already_exists') || msg.includes('already linked')) {
     return isTr
-      ? 'Bu Discord veya Google hesabı zaten başka bir KP // PROTOCOL kullanıcısına bağlı. Önce diğer hesaptan kaldır veya boş hesabı sil.'
-      : 'This Discord or Google account is already linked to another KP // PROTOCOL user.';
+      ? 'Bu Discord/Google hesabı zaten başka bir KP // PROTOCOL kullanıcısına bağlı. Çözüm: Çıkış yap → o boş hesaba gir → "Bu Bulut Hesabını Kalıcı Olarak Sil" de → ana hesabına dönüp yeniden "Bağla"ya bas.'
+      : 'This Discord/Google account is already linked to another user. Fix: Sign out → sign into that extra account → click "Delete This Cloud Account Permanently" → return to your main account and link again.';
   }
   if (code.includes('single_identity_not_deletable') || msg.includes('at least one identity')) {
     return isTr
@@ -2337,6 +2338,51 @@ function bindEvents() {
       showToast(isTr ? 'Bulut oturumundan çıkış yapıldı.' : 'Signed out of Supabase Cloud.', 'info');
     } catch (err) {
       showToast(err?.message || 'Çıkış yapılamadı.', 'error');
+    }
+  });
+
+  document.getElementById('btnDeleteCloudAccount')?.addEventListener('click', async () => {
+    const user = getCloudUser();
+    if (!user) return;
+    const isTr = getLang() === 'tr';
+    const realMatches = rootState.profiles.reduce(
+      (sum, p) => sum + (p.isDemoMode ? 0 : (p.matches || []).filter((m) => m.source !== 'demo').length),
+      0
+    );
+    const identifier = user.email || user.user_metadata?.full_name || user.user_metadata?.name || user.id;
+    const promptText = t('deleteCloudAccountPrompt', {
+      account: identifier,
+      matches: realMatches,
+    });
+    const typed = window.prompt(promptText, '');
+    if (typed === null) return;
+    const norm = typed.trim().toUpperCase();
+    const accepted = isTr ? norm === 'SİL' || norm === 'SIL' : norm === 'DELETE';
+    if (!accepted) {
+      showToast(t('deleteCloudAccountCancelled'), 'warn');
+      return;
+    }
+
+    const btn = document.getElementById('btnDeleteCloudAccount');
+    if (btn) btn.disabled = true;
+    try {
+      await deleteCloudAccount();
+      lastSyncedUserId = null;
+      myPublicSnapshot = null;
+      mySquads = [];
+      activeSquadId = null;
+      pendingVerification = null;
+      verifyBusy = false;
+      verifyMessage = '';
+      lastServerSnapshotSyncAt = 0;
+      lastServerSnapshotIdentity = '';
+      renderAll();
+      document.getElementById('authModal').hidden = false;
+      showToast(t('deleteCloudAccountSuccess'), 'success');
+    } catch (err) {
+      showToast(err?.message || (isTr ? 'Bulut hesabı silinemedi.' : 'Failed to delete cloud account.'), 'error');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 
