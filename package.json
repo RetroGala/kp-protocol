@@ -1,5 +1,8 @@
 {
   "name": "kp-protocol",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@vercel/schedules": "^0.0.4"
+  }
 }

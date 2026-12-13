@@ -444,6 +444,7 @@
                 <option value="15" data-i18n="optSync15">Her 15 dakikada bir</option>
               </select>
               <span id="autoSyncByokHint" class="form-hint form-hint-warn" data-i18n="hintAutoSyncByok" hidden>Arka plan otomatik kontrolü için yukarıda kendi HenrikDev API anahtarını eklemen gerekir.</span>
+              <div id="cloudAutoSyncStatus" class="cloud-autosync-status" hidden></div>
             </div>
             <div class="form-group">
               <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
@@ -458,7 +459,11 @@
           </label>
           <label class="checkbox-row">
             <input type="checkbox" id="setDiscordAutoGoal" />
-            <span data-i18n="lblDiscordAuto">Günlük +KP hedefine ulaşıldığında Discord'a otomatik rapor gönder</span>
+            <span data-i18n="lblDiscordAuto">Günlük +KP hedefine veya Stop-Loss sınırına ulaşıldığında Discord'a otomatik rapor gönder</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="setDiscordAutoMatch" />
+            <span data-i18n="lblDiscordAutoMatch">Her yeni dereceli maç bittiğinde Discord'a KP özeti gönder (site kapalıyken de çalışır)</span>
           </label>
           <div class="data-actions-row">
             <button type="button" id="btnSendDiscordNow" class="btn btn-sm btn-secondary">

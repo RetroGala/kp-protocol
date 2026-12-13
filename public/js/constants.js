@@ -143,10 +143,12 @@ export const DEFAULT_SETTINGS = {
   notificationsEnabled: false,
   discordWebhookUrl: '',
   discordAutoSendOnGoal: false,
+  discordAutoSendOnMatch: false,
   lastSyncAt: null,
   lastNotifiedGoalDate: null,
   lastNotifiedStopLossDate: null,
   lastDiscordGoalDate: null,
+  lastDiscordStopLossDate: null,
   challengeStartDate: null,
 };
 
