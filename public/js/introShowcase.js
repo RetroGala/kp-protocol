@@ -83,10 +83,8 @@ const TIMELINE = (() => {
 const TOTAL_DURATION_MS = TIMELINE[TIMELINE.length - 1].endMs;
 
 let rafId = null;
-let skipTimers = [];
 let discordToastTimer = null;
 let escHandler = null;
-let closeLocked = false;
 let particles = [];
 
 function readIntroState() {
@@ -132,12 +130,6 @@ function clearPlayback() {
   particles = [];
 }
 
-function clearAllTimers() {
-  clearPlayback();
-  for (const id of skipTimers) clearTimeout(id);
-  skipTimers = [];
-}
-
 function rankStateForLiveCum(liveCum) {
   const safeCum = Math.max(0, liveCum);
   const absKp = (BASE_RANK_ID - 3) * 100 + safeCum;
@@ -151,8 +143,7 @@ function rankStateForLiveCum(liveCum) {
 }
 
 export function closeIntroShowcase() {
-  clearAllTimers();
-  closeLocked = false;
+  clearPlayback();
   if (escHandler) {
     document.removeEventListener('keydown', escHandler);
     escHandler = null;
@@ -169,7 +160,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   const modal = document.getElementById('introShowcaseModal');
   if (!modal) return;
 
-  clearAllTimers();
+  clearPlayback();
   if (escHandler) {
     document.removeEventListener('keydown', escHandler);
     escHandler = null;
@@ -180,7 +171,6 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   if (!forceManual) {
     writeIntroState({ ...prev, seenCount: prev.seenCount + 1 });
   }
-  closeLocked = isFirstVisit;
 
   const isTr = getLang() === 'tr';
   const startRank = getRankById(BASE_RANK_ID);
@@ -199,17 +189,11 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
           <p class="intro-head-sub">${t('introUnifiedSub')}</p>
         </div>
         <div class="intro-top-right">
-          ${
-            isFirstVisit
-              ? `<span id="introSkipCountdown" class="intro-skip-pill">${t('introBtnSkip')} (3s)</span>`
-              : ''
-          }
           <button
             type="button"
             id="btnIntroClose"
             class="btn btn-icon-sm btn-rounded-sm modal-close"
             aria-label="${t('btnClose')}"
-            ${isFirstVisit ? 'hidden' : ''}
           >
             <span class="icon-slot">${ICONS.close}</span>
           </button>
@@ -313,7 +297,6 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
           type="button"
           id="btnIntroStart"
           class="btn btn-primary btn-rounded"
-          ${isFirstVisit ? 'disabled aria-disabled="true"' : ''}
         >
           <span>${t('introBtnStart')}</span>
         </button>
@@ -674,31 +657,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
     rafId = requestAnimationFrame(tick);
   };
 
-  if (isFirstVisit) {
-    const cdEl = document.getElementById('introSkipCountdown');
-    const closeBtn = document.getElementById('btnIntroClose');
-    const startBtn = document.getElementById('btnIntroStart');
-    skipTimers.push(
-      setTimeout(() => {
-        if (cdEl) cdEl.textContent = `${t('introBtnSkip')} (2s)`;
-      }, 1000),
-      setTimeout(() => {
-        if (cdEl) cdEl.textContent = `${t('introBtnSkip')} (1s)`;
-      }, 2000),
-      setTimeout(() => {
-        closeLocked = false;
-        if (cdEl) cdEl.hidden = true;
-        if (closeBtn) closeBtn.hidden = false;
-        if (startBtn) {
-          startBtn.disabled = false;
-          startBtn.removeAttribute('aria-disabled');
-        }
-      }, 3000)
-    );
-  }
-
   const attemptClose = () => {
-    if (closeLocked) return;
     closeIntroShowcase();
   };
 
@@ -713,7 +672,6 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   document.addEventListener('keydown', escHandler);
 
   document.getElementById('btnIntroStart')?.addEventListener('click', () => {
-    if (closeLocked) return;
     closeIntroShowcase();
     if (typeof onStartClick === 'function') onStartClick();
   });
