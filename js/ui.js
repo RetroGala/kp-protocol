@@ -652,9 +652,9 @@ export function renderSettingsRankCards(profile, selectedTargetRankId) {
     const curAbs = (curRank.id - 3) * 100 + Math.min(99, Math.max(0, curKp));
     const tgtAbs = (tgtRank.id - 3) * 100;
     const diffKp = Math.max(0, tgtAbs - curAbs);
-    const subLabel =
+    const subHtml =
       diffKp === 0
-        ? t('plannerReached')
+        ? escapeHtml(t('plannerReached'))
         : t('plannerKpNeeded', { kp: diffKp });
     tgtBtn.innerHTML = `
       <div class="settings-rank-top">
@@ -665,7 +665,7 @@ export function renderSettingsRankCards(profile, selectedTargetRankId) {
         ${renderRankVisual(tgtRank, 38)}
         <div class="settings-rank-copy">
           <div class="settings-rank-name" style="color:${tgtRank.color};">${escapeHtml(getRankLabel(tgtRank))}</div>
-          <div class="settings-rank-sub">${escapeHtml(subLabel)}</div>
+          <div class="settings-rank-sub">${subHtml}</div>
         </div>
       </div>
     `;
