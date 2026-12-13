@@ -2274,6 +2274,7 @@ function bindEvents() {
             riotName: s.riotName,
             riotTag: s.riotTag,
             region: s.region || 'eu',
+            excludeCardId: pendingVerification?.required_card_id || '',
             userApiKey: s.apiKey || rootState.sharedApiKey || '',
           });
           showToast(t('verifyStartedToast'), 'info');

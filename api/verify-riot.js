@@ -73,30 +73,60 @@ export default async function handler(req, res) {
       const riotName = String(body.riotName || '').trim();
       const riotTag = String(body.riotTag || '').trim().replace(/^#/, '');
       const region = String(body.region || 'eu').trim().toLowerCase() || 'eu';
+      const excludeCardId = String(body.excludeCardId || '').trim().toLowerCase();
 
       if (!riotName || !riotTag) {
         return res.status(400).json({ error: 'Riot ID and #TAG are required.', code: 'MISSING_RIOT_ID' });
       }
 
-      const acctResp = await fetchHenrikJson(
-        `/valorant/v1/account/${encodeURIComponent(riotName)}/${encodeURIComponent(riotTag)}`,
-        userHenrikKey
+      const existingRows = await callSupabaseRest(
+        token,
+        `riot_verification_challenges?user_id=eq.${encodeURIComponent(user.id)}&select=*`
       );
-      const acct = acctResp?.data;
-      const puuid = String(acct?.puuid || '').trim();
-      if (!puuid) {
-        return res.status(404).json({ error: 'Riot account PUUID not found.', code: 'ACCOUNT_NOT_FOUND' });
+      const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+      const canReuseExisting = Boolean(
+        existing &&
+          existing.puuid &&
+          String(existing.riot_name || '').trim().toLowerCase() === riotName.toLowerCase() &&
+          String(existing.riot_tag || '').trim().toLowerCase() === riotTag.toLowerCase()
+      );
+
+      let puuid;
+      let canonicalName;
+      let canonicalTag;
+      let canonicalRegion;
+      const excludeSet = new Set();
+      if (excludeCardId) excludeSet.add(excludeCardId);
+
+      if (canReuseExisting) {
+        puuid = String(existing.puuid).trim();
+        canonicalName = String(existing.riot_name).trim();
+        canonicalTag = String(existing.riot_tag).trim();
+        canonicalRegion = String(existing.region || region).trim().toLowerCase() || region;
+        if (existing.required_card_id) {
+          excludeSet.add(String(existing.required_card_id).trim().toLowerCase());
+        }
+      } else {
+        const acctResp = await fetchHenrikJson(
+          `/valorant/v1/account/${encodeURIComponent(riotName)}/${encodeURIComponent(riotTag)}`,
+          userHenrikKey
+        );
+        const acct = acctResp?.data;
+        puuid = String(acct?.puuid || '').trim();
+        if (!puuid) {
+          return res.status(404).json({ error: 'Riot account PUUID not found.', code: 'ACCOUNT_NOT_FOUND' });
+        }
+        const currentCardId = String(acct?.card?.id || acct?.card || '').trim().toLowerCase();
+        if (currentCardId) excludeSet.add(currentCardId);
+        canonicalName = String(acct?.name || riotName).trim();
+        canonicalTag = String(acct?.tag || riotTag).trim();
+        canonicalRegion = String(acct?.region || region).trim().toLowerCase() || region;
       }
 
-      const currentCardId = String(acct?.card?.id || acct?.card || '').trim().toLowerCase();
-      const pool = STARTER_PLAYER_CARDS.filter((c) => c.id.toLowerCase() !== currentCardId);
+      const pool = STARTER_PLAYER_CARDS.filter((c) => !excludeSet.has(c.id.toLowerCase()));
       const chosenCard = (pool.length ? pool : STARTER_PLAYER_CARDS)[
         Math.floor(Math.random() * (pool.length ? pool.length : STARTER_PLAYER_CARDS.length))
       ];
-
-      const canonicalName = String(acct?.name || riotName).trim();
-      const canonicalTag = String(acct?.tag || riotTag).trim();
-      const canonicalRegion = String(acct?.region || region).trim().toLowerCase() || region;
 
       const challengeRow = await callSupabaseRpc(token, 'issue_riot_verification_challenge', {
         p_server_secret: serverSecret,
@@ -141,11 +171,50 @@ export default async function handler(req, res) {
         }
       }
       const acct = acctResp?.data;
-      const livePuuid = String(acct?.puuid || '').trim();
-      const liveCardId = String(acct?.card?.id || acct?.card || '').trim().toLowerCase();
+      let livePuuid = String(acct?.puuid || '').trim();
+      let liveCardId = String(acct?.card?.id || acct?.card || '').trim().toLowerCase();
       const requiredCard = findStarterCardById(challenge.required_card_id);
+      const requiredLower = challenge.required_card_id.toLowerCase();
 
-      if (!livePuuid || livePuuid !== challenge.puuid || liveCardId !== challenge.required_card_id.toLowerCase()) {
+      let matched = Boolean(livePuuid && livePuuid === challenge.puuid && liveCardId === requiredLower);
+
+      // Riot does not flush menu card changes to /v1/account until a match finishes; check recent matches too
+      if (!matched) {
+        try {
+          const mResp = await fetchHenrikJson(
+            `/valorant/v3/matches/${encodeURIComponent(challenge.region || 'eu')}/${encodeURIComponent(challenge.riot_name)}/${encodeURIComponent(challenge.riot_tag)}?size=3`,
+            userHenrikKey
+          );
+          const mList = Array.isArray(mResp?.data) ? mResp.data : [];
+          const lcName = challenge.riot_name.trim().toLowerCase();
+          const lcTag = challenge.riot_tag.trim().toLowerCase();
+          const minGameStartMs = new Date(challenge.created_at).getTime() - 300_000;
+
+          for (const m of mList) {
+            const rawStart = Number(m?.metadata?.game_start || 0);
+            const gameStartMs = rawStart > 1e12 ? rawStart : rawStart * 1000;
+            if (gameStartMs && gameStartMs < minGameStartMs) continue;
+
+            const players = Array.isArray(m?.players) ? m.players : m?.players?.all_players || [];
+            const me = players.find(
+              (p) =>
+                (challenge.puuid && p?.puuid === challenge.puuid) ||
+                (p?.name?.toLowerCase() === lcName && p?.tag?.toLowerCase() === lcTag)
+            );
+            const matchCard = String(me?.player_card || '').trim().toLowerCase();
+            if (matchCard === requiredLower) {
+              matched = true;
+              liveCardId = matchCard;
+              if (!livePuuid && me?.puuid) livePuuid = String(me.puuid).trim();
+              break;
+            }
+          }
+        } catch {
+          // Best-effort match check; fall back to unverified response
+        }
+      }
+
+      if (!matched) {
         return res.status(200).json({
           ok: true,
           verified: false,

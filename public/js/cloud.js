@@ -817,10 +817,16 @@ export async function fetchPendingVerification() {
   return res?.challenge || null;
 }
 
-export async function startRiotVerification({ riotName, riotTag, region = 'eu', userApiKey = '' }) {
+export async function startRiotVerification({
+  riotName,
+  riotTag,
+  region = 'eu',
+  excludeCardId = '',
+  userApiKey = '',
+}) {
   const res = await postVerifiedEndpoint(
     '/api/verify-riot',
-    { action: 'start', riotName, riotTag, region },
+    { action: 'start', riotName, riotTag, region, excludeCardId },
     userApiKey
   );
   return res?.challenge || null;
