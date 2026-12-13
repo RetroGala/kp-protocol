@@ -280,6 +280,9 @@ async function reconcileCloudOnSignIn(user, { showNotification = true } = {}) {
       rootState = res.state;
       setLang(rootState.lang || 'tr');
       saveRootState(rootState, { skipCloudSync: true });
+      if (res.needsChallengeDateBackfill) {
+        pushCloudState(user.id, rootState, { forceFull: true }).catch(() => {});
+      }
       populateSelects();
       renderAll();
       setupBackgroundSyncTimer();
@@ -1099,7 +1102,15 @@ async function handleApiSync({ silent = false } = {}) {
       },
     });
 
-    if (result.puuid) profile.settings.puuid = result.puuid;
+    const prevPuuid = profile.settings.puuid;
+    if (prevPuuid && result.puuid && prevPuuid !== result.puuid) {
+      profile.matches = [];
+      profile.settings.challengeStartDate = getTodayKey();
+    }
+    if (result.puuid) {
+      profile.matches = profile.matches.filter((m) => !m.puuid || m.puuid === result.puuid);
+      profile.settings.puuid = result.puuid;
+    }
     if (result.currentRankId) profile.settings.currentRankId = result.currentRankId;
     if (typeof result.currentKp === 'number') profile.settings.currentKp = result.currentKp;
     profile.settings.lastSyncAt = result.syncedAt;
@@ -1121,10 +1132,12 @@ async function handleApiSync({ silent = false } = {}) {
       const key = m.matchId || m.id;
       const existing = existingByKey.get(key);
       if (!existing) {
+        if (result.puuid && !m.puuid) m.puuid = result.puuid;
         profile.matches.push(m);
         existingByKey.set(key, m);
         addedCount += 1;
       } else if (existing.source === 'api') {
+        if (result.puuid && !existing.puuid) existing.puuid = result.puuid;
         if (applyDetailsToMatch(existing, m)) enrichedCount += 1;
         if (m.detailUnavailable) existing.detailUnavailable = true;
       }
@@ -1378,11 +1391,21 @@ function bindEvents() {
       const prevIsDemo = profile.isDemoMode;
       const prevMatches = [...profile.matches];
 
+      const hadDiffIdentity =
+        Boolean(prevSettings.riotName && prevSettings.riotTag) &&
+        (prevSettings.riotName.trim().toLowerCase() !== rName.toLowerCase() ||
+          prevSettings.riotTag.trim().toLowerCase() !== rTag.toLowerCase() ||
+          (prevSettings.region || 'eu').trim().toLowerCase() !== nextRegion.toLowerCase());
+
+      if (hadDiffIdentity) {
+        profile.matches = [];
+      }
       profile.settings.riotName = rName;
       profile.settings.riotTag = rTag;
       profile.settings.region = nextRegion;
       profile.settings.dailyGoal = nextGoal;
       profile.settings.puuid = null;
+      profile.settings.challengeStartDate = getTodayKey();
 
       const btn = document.getElementById('btnQuickStart');
       const btnLabel = btn?.querySelector('[data-i18n]');
@@ -1437,6 +1460,7 @@ function bindEvents() {
     profile.settings.region = nextRegion;
     profile.settings.dailyGoal = nextGoal;
     profile.settings.puuid = null;
+    profile.settings.challengeStartDate = getTodayKey();
     if (!profile.label || profile.label === 'Ana Hesap') {
       profile.label = `${rName}#${rTag}`;
     }
@@ -2368,12 +2392,25 @@ function bindEvents() {
     const nextName = document.getElementById('setRiotName').value.trim();
     const nextTag = document.getElementById('setRiotTag').value.trim().replace(/^#/, '');
     const nextRegion = document.getElementById('setRegion').value;
-    if (
-      nextName !== profile.settings.riotName ||
-      nextTag !== profile.settings.riotTag ||
-      nextRegion !== profile.settings.region
-    ) {
+    const prevName = (profile.settings.riotName || '').trim().toLowerCase();
+    const prevTag = (profile.settings.riotTag || '').trim().toLowerCase();
+    const prevRegion = (profile.settings.region || 'eu').trim().toLowerCase();
+    const riotIdentityChanged =
+      nextName.toLowerCase() !== prevName ||
+      nextTag.toLowerCase() !== prevTag ||
+      nextRegion.toLowerCase() !== prevRegion;
+    const hadPreviousAccount = Boolean(prevName && prevTag);
+
+    if (riotIdentityChanged) {
       profile.settings.puuid = null;
+      profile.settings.lastSyncAt = null;
+      if (hadPreviousAccount) {
+        profile.matches = [];
+        profile.settings.currentKp = 0;
+        profile.settings.challengeStartDate = getTodayKey();
+      } else if (nextName && nextTag) {
+        profile.settings.challengeStartDate = getTodayKey();
+      }
     }
 
     const profLabel = document.getElementById('setProfileName').value.trim();
@@ -2401,7 +2438,22 @@ function bindEvents() {
     closeModal('settingsModal');
     persistAndRender();
     setupBackgroundSyncTimer();
-    showToast('Ayarlar kaydedildi.', 'success');
+    if (riotIdentityChanged && nextName && nextTag) {
+      const isTr = getLang() === 'tr';
+      showToast(
+        hadPreviousAccount
+          ? isTr
+            ? 'Riot hesabı değiştirildi — eski hesap verileri temizlendi, yeni hesap senkronize ediliyor...'
+            : 'Riot account changed — previous data cleared, syncing new account...'
+          : isTr
+          ? 'Ayarlar kaydedildi — hesap senkronize ediliyor...'
+          : 'Settings saved — syncing account...',
+        'info'
+      );
+      handleApiSync({ silent: false });
+    } else {
+      showToast(getLang() === 'tr' ? 'Ayarlar kaydedildi.' : 'Settings saved.', 'success');
+    }
   });
 
   // Export JSON (active profile)

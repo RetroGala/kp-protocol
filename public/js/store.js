@@ -33,6 +33,9 @@ export function getTodayKey() {
 function makeProfile(id, label, { settings = {}, matches = [], isDemoMode = false } = {}) {
   const profileSettings = { ...DEFAULT_SETTINGS, ...settings };
   delete profileSettings.rsoVerified;
+  if (!profileSettings.challengeStartDate) {
+    profileSettings.challengeStartDate = getTodayKey();
+  }
   return {
     id,
     label,
@@ -51,6 +54,9 @@ export function loadRootState() {
       // v2 multi-profile schema
       if (parsed && parsed.version === 2 && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
         const hadRsoState = stripRsoState(parsed);
+        const hadMissingChallengeDate = parsed.profiles.some(
+          (p) => !p?.settings?.challengeStartDate
+        );
         const profiles = parsed.profiles.map((p, idx) =>
           makeProfile(p.id || `prof_${idx + 1}`, p.label || `Hesap ${idx + 1}`, {
             settings: {
@@ -72,7 +78,7 @@ export function loadRootState() {
           activeProfileId: activeId,
           profiles,
         };
-        if (hadRsoState) saveRootState(state, { skipCloudSync: true });
+        if (hadRsoState || hadMissingChallengeDate) saveRootState(state, { skipCloudSync: true });
         return state;
       }
 
@@ -1002,9 +1008,11 @@ export function getDefaultPublicSlug(profile, user) {
 }
 
 export function computeChallengeBadges(matches, settings, { includeDemo = false } = {}) {
-  const list = includeDemo
+  const startDate = settings?.challengeStartDate || getTodayKey();
+  const list = (includeDemo
     ? matches || []
-    : (matches || []).filter((m) => m && m.source !== 'demo');
+    : (matches || []).filter((m) => m && m.source !== 'demo')
+  ).filter((m) => m?.date && m.date >= startDate);
 
   const dailyGoal = Math.max(1, Number(settings?.dailyGoal) || 25);
   const stopLossLimit = Math.max(10, Math.abs(Number(settings?.stopLossLimit) || 30));
@@ -1068,6 +1076,7 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
   ];
 
   return {
+    challengeStartDate: startDate,
     totalGoalDays: streaks.totalGoalDays,
     challenge30Pct: Math.min(100, Math.round((streaks.totalGoalDays / 30) * 100)),
     currentStreak: streaks.currentStreak,
@@ -1113,7 +1122,11 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
     dailyGoal,
     stopLossLimit,
   });
-  const challenge = computeChallengeBadges(realMatches, { dailyGoal, stopLossLimit });
+  const challenge = computeChallengeBadges(realMatches, {
+    dailyGoal,
+    stopLossLimit,
+    challengeStartDate: s.challengeStartDate,
+  });
   const mapAgent = computeMapAndAgentStats(realMatches);
 
   const recentDays = [];

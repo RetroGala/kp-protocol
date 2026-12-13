@@ -147,6 +147,7 @@ export const DEFAULT_SETTINGS = {
   lastNotifiedGoalDate: null,
   lastNotifiedStopLossDate: null,
   lastDiscordGoalDate: null,
+  challengeStartDate: null,
 };
 
 export function getRankById(id) {

@@ -76,6 +76,9 @@ export function renderSquadView({
   const challenge = computeChallengeBadges(profile?.matches || [], profile?.settings || {});
   const progressMap = new Map(challenge.badges.map((b) => [b.id, b]));
   const unlockedSet = new Set(challenge.badges.filter((b) => b.unlocked).map((b) => b.id));
+  const startParts = String(challenge.challengeStartDate || '').split('-');
+  const formattedStartDate =
+    startParts.length === 3 ? `${startParts[2]}.${startParts[1]}.${startParts[0]}` : '';
 
   const effectiveSlug =
     mySnapshot?.slug || (user ? getDefaultPublicSlug(profile, user) : 'player');
@@ -327,7 +330,11 @@ export function renderSquadView({
           <div class="panel-header">
             <div>
               <h3 class="panel-title">${esc(t('challengeTitle'))}</h3>
-              <p class="panel-sub">${esc(t('challengeSub'))}</p>
+              <p class="panel-sub">${esc(
+                formattedStartDate
+                  ? t('challengeSubSince', { date: formattedStartDate })
+                  : t('challengeSub')
+              )}</p>
             </div>
             <span class="challenge-progress-pill">${esc(t('challengeDaysProgress', { done: challenge.totalGoalDays }))}</span>
           </div>
