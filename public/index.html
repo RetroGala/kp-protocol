@@ -4,9 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KP // PROTOCOL — Valorant Günlük KP Takipçisi</title>
+  <meta name="description" content="Tilt olmadan günde net +25 KP hedefle, 30 günlük takvimle serini koru, hedef rankına kaç gün kaldığını gör ve Discord bildirimleriyle takip et." />
+  <link rel="canonical" href="https://kp-protocol.vercel.app/" />
   <meta name="theme-color" content="#0F1923" />
-  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="KP // PROTOCOL" />
+  <meta property="og:url" content="https://kp-protocol.vercel.app/" />
+  <meta property="og:title" content="KP // PROTOCOL — 30 Günlük Valorant +25 KP Takip Protokolü" />
+  <meta property="og:description" content="Tracker.gg sadece geçmişi gösterir; KP // PROTOCOL günlük +25 KP hedefi, Stop-Loss koruması, hedef rank geri sayımı ve 3 dk arka plan Discord bildirimleriyle rank tırmanışını disipline sokar." />
+  <meta property="og:image" content="https://kp-protocol.vercel.app/og-image.png" />
+  <meta property="og:image:alt" content="KP // PROTOCOL — Valorant Günlük +25 KP ve Rank Planlayıcı" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="KP // PROTOCOL — 30 Günlük Valorant +25 KP Takip Protokolü" />
+  <meta name="twitter:description" content="Günde +25 KP hedefle, tilt olmadan rank kas. Otomatik maç geçmişi, hedef rank geri sayımı ve Discord bildirimleri." />
+  <meta name="twitter:image" content="https://kp-protocol.vercel.app/og-image.png" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -291,6 +306,13 @@
     <!-- VIEW 3: Squads, 30-Day Challenge Badges & Shareable Public Profile -->
     <section id="viewSquad" class="view-section" hidden></section>
   </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="site-footer-inner">
+      <p class="site-footer-privacy" data-i18n="footerPrivacyNote">KP // PROTOCOL • İsteğe bağlı kişisel API anahtarın ve Discord Webhook adresin tarayıcında veya şifreli bulut hesabında saklanır.</p>
+      <p class="site-footer-legal" data-i18n="footerRiotDisclaimer">KP // PROTOCOL, Riot Games tarafından desteklenmez; Riot Games veya Valorant'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.'in ticari markalarıdır.</p>
+    </div>
+  </footer>
 
   <!-- MODAL: Match Tags & Note -->
   <div id="matchModal" class="modal-backdrop" hidden>
@@ -709,5 +731,9 @@
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
   <script type="module" src="./js/app.js"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

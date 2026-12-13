@@ -1,7 +1,7 @@
 // KP // PROTOCOL service worker: offline app shell (cache-first), API calls always go to the network.
-const CACHE = 'kp-protocol-v38';
+const CACHE = 'kp-protocol-v39';
 const SHELL = [
-  './', './index.html', './manifest.json', './css/styles.css',
+  './', './index.html', './manifest.json', './favicon.svg', './css/styles.css',
   './js/app.js', './js/assets.js', './js/ui.js', './js/store.js', './js/api.js', './js/charts.js', './js/cloud.js',
   './js/constants.js', './js/demoData.js', './js/i18n.js', './js/icons.js', './js/introShowcase.js', './js/shareCard.js', './js/squad.js', './js/weekly.js',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -22,7 +22,14 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (
+    req.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/_vercel/')
+  ) {
+    return;
+  }
   // Network-first so updates show up; fall back to cache when offline
   e.respondWith(
     fetch(req)
