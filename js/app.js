@@ -80,6 +80,7 @@ import {
   renderPublicProfileView,
   renderSquadView,
 } from './squad.js';
+import { renderGuideView } from './guide.js';
 import {
   hydrateStaticIcons,
   renderAnalytics,
@@ -595,7 +596,10 @@ function showToast(message, type = 'info', { actionLabel = null, onAction = null
 
 // ==================== SQUAD & PUBLIC PROFILE CONTROLLERS ====================
 function switchView(nextView) {
-  const valid = nextView === 'analytics' || nextView === 'squad' ? nextView : 'calendar';
+  const valid =
+    nextView === 'analytics' || nextView === 'squad' || nextView === 'guide'
+      ? nextView
+      : 'calendar';
   currentView = valid;
   document.querySelectorAll('.nav-tab').forEach((tEl) => {
     const active = tEl.dataset.view === currentView;
@@ -927,6 +931,7 @@ function renderWelcomeHero(profile) {
   if (!welcomeHero) return;
   const shouldShow =
     !activePublicProfileSlug &&
+    currentView !== 'guide' &&
     (profile.isDemoMode || (profile.matches.length === 0 && !profile.settings.riotName));
   welcomeHero.hidden = !shouldShow;
   if (shouldShow) {
@@ -943,6 +948,7 @@ function renderByokNoticeBanner(profile) {
   const hasRiotId = Boolean(profile?.settings?.riotName && profile?.settings?.riotTag);
   const shouldShow =
     !activePublicProfileSlug &&
+    currentView !== 'guide' &&
     !byokBannerDismissed &&
     !profile?.isDemoMode &&
     hasRiotId &&
@@ -968,6 +974,7 @@ function renderAll() {
   const calSection = document.getElementById('viewCalendar');
   const anaSection = document.getElementById('viewAnalytics');
   const squadSection = document.getElementById('viewSquad');
+  const guideSection = document.getElementById('viewGuide');
   const pubSection = document.getElementById('publicProfileView');
   const kpiSection = document.getElementById('kpiStrip');
   const targetStrip = document.getElementById('targetRankPanel');
@@ -981,6 +988,7 @@ function renderAll() {
     calSection.hidden = true;
     anaSection.hidden = true;
     if (squadSection) squadSection.hidden = true;
+    if (guideSection) guideSection.hidden = true;
     if (pubSection) {
       pubSection.hidden = false;
       renderPublicProfileView({
@@ -994,11 +1002,16 @@ function renderAll() {
   }
 
   if (pubSection) pubSection.hidden = true;
-  const showHeroBar = currentView !== 'analytics';
+  const showHeroBar = currentView !== 'analytics' && currentView !== 'guide';
   kpiSection.hidden = !showHeroBar;
 
   renderWelcomeHero(profile);
-  renderStatusBanner(profile, dismissedBannerLevel);
+  if (currentView === 'guide') {
+    const sb = document.getElementById('statusBanner');
+    if (sb) sb.hidden = true;
+  } else {
+    renderStatusBanner(profile, dismissedBannerLevel);
+  }
   renderByokNoticeBanner(profile);
   if (showHeroBar) renderKpiStrip(profile, viewYear, viewMonth);
 
@@ -1011,6 +1024,7 @@ function renderAll() {
   calSection.hidden = currentView !== 'calendar';
   anaSection.hidden = currentView !== 'analytics';
   if (squadSection) squadSection.hidden = currentView !== 'squad';
+  if (guideSection) guideSection.hidden = currentView !== 'guide';
 
   if (currentView === 'calendar') {
     renderCalendar(profile, viewYear, viewMonth, selectedDate);
@@ -1040,6 +1054,13 @@ function renderAll() {
       pendingVerification,
       verifyBusy,
       verifyMessage,
+    });
+  } else if (currentView === 'guide' && guideSection) {
+    renderGuideView({
+      container: guideSection,
+      profile,
+      user: getCloudUser(),
+      hasPersonalApi: hasPersonalApiKey(profile),
     });
   }
 
@@ -3327,6 +3348,30 @@ function bindEvents() {
     pubViewEl.addEventListener('click', (e) => {
       if (e.target.closest('#btnExitPublicProfile')) {
         exitPublicProfileView();
+      }
+    });
+  }
+
+  const guideViewEl = document.getElementById('viewGuide');
+  if (guideViewEl) {
+    guideViewEl.addEventListener('click', (e) => {
+      const actionBtn = e.target.closest('[data-guide-action]');
+      if (!actionBtn) return;
+      const action = actionBtn.dataset.guideAction;
+      if (action === 'watch-intro') {
+        openIntroShowcase({ forceManual: true, onStartClick: focusQuickConnect });
+      } else if (action === 'start-now') {
+        focusQuickConnect();
+      } else if (action === 'go-calendar') {
+        switchView('calendar');
+      } else if (action === 'go-analytics') {
+        switchView('analytics');
+      } else if (action === 'go-squad') {
+        switchView('squad');
+      } else if (action === 'open-settings') {
+        openSettingsModal();
+      } else if (action === 'open-cloud') {
+        openAuthModal();
       }
     });
   }
