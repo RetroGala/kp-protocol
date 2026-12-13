@@ -384,13 +384,9 @@ async function processSingleAccount(acc) {
   const regEnc = encodeURIComponent(region);
 
   try {
-    const [mmrResp, liveHistResp, v3MatchesResp] = await Promise.all([
+    const [mmrResp, liveHistResp] = await Promise.all([
       fetchHenrikPersonalOnly(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, personalKey),
       fetchHenrikPersonalOnly(`/valorant/v1/mmr-history/${regEnc}/${nameEnc}/${tagEnc}`, personalKey),
-      fetchHenrikPersonalOnly(
-        `/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`,
-        personalKey
-      ).catch(() => null),
     ]);
 
     const puuid = mmrResp?.data?.puuid || acc.riot_puuid || '';
@@ -402,9 +398,22 @@ async function processSingleAccount(acc) {
         : Number(settings.currentKp) || 0;
     const oldRankId = Number(settings.currentRankId) || newRankId;
 
-    const detailsMap = extractMatchDetailsMap(v3MatchesResp, puuid, riotName, riotTag);
     const liveHist = Array.isArray(liveHistResp?.data) ? liveHistResp.data : [];
     const existingIds = new Set(Array.isArray(acc.existing_match_ids) ? acc.existing_match_ids : []);
+    const hasNewMatch = liveHist.some((raw) => {
+      const mid = raw?.match_id || raw?.matches_id || null;
+      return Boolean(mid && !existingIds.has(mid));
+    });
+
+    // Fetch v3 match details only when at least one brand-new match appeared (saves 33% HenrikDev quota on idle 3m ticks)
+    const v3MatchesResp = hasNewMatch
+      ? await fetchHenrikPersonalOnly(
+          `/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`,
+          personalKey
+        ).catch(() => null)
+      : null;
+
+    const detailsMap = extractMatchDetailsMap(v3MatchesResp, puuid, riotName, riotTag);
 
     const newMatches = [];
     for (const raw of liveHist) {
@@ -606,14 +615,14 @@ export async function runScheduledBackgroundSync(metadata = {}) {
         ? new Date(metadata.scheduledAt)
         : new Date();
 
-  // Skip stale backlog runs older than 45 minutes after an outage
-  if (!Number.isNaN(scheduledAt.getTime()) && startedAt - scheduledAt.getTime() > 45 * 60_000) {
+  // Skip stale backlog runs older than 10 minutes
+  if (!Number.isNaN(scheduledAt.getTime()) && startedAt - scheduledAt.getTime() > 10 * 60_000) {
     console.warn(`Skipping stale schedule run ${metadata?.executionId || ''} (${scheduledAt.toISOString()})`);
     return { skipped: true, reason: 'stale' };
   }
 
   const executionId = String(metadata?.executionId || `adhoc_${startedAt}`);
-  const scheduleName = String(metadata?.name || 'background-sync');
+  const scheduleName = String(metadata?.name || 'kp_protocol_bg_sync_3m');
 
   const claimed = await callServerRpc('bg_claim_schedule_execution', {
     p_execution_id: executionId,

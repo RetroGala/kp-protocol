@@ -439,11 +439,11 @@
               <label class="form-label" for="setAutoSync" data-i18n="lblAutoSync">Arka Plan Otomatik Kontrol</label>
               <select id="setAutoSync" class="input">
                 <option value="0" data-i18n="optSyncOff">Kapalı (Yalnızca manuel)</option>
+                <option value="3" data-i18n="optSync3">Her 3 dakikada bir (Önerilen)</option>
                 <option value="5" data-i18n="optSync5">Her 5 dakikada bir</option>
                 <option value="10" data-i18n="optSync10">Her 10 dakikada bir</option>
-                <option value="15" data-i18n="optSync15">Her 15 dakikada bir</option>
               </select>
-              <span id="autoSyncByokHint" class="form-hint form-hint-warn" data-i18n="hintAutoSyncByok" hidden>Arka plan otomatik kontrolü için yukarıda kendi HenrikDev API anahtarını eklemen gerekir.</span>
+              <span id="autoSyncByokHint" class="form-hint form-hint-warn" data-i18n="hintAutoSyncByok" hidden>Kişisel HenrikDev API anahtarı girilmeden bu özellik devre dışıdır. Ücretsiz anahtarını eklediğinde 3 dk aralıkla açılır.</span>
               <div id="cloudAutoSyncStatus" class="cloud-autosync-status" hidden></div>
             </div>
             <div class="form-group">
