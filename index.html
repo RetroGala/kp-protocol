@@ -167,6 +167,30 @@
     <!-- Dynamic Tilt / Stop-Loss / Goal Hit Banner -->
     <div id="statusBanner" class="status-banner" hidden></div>
 
+    <!-- Personal API Key Guidance Banner (when using shared limited mode) -->
+    <section id="byokNoticeBanner" class="byok-notice-banner" hidden aria-label="Kişisel API Anahtarı Uyarısı">
+      <div class="byok-notice-main">
+        <span class="icon-slot byok-notice-icon" data-icon="warning"></span>
+        <div class="byok-notice-copy">
+          <strong class="byok-notice-title" data-i18n="byokBannerTitle">Kendi API Anahtarın Girilmemiş — Kısıtlı Paylaşımlı Mod</strong>
+          <p class="byok-notice-desc" data-i18n="byokBannerDesc" data-i18n-html="true">Kendi ücretsiz HenrikDev API anahtarını eklemediğin için şu an <strong>daha yavaş/kısıtlı senkronizasyon</strong>, <strong>yalnızca manuel yenileme</strong> ve <strong>3 dk arka plan / site kapalıyken Discord bildirimi devre dışı</strong>. 30 saniyede ücretsiz kendi anahtarını alıp tüm sınırları kaldırabilirsin.</p>
+        </div>
+      </div>
+      <div class="byok-notice-actions">
+        <a id="btnBannerGetApiKey" href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
+          <span class="icon-slot" data-icon="externalLink"></span>
+          <span data-i18n="byokBannerBtnGet">Ücretsiz API Al</span>
+        </a>
+        <button type="button" id="btnBannerEnterApiKey" class="btn btn-sm btn-secondary">
+          <span class="icon-slot" data-icon="settings"></span>
+          <span data-i18n="byokBannerBtnEnter">Anahtarımı Gir</span>
+        </button>
+        <button type="button" id="btnDismissByokBanner" class="btn btn-icon-sm btn-ghost" aria-label="Kapat">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+    </section>
+
     <!-- Hero Command Bar -->
     <section id="kpiStrip" class="hero-strip" aria-label="Özet İstatistikler"></section>
 
