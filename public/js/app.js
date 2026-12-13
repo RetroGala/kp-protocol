@@ -994,15 +994,16 @@ function renderAll() {
   }
 
   if (pubSection) pubSection.hidden = true;
-  kpiSection.hidden = false;
+  const showHeroBar = currentView !== 'analytics';
+  kpiSection.hidden = !showHeroBar;
 
   renderWelcomeHero(profile);
   renderStatusBanner(profile, dismissedBannerLevel);
   renderByokNoticeBanner(profile);
-  renderKpiStrip(profile, viewYear, viewMonth);
+  if (showHeroBar) renderKpiStrip(profile, viewYear, viewMonth);
 
   if (targetStrip) {
-    const showTargetStrip = currentView === 'calendar' || currentView === 'analytics';
+    const showTargetStrip = currentView === 'calendar';
     targetStrip.hidden = !showTargetStrip;
     if (showTargetStrip) renderTargetRankPlanner(profile);
   }
