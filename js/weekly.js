@@ -85,12 +85,21 @@ export function renderWeeklySummary(profile) {
 
   const bars = w.days
     .map((d, i) => {
-      const h = Math.max(4, Math.round((Math.abs(d.net) / maxAbs) * 100));
-      const cls = d.count === 0 ? 'ws-bar-empty' : d.goal ? 'ws-bar-goal' : d.net < 0 ? 'ws-bar-neg' : 'ws-bar-pos';
+      const h = d.count === 0 ? 0 : Math.max(8, Math.round((Math.abs(d.net) / maxAbs) * 100));
+      const isNeg = d.count > 0 && d.net < 0;
+      const cls = d.goal ? 'ws-bar-goal' : isNeg ? 'ws-bar-neg' : 'ws-bar-pos';
       const label = names[i] || '';
       const valText = d.count === 0 ? '—' : sign(d.net);
       const valCls = d.count === 0 ? '' : d.net > 0 ? 'pos' : d.net < 0 ? 'neg' : '';
-      return `<div class="ws-col${d.key === s.todayKey ? ' ws-today' : ''}"><span class="ws-val ${valCls}">${valText}</span><div class="ws-bar-track"><div class="ws-bar ${cls}" style="height:${h}%" title="${d.key}: ${sign(d.net)} KP"></div></div><span>${label}</span></div>`;
+      const titleAttr = `title="${d.key}: ${sign(d.net)} KP"`;
+      const posBar =
+        d.count > 0 && !isNeg
+          ? `<div class="ws-bar ${cls}" style="height:${h}%" ${titleAttr}></div>`
+          : d.count === 0
+          ? `<div class="ws-bar ws-bar-empty" style="height:3px"></div>`
+          : '';
+      const negBar = isNeg ? `<div class="ws-bar ${cls}" style="height:${h}%" ${titleAttr}></div>` : '';
+      return `<div class="ws-col${d.key === s.todayKey ? ' ws-today' : ''}"><span class="ws-val ${valCls}">${valText}</span><div class="ws-bar-track"><div class="ws-half is-pos">${posBar}</div><div class="ws-half is-neg">${negBar}</div></div><span>${label}</span></div>`;
     })
     .join('');
 

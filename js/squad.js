@@ -628,7 +628,7 @@ export function renderPublicProfileView({
           <strong>${snapshot.best_streak || 0}${isTr ? 'g' : 'd'}</strong>
         </div>
         <div class="pub-stat">
-          <span>30g Challenge</span>
+          <span>${esc(t('pubChallenge30Label'))}</span>
           <strong>${snapshot.total_goal_days || 0} / 30</strong>
         </div>
       </div>

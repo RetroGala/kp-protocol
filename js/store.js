@@ -134,8 +134,14 @@ export function registerCloudSaveHook(fn) {
   cloudSaveHook = typeof fn === 'function' ? fn : null;
 }
 
+function isLocalDevHost() {
+  if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) return false;
+  const h = window.location.hostname;
+  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+}
+
 function postStateToLocalDb(root) {
-  if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) return;
+  if (!isLocalDevHost()) return;
   fetch('/api/state', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -153,7 +159,7 @@ export function saveRootState(root, { skipCloudSync = false } = {}) {
     console.warn('LocalStorage yazma hatası:', err);
   }
 
-  if (typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+  if (isLocalDevHost()) {
     if (dbSyncTimer) clearTimeout(dbSyncTimer);
     dbSyncTimer = setTimeout(() => {
       postStateToLocalDb(root);
@@ -187,7 +193,7 @@ function countRealMatches(root) {
 }
 
 export async function syncStateFromLocalDb(localRoot) {
-  if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) {
+  if (!isLocalDevHost()) {
     return { adopted: false };
   }
   try {
@@ -701,15 +707,16 @@ export function computeMapAndAgentStats(matches) {
 
 export function computeTargetRankPlan(settings, matches) {
   const curId = Number(settings.currentRankId) || 19;
-  const targetId = Math.max(curId, Number(settings.targetRankId) || 21);
+  const rawTargetId = Number(settings.targetRankId) || 21;
+  const targetId = Math.max(curId, rawTargetId);
   const curKp = Math.max(0, Number(settings.currentKp) || 0);
   const dailyGoal = Math.max(1, Number(settings.dailyGoal) || 25);
 
   const currentRank = RANKS.find((r) => r.id === curId) || RANKS[16];
-  const targetRank = RANKS.find((r) => r.id === targetId) || RANKS[18];
+  const targetRank = RANKS.find((r) => r.id === rawTargetId) || RANKS[18];
 
-  const reached = curId > targetId || (curId === targetId && curKp >= 0 && Number(settings.targetRankId) <= curId);
-  const rankSteps = Math.max(0, targetId - curId);
+  const reached = curId >= rawTargetId;
+  const rankSteps = Math.max(0, rawTargetId - curId);
   const kpNeeded = reached ? 0 : Math.max(0, rankSteps * 100 - Math.min(99, curKp));
 
   const totalSpan = Math.max(100, rankSteps * 100);

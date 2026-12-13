@@ -1,6 +1,7 @@
 /* KP // PROTOCOL — Valorant Tactical Dark UI Design System */
 
 :root {
+  color-scheme: dark;
   --bg-deep: #0B1219;
   --bg-base: #0F1923;
   --bg-panel: #14202C;
@@ -57,6 +58,48 @@ html, body {
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   overflow-x: clip;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--val-red);
+}
+
+body,
+.modal,
+.profile-popover,
+.season-popover {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 155, 180, 0.32) transparent;
+}
+
+body::-webkit-scrollbar,
+.modal::-webkit-scrollbar,
+.profile-popover::-webkit-scrollbar,
+.season-popover::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+body::-webkit-scrollbar-track,
+.modal::-webkit-scrollbar-track,
+.profile-popover::-webkit-scrollbar-track,
+.season-popover::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body::-webkit-scrollbar-thumb,
+.modal::-webkit-scrollbar-thumb,
+.profile-popover::-webkit-scrollbar-thumb,
+.season-popover::-webkit-scrollbar-thumb {
+  background: rgba(139, 155, 180, 0.28);
+  border-radius: 999px;
+}
+
+body::-webkit-scrollbar-thumb:hover,
+.modal::-webkit-scrollbar-thumb:hover,
+.profile-popover::-webkit-scrollbar-thumb:hover,
+.season-popover::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 155, 180, 0.45);
 }
 
 /* Subtle tactical blueprint grid background */
@@ -1336,7 +1379,7 @@ html, body {
 
 .stat-row {
   display: grid;
-  grid-template-columns: minmax(90px, 1.3fr) 72px 1fr 68px;
+  grid-template-columns: minmax(84px, 1.25fr) minmax(56px, auto) minmax(96px, 1fr) minmax(54px, auto);
   align-items: center;
   gap: 10px;
   padding: 9px 11px;
@@ -1376,6 +1419,8 @@ html, body {
 .stat-wr-label {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
   font-size: 11.5px;
   color: var(--text-secondary);
 }
@@ -1744,6 +1789,12 @@ html, body {
     position: static;
   }
   .stats-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1120px) {
+  .insights-subgrid {
     grid-template-columns: 1fr;
   }
 }
@@ -2261,6 +2312,8 @@ html, body {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 14px 16px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .insight-subhead {
@@ -2346,6 +2399,12 @@ html, body {
 .wd-sub {
   font-size: 10px;
   color: var(--text-secondary);
+}
+
+@media (max-width: 1120px) {
+  .insights-subgrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 720px) {
@@ -2626,6 +2685,12 @@ html, body {
   color: var(--text-primary);
 }
 
+@media (max-width: 1120px) {
+  .insights-subgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 720px) {
   .cloud-pill-label {
     display: none;
@@ -2733,6 +2798,12 @@ html, body {
   animation: popFadeIn 0.15s ease;
 }
 
+@media (max-width: 1120px) {
+  .insights-subgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 720px) {
   .season-popover {
     left: 0;
@@ -2780,19 +2851,29 @@ html, body {
 .ws-stat strong { font-size: 16px; }
 .ws-stat .pos { color: var(--emerald); }
 .ws-stat .neg { color: var(--crimson); }
-.ws-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 104px; align-items: stretch; }
-.ws-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; font-size: 10.5px; color: var(--text-muted); }
+.ws-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 116px; align-items: stretch; }
+.ws-col { display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 4px; height: 100%; font-size: 10.5px; color: var(--text-muted); }
 .ws-val { font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 14px; color: var(--text-muted); }
 .ws-val.pos { color: var(--emerald); }
 .ws-val.neg { color: var(--crimson); }
-.ws-bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
+.ws-bar-track { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: stretch; min-height: 0; }
+.ws-half { flex: 1; width: 100%; display: flex; justify-content: center; min-height: 0; }
+.ws-half.is-pos { align-items: flex-end; border-bottom: 1px solid rgba(236, 232, 225, 0.18); }
+.ws-half.is-neg { align-items: flex-start; }
 .ws-col .ws-bar { width: 100%; max-width: 34px; border-radius: 4px 4px 0 0; }
+.ws-col .ws-bar.ws-bar-neg { border-radius: 0 0 4px 4px; }
 .ws-col.ws-today span { color: var(--text-primary); font-weight: 700; }
 .ws-bar-goal { background: var(--emerald); }
 .ws-bar-pos { background: var(--amber); }
 .ws-bar-neg { background: var(--crimson); }
-.ws-bar-empty { background: var(--bg-hover); }
+.ws-bar-empty { background: var(--bg-hover); border-radius: 2px; }
 .ws-notes { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); }
+@media (max-width: 1120px) {
+  .insights-subgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 720px) { .ws-grid { grid-template-columns: repeat(2, 1fr); } }
 
 /* ==================== SESSION FATIGUE & MATCH ORDER ==================== */
@@ -2922,6 +3003,12 @@ html, body {
   border-color: rgba(0, 229, 160, 0.3);
   background: rgba(0, 229, 160, 0.07);
   color: #6EE7B7;
+}
+
+@media (max-width: 1120px) {
+  .insights-subgrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 720px) {
@@ -4632,6 +4719,12 @@ body {
   }
 }
 
+@media (max-width: 1120px) {
+  .insights-subgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 720px) {
   .container {
     padding: 12px;
@@ -4933,14 +5026,22 @@ body {
   .stat-row .stat-wr-col {
     grid-column: 2;
     grid-row: 2;
-    min-width: 110px;
+    min-width: 124px;
   }
   .weekly-summary {
     padding: 14px;
   }
   .ws-bars {
-    height: 92px;
+    height: 104px;
     gap: 4px;
+  }
+  .time-slot-row {
+    grid-template-columns: minmax(112px, 1.35fr) 1fr 56px;
+    gap: 8px;
+  }
+  .time-slot-name {
+    font-size: 12px;
+    line-height: 1.25;
   }
 
   /* Squads & Public Profile */

@@ -8,7 +8,10 @@ function getLocalTodayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-const SUPABASE_ESM_URL = 'https://esm.sh/@supabase/supabase-js@2.49.4';
+const SUPABASE_ESM_URLS = [
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',
+  'https://esm.sh/@supabase/supabase-js@2.49.4?target=es2022',
+];
 
 // Public client-side Supabase fallback config (safe for browser/GitHub Pages; protected by Postgres RLS)
 const FALLBACK_PUBLIC_CONFIG = {
@@ -101,7 +104,19 @@ export async function initCloud() {
   }
 
   try {
-    const mod = await import(SUPABASE_ESM_URL);
+    let mod = null;
+    for (const url of SUPABASE_ESM_URLS) {
+      try {
+        const candidate = await import(url);
+        if (typeof candidate?.createClient === 'function') {
+          mod = candidate;
+          break;
+        }
+      } catch {
+        // Try next ESM CDN fallback
+      }
+    }
+    if (!mod) throw new Error('Supabase SDK ESM load failed');
     supabase = mod.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, {
       auth: {
         persistSession: true,
