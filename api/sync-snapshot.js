@@ -66,7 +66,7 @@ export default async function handler(req, res) {
       dailyGoal: body.dailyGoal,
       stopLossLimit: body.stopLossLimit,
       targetRankId: body.targetRankId,
-      slug: body.slug,
+      slug: '',
       isPublic: existingSnap?.is_verified ? Boolean(body.isPublic ?? existingSnap.is_public) : false,
       challengeStartDate: body.challengeStartDate || '',
       tzOffsetMinutes: body.tzOffsetMinutes,

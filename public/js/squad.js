@@ -83,10 +83,14 @@ export function renderSquadView({
   const formattedStartDate =
     startParts.length === 3 ? `${startParts[2]}.${startParts[1]}.${startParts[0]}` : '';
 
-  const effectiveSlug =
-    mySnapshot?.slug || (user ? getDefaultPublicSlug(profile, user) : 'player');
   const isVerified = Boolean(mySnapshot?.is_verified);
   const isPublic = isVerified && Boolean(mySnapshot?.is_public);
+  const effectiveSlug =
+    isVerified && mySnapshot?.slug
+      ? mySnapshot.slug
+      : user
+      ? getDefaultPublicSlug(profile, user)
+      : 'player';
   const publicUrl = `${getBaseShareUrl()}?u=${encodeURIComponent(effectiveSlug)}`;
 
   let verifyBoxHtml = '';
@@ -158,27 +162,14 @@ export function renderSquadView({
         </label>
         ${!isVerified ? `<span class="form-hint">${esc(t('verifyCheckboxHint'))}</span>` : ''}
         <div class="form-group">
-          <label class="form-label" for="publicSlugInput">${esc(t('pubSlugLabel'))}</label>
-          <div class="slug-input-row">
-            <span class="slug-prefix">@</span>
-            <input
-              type="text"
-              id="publicSlugInput"
-              class="input input-rounded"
-              value="${esc(effectiveSlug)}"
-              minlength="3"
-              maxlength="29"
-              pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{2,29}"
-              required
-            />
+          <label class="form-label">${esc(t('pubLinkLabel'))}</label>
+          <div class="public-link-box">
+            <span class="public-link-text" title="${esc(publicUrl)}">${esc(publicUrl)}</span>
           </div>
           <span class="form-hint">${esc(t('pubSlugHint'))}</span>
         </div>
-        <div class="public-link-box">
-          <span class="public-link-text" title="${esc(publicUrl)}">${esc(publicUrl)}</span>
-        </div>
         <div class="public-actions-row">
-          <button type="submit" id="btnSavePublicProfile" class="btn btn-sm btn-primary btn-rounded">
+          <button type="submit" id="btnSavePublicProfile" class="btn btn-sm btn-primary btn-rounded" ${isVerified ? '' : 'disabled'}>
             <span>${esc(t('btnSavePublic'))}</span>
           </button>
           <button type="button" id="btnCopyProfileLink" class="btn btn-sm btn-secondary btn-rounded" data-copy-text="${esc(publicUrl)}">

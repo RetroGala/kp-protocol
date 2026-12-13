@@ -510,7 +510,7 @@ export async function computeAndBuildServerSnapshot({
 
   const idSuffix = String(user.id || '0000').replace(/[^a-z0-9]/gi, '').slice(0, 4).toLowerCase() || '001';
   const defaultSlug = sanitizeSlug(`${cleanName}-${cleanTag}`, idSuffix);
-  const chosenSlug = existingSnap?.slug || sanitizeSlug(slug || defaultSlug, idSuffix);
+  const chosenSlug = defaultSlug;
 
   return {
     slug: chosenSlug,

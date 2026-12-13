@@ -236,7 +236,7 @@ export default async function handler(req, res) {
         p_riot_name: canonicalName,
         p_riot_tag: canonicalTag,
         p_region: canonicalRegion,
-        p_slug: body.slug ? sanitizeSlug(body.slug, idSuffix) : defaultSlug,
+        p_slug: defaultSlug,
       });
 
       // Immediately populate server-computed leaderboard stats on verification
@@ -250,7 +250,7 @@ export default async function handler(req, res) {
           dailyGoal: body.dailyGoal,
           stopLossLimit: body.stopLossLimit,
           targetRankId: body.targetRankId,
-          slug: verifiedSnap?.slug || defaultSlug,
+          slug: defaultSlug,
           isPublic: Boolean(verifiedSnap?.is_public),
           challengeStartDate: verifiedSnap?.challenge_start_date || body.challengeStartDate || '',
           tzOffsetMinutes: body.tzOffsetMinutes,
