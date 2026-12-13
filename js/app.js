@@ -249,6 +249,7 @@ function updateAutoSyncControlState() {
     autoSelect.value = '3';
   }
   if (hint) hint.hidden = hasKey;
+  syncCustomSelect('setAutoSync');
 
   if (!statusEl) return;
   const mins = hasKey ? Number(autoSelect.value) || 0 : 0;
@@ -1046,11 +1047,126 @@ function renderAll() {
     const selectedTgt = Number(document.getElementById('setTargetRankValue')?.value) || profile.settings.targetRankId || 21;
     renderSettingsRankCards(profile, selectedTgt);
   }
+  syncAllCustomSelects();
 }
 
 function persistAndRender() {
   saveRootState(rootState);
   renderAll();
+}
+
+// ==================== CUSTOM UNIFIED SELECT DROPDOWNS ====================
+const CUSTOM_SELECT_CONFIGS = {
+  setRegion: { kind: 'region', align: 'right', rounded: false },
+  quickRegion: { kind: 'region', align: 'left', rounded: true },
+  setAutoSync: { kind: 'autosync', align: 'left', rounded: false },
+};
+
+function formatCustomOptionHtml(kind, val, rawLabel) {
+  const safeVal = String(val || '').trim();
+  const safeLabel = String(rawLabel || '').trim();
+  if (kind === 'region') {
+    const badge = safeVal.toUpperCase();
+    const cleanName = safeLabel.replace(/\s*\([A-Z0-9]+\)\s*$/i, '').trim() || safeLabel;
+    return `<span class="kp-opt-badge is-region">${escAuthText(badge)}</span><span class="kp-select-label">${escAuthText(cleanName)}</span>`;
+  }
+  const dotCls = safeVal === '0' ? 'is-off' : safeVal === '3' ? 'is-rec' : 'is-on';
+  return `<span class="kp-opt-dot ${dotCls}"></span><span class="kp-select-label">${escAuthText(safeLabel)}</span>`;
+}
+
+function ensureCustomSelect(selectId) {
+  const select = document.getElementById(selectId);
+  const cfg = CUSTOM_SELECT_CONFIGS[selectId];
+  if (!select || !cfg) return null;
+
+  const existingWrap = select.closest(`.kp-select-wrap[data-kp-select-for="${selectId}"]`);
+  if (existingWrap) return { select, wrap: existingWrap, cfg };
+
+  const wrap = document.createElement('div');
+  wrap.className = 'kp-select-wrap';
+  wrap.dataset.kpSelectFor = selectId;
+  select.parentNode.insertBefore(wrap, select);
+  wrap.appendChild(select);
+
+  select.classList.add('kp-native-select-hidden');
+  select.tabIndex = -1;
+  select.setAttribute('aria-hidden', 'true');
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = `kp-select-trigger${cfg.rounded ? ' is-rounded' : ''}`;
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+
+  const popover = document.createElement('div');
+  popover.className = `kp-select-popover is-align-${cfg.align}`;
+  popover.setAttribute('role', 'listbox');
+  popover.hidden = true;
+
+  wrap.appendChild(trigger);
+  wrap.appendChild(popover);
+  return { select, wrap, cfg };
+}
+
+function syncCustomSelect(selectId) {
+  const ctx = ensureCustomSelect(selectId);
+  if (!ctx) return;
+  const { select, wrap, cfg } = ctx;
+  const trigger = wrap.querySelector('.kp-select-trigger');
+  const popover = wrap.querySelector('.kp-select-popover');
+  if (!trigger || !popover) return;
+
+  const opts = Array.from(select.options || []);
+  const selectedOpt = opts.find((o) => o.value === select.value) || opts[0] || null;
+  const isDisabled = Boolean(select.disabled);
+
+  trigger.disabled = isDisabled;
+  if (isDisabled) {
+    trigger.setAttribute('aria-disabled', 'true');
+    popover.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+  } else {
+    trigger.removeAttribute('aria-disabled');
+  }
+
+  const triggerInner = selectedOpt
+    ? formatCustomOptionHtml(cfg.kind, selectedOpt.value, selectedOpt.textContent)
+    : '<span class="kp-select-label">—</span>';
+  trigger.innerHTML = `<span class="kp-select-trigger-main">${triggerInner}</span><span class="rank-picker-chevron">${ICONS.chevronDown}</span>`;
+
+  popover.innerHTML = opts
+    .map((o) => {
+      const active = o.value === select.value;
+      return `
+        <button
+          type="button"
+          class="kp-select-opt ${active ? 'active' : ''}"
+          data-kp-select-value="${escAuthText(o.value)}"
+          role="option"
+          aria-selected="${active}"
+        >
+          <span class="kp-select-opt-main">${formatCustomOptionHtml(cfg.kind, o.value, o.textContent)}</span>
+          ${active ? `<span class="kp-select-check">${ICONS.check}</span>` : ''}
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function syncAllCustomSelects() {
+  for (const id of Object.keys(CUSTOM_SELECT_CONFIGS)) {
+    syncCustomSelect(id);
+  }
+}
+
+function closeCustomSelectPopovers(exceptId = null) {
+  document.querySelectorAll('.kp-select-wrap[data-kp-select-for]').forEach((wrap) => {
+    if (exceptId && wrap.dataset.kpSelectFor === exceptId) return;
+    const pop = wrap.querySelector('.kp-select-popover');
+    const btn = wrap.querySelector('.kp-select-trigger');
+    if (pop) pop.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
 }
 
 // ==================== POPULATE FORM SELECTS ====================
@@ -1063,6 +1179,7 @@ function populateSelects() {
   ).join('');
   regionSelect.innerHTML = regionHtml;
   if (quickRegionSelect) quickRegionSelect.innerHTML = regionHtml;
+  syncAllCustomSelects();
 }
 
 function renderTagChipsPicker() {
@@ -1105,6 +1222,8 @@ function openMatchModal({ editMatch = null } = {}) {
 function closeModal(id) {
   const modal = document.getElementById(id);
   if (modal) modal.hidden = true;
+  closeRankPopovers();
+  closeCustomSelectPopovers();
 }
 
 function closeProfilePopover() {
@@ -1242,6 +1361,8 @@ function openSettingsModal() {
   }
 
   document.getElementById('settingsModal').hidden = false;
+  closeCustomSelectPopovers();
+  syncAllCustomSelects();
   renderCloudStatusUi();
 }
 
@@ -2089,6 +2210,7 @@ function bindEvents() {
 
   document.getElementById('setTargetRankBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
+    closeCustomSelectPopovers();
     const pop = document.getElementById('setTargetRankPopover');
     const btn = document.getElementById('setTargetRankBtn');
     if (!pop || !btn) return;
@@ -2110,6 +2232,45 @@ function bindEvents() {
   });
 
   document.addEventListener('click', (e) => {
+    const customTrigger = e.target.closest('.kp-select-trigger');
+    if (customTrigger) {
+      if (customTrigger.disabled) return;
+      const wrap = customTrigger.closest('.kp-select-wrap[data-kp-select-for]');
+      if (!wrap) return;
+      e.stopPropagation();
+      const selectId = wrap.dataset.kpSelectFor;
+      const pop = wrap.querySelector('.kp-select-popover');
+      if (!pop) return;
+      const nextHidden = !pop.hidden;
+      closeProfilePopover();
+      closeSeasonPopover();
+      closeRankPopovers();
+      closeCustomSelectPopovers(selectId);
+      pop.hidden = nextHidden;
+      customTrigger.setAttribute('aria-expanded', String(!nextHidden));
+      return;
+    }
+
+    const customOpt = e.target.closest('.kp-select-opt');
+    if (customOpt) {
+      const wrap = customOpt.closest('.kp-select-wrap[data-kp-select-for]');
+      if (!wrap) return;
+      const selectId = wrap.dataset.kpSelectFor;
+      const select = document.getElementById(selectId);
+      const val = customOpt.dataset.kpSelectValue;
+      if (select && val !== undefined) {
+        select.value = val;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        syncCustomSelect(selectId);
+      }
+      closeCustomSelectPopovers();
+      return;
+    }
+
+    if (!e.target.closest('.kp-select-wrap')) {
+      closeCustomSelectPopovers();
+    }
+
     const profWrap = document.getElementById('profileMenuWrap');
     if (profWrap && !profWrap.contains(e.target)) {
       closeProfilePopover();
@@ -2535,16 +2696,19 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      const rankOpen =
+      const popoverOpen =
         !document.getElementById('setTargetRankPopover')?.hidden ||
-        !document.getElementById('inlineTargetRankPopover')?.hidden;
-      if (rankOpen) {
+        !document.getElementById('inlineTargetRankPopover')?.hidden ||
+        Boolean(document.querySelector('.kp-select-popover:not([hidden])'));
+      if (popoverOpen) {
         closeRankPopovers();
+        closeCustomSelectPopovers();
         return;
       }
       closeProfilePopover();
       closeSeasonPopover();
       closeRankPopovers();
+      closeCustomSelectPopovers();
       closeModal('matchModal');
       closeModal('settingsModal');
       closeModal('profileModal');
