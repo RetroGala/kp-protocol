@@ -289,7 +289,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
 
       <!-- Zone 2: Today's Mission Ring -->
       <div class="hero-zone hero-mission">
-        <div class="mission-ring-wrap">
+        <div class="mission-ring-wrap" style="--ring-color:${ringColor};">
           <svg class="mission-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
             <circle cx="28" cy="28" r="23" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="4.5" />
             <circle cx="28" cy="28" r="23" fill="none" stroke="${ringColor}" stroke-width="4.5" stroke-linecap="round"
@@ -333,7 +333,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
         </div>
         <div class="hero-foot-meta">
           <span class="has-tip" data-tip="${wlTip(monthSum.wins, monthSum.losses, monthSum.draws)}">${monthSum.totalMatches} (${monthSum.wins}${wChar}-${monthSum.losses}${lChar})</span>
-          <span>Hedef: ${monthGoalText}</span>
+          <span>${isEn ? 'Goal' : 'Hedef'}: ${monthGoalText}</span>
         </div>
       </div>
     </div>
