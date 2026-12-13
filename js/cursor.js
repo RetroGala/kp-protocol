@@ -1,0 +1,222 @@
+// Smart Magnetic Cursor (Alternatif D3) for KP // PROTOCOL.
+// Zero-lag native center dot (via CSS) + GPU-composited magnetic target outline
+// that snaps its corner radius immediately on hover (zero round-corner lag).
+
+const MAGNETIC_SEL = [
+  'a',
+  'button',
+  'summary',
+  '[role="button"]',
+  '[role="tab"]',
+  '.btn',
+  '.nav-tab',
+  '.cal-cell:not(.cal-empty):not(.cal-future)',
+  '.profile-trigger',
+  '.profile-option',
+  '.tag-chip',
+  '.chart-tab',
+  '.scope-tab',
+  '.ws-bar-col',
+  '.card-pick-option',
+  '.leaderboard-row',
+  '.pub-search-item',
+  '.byok-summary',
+  '.modal-close',
+].join(', ');
+
+const SUPPRESS_SEL = 'input, textarea, select, :disabled, [aria-disabled="true"], .cal-future, .has-tip';
+
+const IDLE_SIZE = 18;
+const IDLE_RADIUS = 9; // Exact half of 18px circle (never 999)
+const HUG_PAD = 3;
+const MAX_HUG_WIDTH = 460;
+const MAX_HUG_HEIGHT = 140;
+
+function getTargetBorderRadius(el, rect, pad) {
+  const raw = parseFloat(getComputedStyle(el).borderRadius);
+  const base = Number.isFinite(raw) ? raw : 8;
+  const clampedBase = Math.min(Math.max(0, base), rect.height / 2);
+  const padded = clampedBase + pad;
+  return Math.min(padded, (rect.height + pad * 2) / 2);
+}
+
+function findMagneticTarget(node) {
+  if (!(node instanceof Element)) return null;
+  if (node.closest(SUPPRESS_SEL)) return null;
+  const candidate = node.closest(MAGNETIC_SEL);
+  if (!candidate || candidate.closest(SUPPRESS_SEL)) return null;
+  const rect = candidate.getBoundingClientRect();
+  if (
+    rect.width <= 0 ||
+    rect.height <= 0 ||
+    rect.width > MAX_HUG_WIDTH ||
+    rect.height > MAX_HUG_HEIGHT
+  ) {
+    return null;
+  }
+  return candidate;
+}
+
+export function initMagneticCursor() {
+  if (typeof window === 'undefined' || !window.matchMedia) return;
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  if (document.getElementById('kpMagneticCursor')) return;
+
+  const cursorEl = document.createElement('div');
+  cursorEl.id = 'kpMagneticCursor';
+  cursorEl.className = 'kp-magnetic-cursor';
+  cursorEl.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(cursorEl);
+
+  let visible = false;
+  let mx = -100;
+  let my = -100;
+  let cx = -100;
+  let cy = -100;
+  let cw = IDLE_SIZE;
+  let ch = IDLE_SIZE;
+  let cr = IDLE_RADIUS;
+  let hoverEl = null;
+  let lastHoverEl = null;
+  let rafId = null;
+
+  function scheduleTick() {
+    if (rafId === null) {
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  function hideCursor() {
+    visible = false;
+    hoverEl = null;
+    lastHoverEl = null;
+    cursorEl.classList.remove('is-visible', 'is-hover', 'is-down');
+  }
+
+  function evaluateTargetAt(target) {
+    if (target instanceof Element && target.closest(SUPPRESS_SEL)) {
+      hideCursor();
+      return;
+    }
+    if (!visible && mx >= 0 && my >= 0) {
+      cx = mx - IDLE_SIZE / 2;
+      cy = my - IDLE_SIZE / 2;
+      cw = IDLE_SIZE;
+      ch = IDLE_SIZE;
+      cr = IDLE_RADIUS;
+    }
+    visible = true;
+    hoverEl = findMagneticTarget(target);
+    cursorEl.classList.add('is-visible');
+    cursorEl.classList.toggle('is-hover', Boolean(hoverEl));
+    scheduleTick();
+  }
+
+  function tick() {
+    if (hoverEl && (!hoverEl.isConnected || hoverEl.offsetParent === null)) {
+      hoverEl = null;
+      lastHoverEl = null;
+      cursorEl.classList.remove('is-hover');
+    }
+
+    let tx = mx - IDLE_SIZE / 2;
+    let ty = my - IDLE_SIZE / 2;
+    let tw = IDLE_SIZE;
+    let th = IDLE_SIZE;
+    let tr = IDLE_RADIUS;
+
+    if (hoverEl) {
+      const rect = hoverEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        hoverEl = null;
+        lastHoverEl = null;
+        cursorEl.classList.remove('is-hover');
+      } else {
+        tx = rect.left - HUG_PAD;
+        ty = rect.top - HUG_PAD;
+        tw = rect.width + HUG_PAD * 2;
+        th = rect.height + HUG_PAD * 2;
+        tr = getTargetBorderRadius(hoverEl, rect, HUG_PAD);
+      }
+    }
+
+    // Snap corner radius immediately on hover target change so boxes never look round first
+    if (hoverEl !== lastHoverEl) {
+      lastHoverEl = hoverEl;
+      if (hoverEl) {
+        cr = tr;
+      }
+    }
+
+    const k = hoverEl ? 0.44 : 0.36;
+    cx += (tx - cx) * k;
+    cy += (ty - cy) * k;
+    cw += (tw - cw) * k;
+    ch += (th - ch) * k;
+    if (!hoverEl) {
+      cr += (IDLE_RADIUS - cr) * 0.44;
+    }
+
+    cursorEl.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
+    cursorEl.style.width = `${cw.toFixed(2)}px`;
+    cursorEl.style.height = `${ch.toFixed(2)}px`;
+    cursorEl.style.borderRadius = `${cr.toFixed(2)}px`;
+
+    const settled =
+      Math.abs(tx - cx) < 0.25 &&
+      Math.abs(ty - cy) < 0.25 &&
+      Math.abs(tw - cw) < 0.25 &&
+      Math.abs(th - ch) < 0.25 &&
+      (hoverEl !== null || Math.abs(IDLE_RADIUS - cr) < 0.2);
+
+    if (visible && (!settled || hoverEl)) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+    }
+  }
+
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') {
+        hideCursor();
+        return;
+      }
+      mx = e.clientX;
+      my = e.clientY;
+      evaluateTargetAt(e.target);
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      if (visible) cursorEl.classList.add('is-down');
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    'pointerup',
+    () => {
+      cursorEl.classList.remove('is-down');
+    },
+    { passive: true }
+  );
+
+  document.documentElement.addEventListener('pointerleave', hideCursor);
+  window.addEventListener('blur', hideCursor);
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!visible || mx < 0 || my < 0) return;
+      const under = document.elementFromPoint(mx, my);
+      if (under) evaluateTargetAt(under);
+    },
+    { capture: true, passive: true }
+  );
+}

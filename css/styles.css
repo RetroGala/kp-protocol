@@ -6188,3 +6188,94 @@ body {
     font-size: 11px;
   }
 }
+
+/* ==================== SMART MAGNETIC CURSOR (D3) ==================== */
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --cursor-dot-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='3.1' fill='%230B1219' fill-opacity='0.88'/%3E%3Ccircle cx='14' cy='14' r='1.9' fill='%23FFFFFF'/%3E%3C/svg%3E") 14 14, default;
+    --cursor-dot-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='3.3' fill='%230B1219' fill-opacity='0.92'/%3E%3Ccircle cx='14' cy='14' r='2.1' fill='%2300E5A0'/%3E%3C/svg%3E") 14 14, pointer;
+  }
+
+  html,
+  body,
+  .modal {
+    cursor: var(--cursor-dot-default);
+  }
+
+  a,
+  button,
+  summary,
+  select,
+  label.checkbox-row,
+  [role="button"],
+  [role="tab"],
+  input[type="checkbox"],
+  input[type="radio"],
+  .btn,
+  .nav-tab,
+  .cal-cell:not(.cal-empty):not(.cal-future),
+  .profile-trigger,
+  .profile-option,
+  .tag-chip,
+  .chart-tab,
+  .scope-tab,
+  .ws-bar-col,
+  .leaderboard-row,
+  .pub-search-item,
+  .byok-summary,
+  .modal-close,
+  .card-pick-option {
+    cursor: var(--cursor-dot-pointer);
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="email"],
+  input[type="password"],
+  input[type="url"],
+  input[type="search"],
+  textarea {
+    cursor: text;
+    caret-color: var(--val-red);
+  }
+
+  .has-tip {
+    cursor: help;
+  }
+
+  :disabled,
+  [aria-disabled="true"],
+  .cal-future {
+    cursor: not-allowed !important;
+  }
+
+  .kp-magnetic-cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0;
+    will-change: transform, width, height;
+    transition: opacity 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .kp-magnetic-cursor.is-visible {
+    opacity: 1;
+  }
+
+  .kp-magnetic-cursor.is-hover {
+    border-width: 1.5px;
+    border-color: rgba(255, 70, 85, 0.86);
+    box-shadow: 0 0 14px rgba(255, 70, 85, 0.22);
+  }
+
+  .kp-magnetic-cursor.is-down {
+    border-color: var(--emerald);
+    box-shadow: 0 0 14px rgba(0, 229, 160, 0.3);
+  }
+}
