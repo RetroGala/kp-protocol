@@ -8,6 +8,7 @@ import {
   getRankById,
 } from './constants.js';
 import { loadValorantAssets } from './assets.js';
+import { initMagneticCursor } from './cursor.js';
 import { openIntroShowcase, shouldAutoOpenIntro } from './introShowcase.js';
 import {
   enrichMissingMatchesById,
@@ -3195,6 +3196,7 @@ async function init() {
   }
 
   hydrateStaticIcons();
+  initMagneticCursor();
   populateSelects();
   bindEvents();
   if (initialSlug) {
