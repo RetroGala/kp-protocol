@@ -227,6 +227,31 @@
 
     <!-- VIEW 2: Analytics & Charts -->
     <section id="viewAnalytics" class="view-section" hidden>
+      <!-- Prominent Top 3-Card Sub-Tab Switcher -->
+      <div class="analytics-subtabs" id="analyticsSubTabs" role="tablist">
+        <button type="button" class="subtab-btn active" data-ana-tab="overview" role="tab" aria-selected="true">
+          <span class="subtab-icon is-red"><span class="icon-slot" data-icon="chart"></span></span>
+          <span class="subtab-copy">
+            <strong data-i18n="anaTabOverview">Genel &amp; Grafik</strong>
+            <span data-i18n="anaTabOverviewSub">KP grafiği, haftalık özet &amp; oturum yorgunluğu</span>
+          </span>
+        </button>
+        <button type="button" class="subtab-btn" data-ana-tab="maps_agents" role="tab" aria-selected="false">
+          <span class="subtab-icon is-cyan"><span class="icon-slot" data-icon="target"></span></span>
+          <span class="subtab-copy">
+            <strong data-i18n="anaTabMapsAgents">Harita &amp; Ajan</strong>
+            <span data-i18n="anaTabMapsAgentsSub">Harita kazanma oranı, ajan &amp; rol kırılımı</span>
+          </span>
+        </button>
+        <button type="button" class="subtab-btn" data-ana-tab="insights" role="tab" aria-selected="false">
+          <span class="subtab-icon is-emerald"><span class="icon-slot" data-icon="sparkles"></span></span>
+          <span class="subtab-copy">
+            <strong data-i18n="anaTabInsights">Koç &amp; Alışkanlıklar</strong>
+            <span data-i18n="anaTabInsightsSub">Saat dilimi, gün &amp; etiket koçluk önerileri</span>
+          </span>
+        </button>
+      </div>
+
       <div class="analytics-header-bar">
         <div class="month-nav">
           <button id="btnAnalyticsPrevMonth" class="btn btn-icon-sm" aria-label="Önceki Ay">
@@ -259,13 +284,6 @@
         </div>
       </div>
 
-      <!-- Focused Analytics Sub-Tabs -->
-      <div class="analytics-subtabs" id="analyticsSubTabs" role="tablist">
-        <button type="button" class="subtab-btn active" data-ana-tab="overview" role="tab" aria-selected="true" data-i18n="anaTabOverview">Genel &amp; Grafik</button>
-        <button type="button" class="subtab-btn" data-ana-tab="maps_agents" role="tab" aria-selected="false" data-i18n="anaTabMapsAgents">Harita &amp; Ajan</button>
-        <button type="button" class="subtab-btn" data-ana-tab="insights" role="tab" aria-selected="false" data-i18n="anaTabInsights">Koç &amp; Alışkanlıklar</button>
-      </div>
-
       <div class="ana-pane" data-ana-pane="overview">
         <!-- KP Progression Chart -->
         <div class="panel chart-panel">
@@ -282,11 +300,13 @@
           <div id="kpChartContainer"></div>
         </div>
 
-        <!-- Weekly Summary -->
-        <section id="weeklySummary" class="panel weekly-summary" aria-label="Haftalık Özet"></section>
+        <div class="overview-two-col">
+          <!-- Weekly Summary -->
+          <section id="weeklySummary" class="panel weekly-summary" aria-label="Haftalık Özet"></section>
 
-        <!-- Session Fatigue & Match Order Breakdown -->
-        <section id="sessionFatiguePanel" class="panel fatigue-panel" aria-label="Oturum ve Maç Sırası Analizi"></section>
+          <!-- Session Fatigue & Match Order Breakdown -->
+          <section id="sessionFatiguePanel" class="panel fatigue-panel" aria-label="Oturum ve Maç Sırası Analizi"></section>
+        </div>
       </div>
 
       <div class="ana-pane" data-ana-pane="maps_agents" hidden>

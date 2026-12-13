@@ -406,26 +406,38 @@ export function renderSquadView({
   }
 
   container.innerHTML = `
-    <div class="squad-grid">
-      <div class="squad-left-col">
-        <div class="panel challenge-panel">
+    <div class="squad-layout">
+      <!-- Band 1: Full-width 30-Day Challenge & Badges -->
+      <div class="panel challenge-panel">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">${esc(t('challengeTitle'))}</h3>
+            <p class="panel-sub">${esc(
+              formattedStartDate
+                ? t('challengeSubSince', { date: formattedStartDate })
+                : t('challengeSub')
+            )}</p>
+          </div>
+          <span class="challenge-progress-pill">${esc(t('challengeDaysProgress', { done: challenge.totalGoalDays }))}</span>
+        </div>
+        <div class="challenge-progress-track">
+          <div class="challenge-progress-fill" style="width:${challenge.challenge30Pct}%;"></div>
+        </div>
+        <div class="badges-grid">
+          ${renderBadgesHtml(unlockedSet, progressMap)}
+        </div>
+      </div>
+
+      <!-- Band 2: Balanced Side-by-Side Squad League + Verified Public Profile -->
+      <div class="squad-main-two-col">
+        <div class="panel squad-league-panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title">${esc(t('challengeTitle'))}</h3>
-              <p class="panel-sub">${esc(
-                formattedStartDate
-                  ? t('challengeSubSince', { date: formattedStartDate })
-                  : t('challengeSub')
-              )}</p>
+              <h3 class="panel-title">${esc(t('squadTitle'))}</h3>
+              <p class="panel-sub">${esc(t('squadSub'))}</p>
             </div>
-            <span class="challenge-progress-pill">${esc(t('challengeDaysProgress', { done: challenge.totalGoalDays }))}</span>
           </div>
-          <div class="challenge-progress-track">
-            <div class="challenge-progress-fill" style="width:${challenge.challenge30Pct}%;"></div>
-          </div>
-          <div class="badges-grid">
-            ${renderBadgesHtml(unlockedSet, progressMap)}
-          </div>
+          ${squadBodyHtml}
         </div>
 
         <div class="panel public-share-panel">
@@ -436,90 +448,81 @@ export function renderSquadView({
             </div>
           </div>
           ${publicProfileCardHtml}
-
-          <div class="pub-search-section">
-            <div class="pub-search-head">
-              <h4 class="pub-search-title">${esc(t('pubSearchTitle'))}</h4>
-              <p class="form-hint">${esc(t('pubSearchHint'))}</p>
-            </div>
-            <form id="publicSearchForm" class="pub-search-form">
-              <input
-                type="search"
-                id="publicSearchInput"
-                class="input input-rounded"
-                value="${esc(searchQuery)}"
-                maxlength="40"
-                placeholder="${esc(t('pubSearchPlaceholder'))}"
-              />
-              <button type="submit" class="btn btn-sm btn-secondary btn-rounded">
-                <span class="icon-slot" style="width:14px;height:14px;">${ICONS.search}</span>
-                <span>${esc(t('btnPubSearch'))}</span>
-              </button>
-            </form>
-            <div class="pub-results-header">
-              <span class="pub-results-label">${
-                searchQuery
-                  ? `${esc(t('pubSearchResultsTitle'))}: "${esc(searchQuery)}"`
-                  : esc(t('pubTopActiveTitle'))
-              }</span>
-              ${
-                searchQuery
-                  ? `<button type="button" id="btnClearPubSearch" class="btn btn-xs btn-ghost">${esc(t('btnClearSearch'))}</button>`
-                  : `<span class="profile-count-pill">${searchResults.length}</span>`
-              }
-            </div>
-            <div class="pub-search-results">
-              ${
-                searchLoading
-                  ? `<div class="pub-search-empty">${isTr ? 'Yükleniyor...' : 'Loading...'}</div>`
-                  : searchResults.length > 0
-                  ? searchResults
-                      .map((item, idx) => {
-                        const r = getRankById(item.current_rank_id || 19);
-                        const wk = Number(item.week_kp) || 0;
-                        const activeDays = Number(item.month_played_days) || 0;
-                        const rankPosHtml = !searchQuery
-                          ? `<span class="pub-rank-pos ${idx < 3 ? `is-top-${idx + 1}` : ''}">#${idx + 1}</span>`
-                          : '';
-                        return `
-                          <button type="button" class="pub-search-row" data-preview-slug="${esc(item.slug)}">
-                            <div class="pub-search-left">
-                              ${rankPosHtml}
-                              ${renderRankVisual(r, 28)}
-                              <div class="pub-search-meta">
-                                <div class="pub-search-name">
-                                  <span>${esc(item.display_name)}</span>
-                                  <span class="verified-check-badge" title="${esc(t('verifyBadgeVerified'))}">✓</span>
-                                </div>
-                                <div class="pub-search-sub">${esc(getRankLabel(r))} (${item.current_kp ?? 0} KP) • ${esc(t('pubActiveDaysShort', { n: activeDays }))}</div>
-                              </div>
-                            </div>
-                            <div class="pub-search-right">
-                              <span class="lb-streak-pill">🔥 ${item.current_streak || 0}${isTr ? 'g' : 'd'}</span>
-                              <span class="pub-search-kp ${wk >= 0 ? 'pos' : 'neg'}">${fmtSigned(wk)} KP</span>
-                            </div>
-                          </button>
-                        `;
-                      })
-                      .join('')
-                  : searchHasRun
-                  ? `<div class="pub-search-empty">${esc(searchQuery ? t('pubSearchEmpty') : t('pubTopEmpty'))}</div>`
-                  : ''
-              }
-            </div>
-          </div>
         </div>
       </div>
 
-      <div class="squad-right-col">
-        <div class="panel squad-league-panel">
-          <div class="panel-header">
-            <div>
-              <h3 class="panel-title">${esc(t('squadTitle'))}</h3>
-              <p class="panel-sub">${esc(t('squadSub'))}</p>
-            </div>
+      <!-- Band 3: Full-width Player Discovery & Top 10 Active Players -->
+      <div class="panel pub-discovery-panel">
+        <div class="pub-discovery-head">
+          <div>
+            <h4 class="pub-search-title">${esc(t('pubSearchTitle'))}</h4>
+            <p class="form-hint">${esc(t('pubSearchHint'))}</p>
           </div>
-          ${squadBodyHtml}
+          <form id="publicSearchForm" class="pub-search-form">
+            <input
+              type="search"
+              id="publicSearchInput"
+              class="input input-rounded"
+              value="${esc(searchQuery)}"
+              maxlength="40"
+              placeholder="${esc(t('pubSearchPlaceholder'))}"
+            />
+            <button type="submit" class="btn btn-sm btn-secondary btn-rounded">
+              <span class="icon-slot" style="width:14px;height:14px;">${ICONS.search}</span>
+              <span>${esc(t('btnPubSearch'))}</span>
+            </button>
+          </form>
+        </div>
+        <div class="pub-results-header">
+          <span class="pub-results-label">${
+            searchQuery
+              ? `${esc(t('pubSearchResultsTitle'))}: "${esc(searchQuery)}"`
+              : esc(t('pubTopActiveTitle'))
+          }</span>
+          ${
+            searchQuery
+              ? `<button type="button" id="btnClearPubSearch" class="btn btn-xs btn-ghost">${esc(t('btnClearSearch'))}</button>`
+              : `<span class="profile-count-pill">${searchResults.length}</span>`
+          }
+        </div>
+        <div class="pub-search-results is-grid">
+          ${
+            searchLoading
+              ? `<div class="pub-search-empty">${isTr ? 'Yükleniyor...' : 'Loading...'}</div>`
+              : searchResults.length > 0
+              ? searchResults
+                  .map((item, idx) => {
+                    const r = getRankById(item.current_rank_id || 19);
+                    const wk = Number(item.week_kp) || 0;
+                    const activeDays = Number(item.month_played_days) || 0;
+                    const rankPosHtml = !searchQuery
+                      ? `<span class="pub-rank-pos ${idx < 3 ? `is-top-${idx + 1}` : ''}">#${idx + 1}</span>`
+                      : '';
+                    return `
+                      <button type="button" class="pub-search-row" data-preview-slug="${esc(item.slug)}">
+                        <div class="pub-search-left">
+                          ${rankPosHtml}
+                          ${renderRankVisual(r, 28)}
+                          <div class="pub-search-meta">
+                            <div class="pub-search-name">
+                              <span>${esc(item.display_name)}</span>
+                              <span class="verified-check-badge" title="${esc(t('verifyBadgeVerified'))}">✓</span>
+                            </div>
+                            <div class="pub-search-sub">${esc(getRankLabel(r))} (${item.current_kp ?? 0} KP) • ${esc(t('pubActiveDaysShort', { n: activeDays }))}</div>
+                          </div>
+                        </div>
+                        <div class="pub-search-right">
+                          <span class="lb-streak-pill">🔥 ${item.current_streak || 0}${isTr ? 'g' : 'd'}</span>
+                          <span class="pub-search-kp ${wk >= 0 ? 'pos' : 'neg'}">${fmtSigned(wk)} KP</span>
+                        </div>
+                      </button>
+                    `;
+                  })
+                  .join('')
+              : searchHasRun
+              ? `<div class="pub-search-empty">${esc(searchQuery ? t('pubSearchEmpty') : t('pubTopEmpty'))}</div>`
+              : ''
+          }
         </div>
       </div>
     </div>

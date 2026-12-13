@@ -1202,7 +1202,11 @@ body::-webkit-scrollbar-thumb:hover,
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(13, 22, 32, 0.84);
+  border: 1px solid rgba(236, 232, 225, 0.08);
+  margin-bottom: 14px;
 }
 
 .scope-toggle, .chart-mode-toggle {
@@ -4138,42 +4142,120 @@ body {
   flex-shrink: 0;
 }
 
-/* Analytics 3 Focused Sub-Tabs & Overview Grid */
+/* Analytics 3 Focused Sub-Tabs (Prominent 3-Card Switcher) & Overview Grid */
 .analytics-subtabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  background: rgba(15, 25, 35, 0.85);
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  margin-bottom: 4px;
-  align-self: flex-start;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 12px;
 }
 
 .subtab-btn {
   appearance: none;
-  border: none;
-  background: transparent;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 13px;
+  border: 1px solid rgba(236, 232, 225, 0.09);
+  background: linear-gradient(160deg, rgba(20, 33, 46, 0.9), rgba(12, 20, 30, 0.94));
   color: var(--text-secondary);
   font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 7px 14px;
-  border-radius: 8px;
+  text-align: left;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
 .subtab-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(236, 232, 225, 0.22);
   color: var(--text-primary);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
 }
 
 .subtab-btn.active {
-  background: var(--bg-elevated);
+  background: linear-gradient(160deg, rgba(255, 70, 85, 0.14), rgba(18, 30, 42, 0.96) 58%);
+  border-color: rgba(255, 70, 85, 0.48);
   color: var(--text-primary);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 30px rgba(0, 0, 0, 0.36);
+}
+
+.subtab-btn.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--val-red);
+  box-shadow: 0 0 12px rgba(255, 70, 85, 0.68);
+}
+
+.subtab-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.subtab-icon .icon-slot {
+  width: 18px;
+  height: 18px;
+}
+
+.subtab-icon.is-red {
+  background: rgba(255, 70, 85, 0.15);
+  border-color: rgba(255, 70, 85, 0.34);
+  color: #FF6B78;
+}
+
+.subtab-icon.is-cyan {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #7DD3FC;
+}
+
+.subtab-icon.is-emerald {
+  background: rgba(0, 229, 160, 0.14);
+  border-color: rgba(0, 229, 160, 0.34);
+  color: #34F5B8;
+}
+
+.subtab-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.subtab-copy strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.subtab-copy span {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subtab-btn.active .subtab-copy span {
+  color: var(--text-secondary);
 }
 
 .ana-pane {
@@ -4469,18 +4551,63 @@ body {
 }
 
 /* ==================== SQUADS, CHALLENGE BADGES & PUBLIC PROFILE ==================== */
-.squad-grid {
-  display: grid;
-  grid-template-columns: minmax(310px, 0.95fr) minmax(0, 1.35fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.squad-left-col,
-.squad-right-col {
+.squad-layout {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.squad-main-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.squad-league-panel,
+.public-share-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.squad-league-panel .squad-signin-box.is-featured,
+.squad-league-panel .squad-empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.challenge-panel .badges-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pub-discovery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pub-discovery-head .pub-search-form {
+  flex: 0 1 360px;
+  width: 100%;
+  margin: 0;
+}
+
+.pub-search-results.is-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pub-search-results.is-grid .pub-search-empty {
+  grid-column: 1 / -1;
 }
 
 .challenge-progress-pill {
@@ -5119,9 +5246,12 @@ body {
 @media (max-width: 980px) {
   .welcome-features,
   .welcome-connect-grid,
-  .squad-grid,
+  .squad-main-two-col,
   .pub-bottom-grid {
     grid-template-columns: 1fr;
+  }
+  .challenge-panel .badges-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .pub-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5129,8 +5259,18 @@ body {
   }
 }
 
+@media (max-width: 820px) {
+  .pub-search-results.is-grid {
+    grid-template-columns: 1fr;
+  }
+  .pub-discovery-head .pub-search-form {
+    flex: 1 1 100%;
+  }
+}
+
 @media (max-width: 680px) {
   .badges-grid,
+  .challenge-panel .badges-grid,
   .squad-forms-grid {
     grid-template-columns: 1fr;
   }
@@ -5715,7 +5855,6 @@ body {
 }
 
 /* Segmented Controls, Weekly Summary, Fatigue & Squad Polish */
-.analytics-subtabs,
 .scope-toggle,
 .chart-mode-toggle {
   background: rgba(11, 18, 25, 0.88);
@@ -5723,7 +5862,6 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
-.subtab-btn.active,
 .seg-btn.active {
   background: linear-gradient(180deg, rgba(34, 52, 70, 0.96), var(--bg-elevated));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 10px rgba(0, 0, 0, 0.26);
@@ -6134,14 +6272,28 @@ body {
     gap: 8px;
   }
   .analytics-subtabs {
-    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
     width: 100%;
   }
   .subtab-btn {
-    font-size: 11.5px;
-    padding: 7px 4px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
+    gap: 6px;
+    padding: 10px 6px;
+  }
+  .subtab-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .subtab-copy strong {
+    font-size: 13px;
+  }
+  .subtab-copy span {
+    display: none;
   }
   .stat-row {
     grid-template-columns: minmax(0, 1fr) auto;
