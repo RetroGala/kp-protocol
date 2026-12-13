@@ -2648,6 +2648,81 @@ body::-webkit-scrollbar-thumb:hover,
   border: 1px solid rgba(0, 229, 160, 0.35);
 }
 
+.linked-identities-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.linked-providers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.linked-provider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(15, 25, 35, 0.72);
+  border: 1px solid var(--border);
+}
+
+.linked-provider-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.linked-provider-info .icon-slot {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.linked-provider-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.linked-provider-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.linked-provider-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.linked-provider-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.linked-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 229, 160, 0.14);
+  color: var(--emerald);
+  border: 1px solid rgba(0, 229, 160, 0.32);
+}
+
 .cloud-badge-pending {
   background: rgba(255, 184, 0, 0.12);
   color: var(--amber);

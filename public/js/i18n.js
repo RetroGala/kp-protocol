@@ -365,6 +365,13 @@ const DICT = {
     lblSetPassword: 'Şifre Belirle / Değiştir',
     hintSetPassword: 'Magic Link ile girdiysen burada bir şifre belirle; diğer cihazlarda e-posta + şifreyle mail beklemeden girebilirsin.',
     btnSetPassword: 'Şifreyi Kaydet',
+    lblLinkedProviders: 'Bağlı Giriş Yöntemleri',
+    hintLinkedProviders: 'Farklı e-posta kullanan Discord veya Google hesabını tek bulut hesabına bağlayabilirsin.',
+    providerConnected: 'Bağlı',
+    btnLinkProvider: 'Bağla',
+    btnUnlinkProvider: 'Kaldır',
+    unlinkProviderConfirm: '{provider} bağlantısını bu bulut hesabından kaldırmak istediğine emin misin?',
+    unlinkProviderSuccess: 'Giriş yöntemi bağlantısı kaldırıldı.',
     btnForgotPassword: 'Şifremi unuttum / şifrem yok',
 
     // Welcome Hero & Zero-Friction Quick Start
@@ -828,6 +835,13 @@ const DICT = {
     lblSetPassword: 'Set / Change Password',
     hintSetPassword: 'Signed in with a Magic Link? Set a password here to sign in on other devices with email + password, no email wait.',
     btnSetPassword: 'Save Password',
+    lblLinkedProviders: 'Connected Sign-In Methods',
+    hintLinkedProviders: 'Link your Discord or Google account to this single cloud account, even if they use different emails.',
+    providerConnected: 'Connected',
+    btnLinkProvider: 'Connect',
+    btnUnlinkProvider: 'Unlink',
+    unlinkProviderConfirm: 'Remove {provider} sign-in from this cloud account?',
+    unlinkProviderSuccess: 'Sign-in method unlinked.',
     btnForgotPassword: 'Forgot password / no password',
 
     // Welcome Hero & Zero-Friction Quick Start

@@ -220,6 +220,40 @@ export async function signInWithOAuthProvider(provider) {
   return data;
 }
 
+export async function linkOAuthIdentity(provider) {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+  const { data, error } = await supabase.auth.linkIdentity({
+    provider,
+    options: {
+      redirectTo: redirectUrl,
+    },
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function unlinkOAuthIdentity(identity) {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const { error } = await supabase.auth.unlinkIdentity(identity);
+  if (error) throw error;
+  const { data } = await supabase.auth.getUser();
+  if (data?.user && currentSession) {
+    currentSession = { ...currentSession, user: data.user };
+  }
+  return data?.user || null;
+}
+
+export async function refreshCloudUser() {
+  if (!supabase) return null;
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  if (data?.user && currentSession) {
+    currentSession = { ...currentSession, user: data.user };
+  }
+  return data?.user || null;
+}
+
 export async function signOutCloud() {
   if (!supabase) return;
   const { error } = await supabase.auth.signOut();
