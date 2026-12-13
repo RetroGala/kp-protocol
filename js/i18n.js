@@ -234,6 +234,8 @@ const DICT = {
     lblCurrentKp: 'Mevcut KP (0-100)',
     lblTargetRank: 'Hedef Rank (Planlayıcı)',
     hintRankAutoApi: 'Mevcut Rank ve KP yalnızca Riot API senkronizasyonu ile otomatik güncellenir.',
+    rankAutoBadge: 'API OTOMATİK',
+    rankPickerTitle: 'Hedef Rankını Seç',
 
     secProfiles: 'Hesap Profilleri (Main / Alt)',
     lblProfileName: 'Aktif Profil Adı',
@@ -772,6 +774,8 @@ const DICT = {
     lblCurrentKp: 'Current KP (0-100)',
     lblTargetRank: 'Target Rank (Planner)',
     hintRankAutoApi: 'Current Rank and KP are updated automatically via Riot API sync.',
+    rankAutoBadge: 'API AUTO',
+    rankPickerTitle: 'Choose Target Rank',
 
     secProfiles: 'Account Profiles (Main / Alt)',
     lblProfileName: 'Active Profile Name',

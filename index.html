@@ -393,18 +393,18 @@
               <span class="form-hint" data-i18n="hintStopLoss">Örn. 30 girersen gün içinde -30 KP sınırında Tilt uyarısı açılır.</span>
             </div>
           </div>
-          <div class="form-row-3">
-            <div class="form-group">
-              <label class="form-label" for="setRankSelect" data-i18n="lblCurrentRank">Mevcut Rank</label>
-              <select id="setRankSelect" class="input" disabled aria-disabled="true"></select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="setCurrentKp" data-i18n="lblCurrentKp">Mevcut KP (0-100)</label>
-              <input type="number" id="setCurrentKp" class="input" min="0" max="1500" disabled aria-disabled="true" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="setTargetRankSelect" data-i18n="lblTargetRank">Hedef Rank (Planlayıcı)</label>
-              <select id="setTargetRankSelect" class="input"></select>
+          <div class="settings-rank-grid">
+            <div class="settings-rank-card is-readonly" id="settingsCurrentRankCard"></div>
+            <div class="settings-rank-picker-wrap" id="settingsTargetRankWrap">
+              <input type="hidden" id="setTargetRankValue" value="21" />
+              <button
+                type="button"
+                id="setTargetRankBtn"
+                class="settings-rank-card is-picker"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              ></button>
+              <div id="setTargetRankPopover" class="rank-picker-popover" role="listbox" hidden></div>
             </div>
           </div>
           <span class="form-hint" data-i18n="hintRankAutoApi">Mevcut Rank ve KP yalnızca Riot API senkronizasyonu ile otomatik güncellenir.</span>
