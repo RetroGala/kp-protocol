@@ -2306,7 +2306,6 @@ function bindEvents() {
             dailyGoal: Number(s.dailyGoal) || 25,
             stopLossLimit: Number(s.stopLossLimit) || 30,
             targetRankId: Number(s.targetRankId) || 21,
-            slug: myPublicSnapshot?.slug || '',
             challengeStartDate: s.challengeStartDate || '',
             userApiKey: s.apiKey || rootState.sharedApiKey || '',
           });
@@ -2409,15 +2408,13 @@ function bindEvents() {
 
       if (e.target.id === 'publicProfileForm') {
         const isPublic = Boolean(document.getElementById('togglePublicProfile')?.checked);
-        const rawSlug = document.getElementById('publicSlugInput')?.value || '';
-        const slug = sanitizePublicSlug(rawSlug, String(user.id).slice(0, 4));
         const btn = document.getElementById('btnSavePublicProfile');
         if (btn) btn.disabled = true;
         try {
           if (!myPublicSnapshot) {
             await syncPublicSnapshotInBackground({ ensureCreated: true, force: true });
           }
-          myPublicSnapshot = await updatePublicProfilePrefs({ slug, isPublic });
+          myPublicSnapshot = await updatePublicProfilePrefs({ isPublic });
           renderAll();
           if (isPublic && !publicSearchQuery) runPublicProfileSearch('');
           showToast(
@@ -2434,11 +2431,6 @@ function bindEvents() {
           const msg = String(err?.message || '');
           if (msg.toUpperCase().includes('VERIFICATION_REQUIRED')) {
             showToast(formatVerifyError({ code: 'VERIFICATION_REQUIRED' }, isTr), 'warn');
-          } else if (msg.toLowerCase().includes('duplicate') || msg.toLowerCase().includes('unique')) {
-            showToast(
-              isTr ? 'Bu kullanıcı adı başka biri tarafından kullanılıyor. Farklı bir isim dene.' : 'That handle is already taken. Try another.',
-              'error'
-            );
           } else {
             showToast(err?.message || 'Profil kaydedilemedi.', 'error');
           }

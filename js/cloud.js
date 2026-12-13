@@ -847,7 +847,7 @@ export async function checkRiotVerification({
   );
 }
 
-export async function updatePublicProfilePrefs({ slug, isPublic }) {
+export async function updatePublicProfilePrefs({ isPublic, slug = '' } = {}) {
   if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
   const { data, error } = await supabase.rpc('update_public_profile_prefs', {
     p_slug: String(slug || '').trim().toLowerCase(),
