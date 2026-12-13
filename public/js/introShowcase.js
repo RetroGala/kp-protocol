@@ -1,7 +1,7 @@
-// Unified single-window (~12s) 30-Day Climb Intro Showcase modal.
-// No tabs: Rank Road, Daily +25 KP Goal Bar, Agent/Map Event Card, and 30-Day Calendar animate together in sync.
+// Compact unified (~12s) 30-Day Climb Intro Showcase modal.
+// Fits comfortably on standard laptop/mobile screens without scrolling or irrelevant agent cards.
 
-import { renderAgentAvatar, renderRankVisual } from './assets.js';
+import { renderRankVisual } from './assets.js';
 import { RANKS, getRankById } from './constants.js';
 import { ICONS } from './icons.js';
 import { getLang, getRankLabel, t } from './i18n.js';
@@ -11,36 +11,36 @@ const BASE_RANK_ID = 12; // Altın 1 / Gold 1 (0 KP -> 1200 abs KP)
 
 // 30 simulated days summing to +750 KP (27 goal days, 2 partial, 1 Stop-Loss on Day 4)
 const SIM_DAYS = [
-  { day: 1, kp: 28, type: 'goal', delay: 950, agent: 'Jett', color: '#FF4655', map: 'Ascent', score: '13-8' },
-  { day: 2, kp: 26, type: 'goal', delay: 950, agent: 'Omen', color: '#A855F7', map: 'Haven', score: '13-10' },
-  { day: 3, kp: 31, type: 'goal', delay: 950, agent: 'Clove', color: '#A855F7', map: 'Lotus', score: '13-6' },
-  { day: 4, kp: -30, type: 'stoploss', delay: 1900, agent: 'Sova', color: '#38BDF8', map: 'Abyss', score: '8-13' },
-  { day: 5, kp: 27, type: 'goal', delay: 250, agent: 'Raze', color: '#FF4655', map: 'Bind', score: '13-9' },
-  { day: 6, kp: 29, type: 'goal', delay: 240, agent: 'Cypher', color: '#10B981', map: 'Sunset', score: '13-7' },
-  { day: 7, kp: 30, type: 'goal', delay: 240, agent: 'Jett', color: '#FF4655', map: 'Ascent', score: '13-5' },
-  { day: 8, kp: 16, type: 'partial', delay: 240, agent: 'Omen', color: '#A855F7', map: 'Split', score: '13-11' },
-  { day: 9, kp: 28, type: 'goal', delay: 240, agent: 'Clove', color: '#A855F7', map: 'Pearl', score: '13-8' },
-  { day: 10, kp: 31, type: 'goal', delay: 240, agent: 'Jett', color: '#FF4655', map: 'Icebox', score: '13-6' },
-  { day: 11, kp: 25, type: 'goal', delay: 240, agent: 'Raze', color: '#FF4655', map: 'Bind', score: '13-9' },
-  { day: 12, kp: 27, type: 'goal', delay: 240, agent: 'Sova', color: '#38BDF8', map: 'Ascent', score: '13-10' },
-  { day: 13, kp: 26, type: 'goal', delay: 480, agent: 'Cypher', color: '#10B981', map: 'Sunset', score: '13-7' },
-  { day: 14, kp: 29, type: 'goal', delay: 240, agent: 'Jett', color: '#FF4655', map: 'Haven', score: '13-8' },
-  { day: 15, kp: 26, type: 'goal', delay: 240, agent: 'Omen', color: '#A855F7', map: 'Lotus', score: '13-10' },
-  { day: 16, kp: 28, type: 'goal', delay: 240, agent: 'Clove', color: '#A855F7', map: 'Split', score: '13-8' },
-  { day: 17, kp: 18, type: 'partial', delay: 240, agent: 'Raze', color: '#FF4655', map: 'Bind', score: '14-12' },
-  { day: 18, kp: 29, type: 'goal', delay: 240, agent: 'Jett', color: '#FF4655', map: 'Ascent', score: '13-6' },
-  { day: 19, kp: 30, type: 'goal', delay: 240, agent: 'Sova', color: '#38BDF8', map: 'Abyss', score: '13-7' },
-  { day: 20, kp: 26, type: 'goal', delay: 240, agent: 'Cypher', color: '#10B981', map: 'Sunset', score: '13-9' },
-  { day: 21, kp: 25, type: 'goal', delay: 240, agent: 'Omen', color: '#A855F7', map: 'Haven', score: '13-11' },
-  { day: 22, kp: 28, type: 'goal', delay: 240, agent: 'Clove', color: '#A855F7', map: 'Pearl', score: '13-8' },
-  { day: 23, kp: 31, type: 'goal', delay: 240, agent: 'Jett', color: '#FF4655', map: 'Ascent', score: '13-4' },
-  { day: 24, kp: 26, type: 'goal', delay: 240, agent: 'Raze', color: '#FF4655', map: 'Bind', score: '13-9' },
-  { day: 25, kp: 27, type: 'goal', delay: 480, agent: 'Jett', color: '#FF4655', map: 'Icebox', score: '13-7' },
-  { day: 26, kp: 29, type: 'goal', delay: 240, agent: 'Cypher', color: '#10B981', map: 'Sunset', score: '13-8' },
-  { day: 27, kp: 25, type: 'goal', delay: 240, agent: 'Omen', color: '#A855F7', map: 'Lotus', score: '13-10' },
-  { day: 28, kp: 26, type: 'goal', delay: 240, agent: 'Clove', color: '#A855F7', map: 'Split', score: '13-9' },
-  { day: 29, kp: 28, type: 'goal', delay: 240, agent: 'Sova', color: '#38BDF8', map: 'Ascent', score: '13-6' },
-  { day: 30, kp: 25, type: 'goal', delay: 480, agent: 'Jett', color: '#FF4655', map: 'Haven', score: '13-5' },
+  { day: 1, kp: 28, type: 'goal', delay: 950 },
+  { day: 2, kp: 26, type: 'goal', delay: 950 },
+  { day: 3, kp: 31, type: 'goal', delay: 950 },
+  { day: 4, kp: -30, type: 'stoploss', delay: 1900 },
+  { day: 5, kp: 27, type: 'goal', delay: 250 },
+  { day: 6, kp: 29, type: 'goal', delay: 240 },
+  { day: 7, kp: 30, type: 'goal', delay: 240 },
+  { day: 8, kp: 16, type: 'partial', delay: 240 },
+  { day: 9, kp: 28, type: 'goal', delay: 240 },
+  { day: 10, kp: 31, type: 'goal', delay: 240 },
+  { day: 11, kp: 25, type: 'goal', delay: 240 },
+  { day: 12, kp: 27, type: 'goal', delay: 240 },
+  { day: 13, kp: 26, type: 'goal', delay: 480 },
+  { day: 14, kp: 29, type: 'goal', delay: 240 },
+  { day: 15, kp: 26, type: 'goal', delay: 240 },
+  { day: 16, kp: 28, type: 'goal', delay: 240 },
+  { day: 17, kp: 18, type: 'partial', delay: 240 },
+  { day: 18, kp: 29, type: 'goal', delay: 240 },
+  { day: 19, kp: 30, type: 'goal', delay: 240 },
+  { day: 20, kp: 26, type: 'goal', delay: 240 },
+  { day: 21, kp: 25, type: 'goal', delay: 240 },
+  { day: 22, kp: 28, type: 'goal', delay: 240 },
+  { day: 23, kp: 31, type: 'goal', delay: 240 },
+  { day: 24, kp: 26, type: 'goal', delay: 240 },
+  { day: 25, kp: 27, type: 'goal', delay: 480 },
+  { day: 26, kp: 29, type: 'goal', delay: 240 },
+  { day: 27, kp: 25, type: 'goal', delay: 240 },
+  { day: 28, kp: 26, type: 'goal', delay: 240 },
+  { day: 29, kp: 28, type: 'goal', delay: 240 },
+  { day: 30, kp: 25, type: 'goal', delay: 480 },
 ];
 
 const ROAD_MILESTONES = [
@@ -152,7 +152,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
     const rank = getRankById(m.rankId);
     return `
       <div class="intro-road-node ${idx === 0 ? 'is-reached' : ''}" data-road-min="${m.minKp}">
-        <div class="intro-road-emblem">${renderRankVisual(rank, 46)}</div>
+        <div class="intro-road-emblem">${renderRankVisual(rank, 34)}</div>
         <div class="intro-road-meta">
           <span class="intro-road-rank" style="color:${rank.color};">${getRankLabel(rank)}</span>
           <span class="intro-road-kp">${isTr ? `Gün ${m.day}` : `Day ${m.day}`} • ${m.kpText}</span>
@@ -209,7 +209,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         <div class="intro-road-nodes">${roadNodesHtml}</div>
       </div>
 
-      <!-- Unified Main Canvas: Left Live Day Feed + Right 30-Day Calendar -->
+      <!-- Compact Unified Main Canvas: Left Live Day + Right 30-Day Calendar -->
       <div id="introUnifiedGrid" class="intro-unified-grid">
         <div class="intro-live-panel">
           <div class="intro-live-head">
@@ -227,17 +227,6 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
             </div>
           </div>
 
-          <div id="introEventCard" class="intro-event-card">
-            <div id="introEventAvatar">${renderAgentAvatar('Jett', '#FF4655', 42)}</div>
-            <div class="intro-event-info">
-              <strong id="introEventMatch">Ascent • Jett</strong>
-              <span id="introEventSub">13-8 • +28 KP</span>
-            </div>
-            <div id="introEventKp" class="intro-event-kp text-green">+28</div>
-          </div>
-
-          <div id="introLiveCaption" class="intro-live-caption">${t('introCaption1')}</div>
-
           <div class="intro-summary-grid">
             <div class="intro-sum-box">
               <span>${t('introCh3GoalDays')}</span>
@@ -252,6 +241,8 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
               <strong id="introSumNet" class="text-green">+0 KP</strong>
             </div>
           </div>
+
+          <div id="introLiveCaption" class="intro-live-caption">${t('introCaption1')}</div>
         </div>
 
         <div class="intro-cal-panel">
@@ -298,17 +289,11 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
     const liveStatusEl = document.getElementById('introLiveStatus');
     const goalValEl = document.getElementById('introGoalVal');
     const goalFillEl = document.getElementById('introGoalFill');
-    const eventCardEl = document.getElementById('introEventCard');
-    const eventAvatarEl = document.getElementById('introEventAvatar');
-    const eventMatchEl = document.getElementById('introEventMatch');
-    const eventSubEl = document.getElementById('introEventSub');
-    const eventKpEl = document.getElementById('introEventKp');
     const captionEl = document.getElementById('introLiveCaption');
     const sumGoalsEl = document.getElementById('introSumGoals');
     const sumStreakEl = document.getElementById('introSumStreak');
     const sumNetEl = document.getElementById('introSumNet');
 
-    // Reset visuals cleanly for Replay
     modal.querySelectorAll('.intro-big-cell').forEach((c) => {
       c.className = 'intro-big-cell';
     });
@@ -342,7 +327,6 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         const rankedUp = rank.id > lastRankId;
         if (rankedUp) lastRankId = rank.id;
 
-        // Road progress & nodes
         if (roadFillEl) {
           roadFillEl.style.width = `${Math.min(100, Math.max(0, Math.round((totalKp / 750) * 100)))}%`;
         }
@@ -358,7 +342,6 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
           roadUpTagEl.hidden = false;
         }
 
-        // Left Live Panel updates
         if (liveDayEl) liveDayEl.textContent = t('introDayLabel', { d: step.day });
         if (liveStatusEl) {
           if (step.type === 'stoploss') {
@@ -390,23 +373,6 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
           }
         }
 
-        if (eventCardEl && eventAvatarEl && eventMatchEl && eventSubEl && eventKpEl) {
-          eventCardEl.className = `intro-event-card ${
-            step.type === 'stoploss' ? 'is-loss' : step.type === 'goal' ? 'is-goal' : 'is-partial'
-          }`;
-          eventAvatarEl.innerHTML = renderAgentAvatar(step.agent, step.color, 42);
-          eventMatchEl.textContent = `${step.map} • ${step.agent}`;
-          eventSubEl.textContent = `${step.score} • ${
-            step.type === 'stoploss'
-              ? t('introStopLossBadge')
-              : step.type === 'goal'
-              ? t('introStatusGoal')
-              : t('introStatusPartial')
-          }`;
-          eventKpEl.textContent = step.kp > 0 ? `+${step.kp}` : `${step.kp}`;
-          eventKpEl.className = `intro-event-kp ${step.kp >= 0 ? 'text-green' : 'text-red'}`;
-        }
-
         if (captionEl) {
           if (step.day <= 3) {
             captionEl.textContent = t('introCaption1');
@@ -430,7 +396,6 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
           sumNetEl.className = totalKp >= 0 ? 'text-green' : 'text-red';
         }
 
-        // Right 30-Day Calendar tile illumination
         const prevCur = modal.querySelector('.intro-big-cell.is-current');
         if (prevCur) prevCur.classList.remove('is-current');
         const cell = modal.querySelector(`[data-big-day="${step.day}"]`);
