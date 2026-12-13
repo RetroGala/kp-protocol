@@ -8,6 +8,7 @@ import {
   computeAndBuildServerSnapshot,
   fetchHenrikJson,
   findStarterCardById,
+  getServerLocalTodayKey,
   getSupabaseEnv,
   parseJsonBody,
   sanitizeSlug,
@@ -229,6 +230,8 @@ export default async function handler(req, res) {
       const canonicalRegion = String(acct?.region || challenge.region || 'eu').trim().toLowerCase();
       const idSuffix = String(user.id || '0000').replace(/[^a-z0-9]/gi, '').slice(0, 4).toLowerCase() || '001';
       const defaultSlug = sanitizeSlug(`${canonicalName}-${canonicalTag}`, idSuffix);
+      const resetChallenge = Boolean(body.resetChallenge);
+      const todayKey = getServerLocalTodayKey(body.tzOffsetMinutes);
 
       const verifiedSnap = await callSupabaseRpc(token, 'complete_riot_verification', {
         p_server_secret: serverSecret,
@@ -237,6 +240,8 @@ export default async function handler(req, res) {
         p_riot_tag: canonicalTag,
         p_region: canonicalRegion,
         p_slug: defaultSlug,
+        p_reset_challenge: resetChallenge,
+        p_today_date: todayKey,
       });
 
       // Immediately populate server-computed leaderboard stats on verification

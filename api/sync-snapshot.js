@@ -5,6 +5,7 @@ import {
   callSupabaseRest,
   callSupabaseRpc,
   computeAndBuildServerSnapshot,
+  getServerLocalTodayKey,
   getSupabaseEnv,
   parseJsonBody,
   splitRiotId,
@@ -55,6 +56,56 @@ export default async function handler(req, res) {
         error: 'Riot ID and #TAG are required before syncing snapshot.',
         code: 'MISSING_RIOT_ID',
       });
+    }
+
+    if (body.resetChallenge === true) {
+      if (!existingSnap?.is_verified) {
+        return res.status(403).json({
+          error: 'Account must be verified to reset challenge.',
+          code: 'VERIFICATION_REQUIRED',
+        });
+      }
+      const todayKey = getServerLocalTodayKey(body.tzOffsetMinutes);
+      let resetSnap;
+      try {
+        resetSnap = await callSupabaseRpc(token, 'reset_challenge_progress', {
+          p_server_secret: serverSecret,
+          p_new_start_date: todayKey,
+        });
+      } catch (resetErr) {
+        if (String(resetErr?.message || '').toUpperCase().includes('RESET_COOLDOWN_ACTIVE')) {
+          return res.status(429).json({
+            error: 'Challenge can only be reset once every 30 days.',
+            code: 'RESET_COOLDOWN_ACTIVE',
+          });
+        }
+        throw resetErr;
+      }
+
+      try {
+        const refreshedPayload = await computeAndBuildServerSnapshot({
+          user,
+          existingSnap: resetSnap,
+          riotName,
+          riotTag,
+          region,
+          dailyGoal: body.dailyGoal,
+          stopLossLimit: body.stopLossLimit,
+          targetRankId: body.targetRankId,
+          slug: '',
+          isPublic: Boolean(resetSnap?.is_public),
+          challengeStartDate: resetSnap?.challenge_start_date || todayKey,
+          tzOffsetMinutes: body.tzOffsetMinutes,
+          userHenrikKey,
+        });
+        const refreshed = await callSupabaseRpc(token, 'server_upsert_public_snapshot', {
+          p_server_secret: serverSecret,
+          p_payload: refreshedPayload,
+        });
+        return res.status(200).json({ ok: true, snapshot: refreshed, reset: true });
+      } catch {
+        return res.status(200).json({ ok: true, snapshot: resetSnap, reset: true });
+      }
     }
 
     const payload = await computeAndBuildServerSnapshot({

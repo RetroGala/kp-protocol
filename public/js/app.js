@@ -39,6 +39,7 @@ import {
   leaveSquad,
   pullCloudState,
   pushCloudState,
+  resetVerifiedChallenge,
   revokeRiotVerification,
   searchPublicSnapshots,
   sendPasswordResetEmail,
@@ -542,6 +543,17 @@ async function syncPublicSnapshotInBackground({ ensureCreated = false, force = f
   }
 }
 
+function syncChallengeStartDateFromSnapshot(snap) {
+  if (!snap?.is_verified) return;
+  const startDate = String(snap.challenge_start_date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return;
+  const profile = activeProfile();
+  if (profile?.settings && profile.settings.challengeStartDate !== startDate) {
+    profile.settings.challengeStartDate = startDate;
+    saveRootState(rootState);
+  }
+}
+
 async function loadSquadAndSnapshotData({ refreshSnapshot = false } = {}) {
   const user = getCloudUser();
   if (!user?.id) return;
@@ -564,6 +576,7 @@ async function loadSquadAndSnapshotData({ refreshSnapshot = false } = {}) {
     } else {
       mySquads = squads;
     }
+    syncChallengeStartDateFromSnapshot(myPublicSnapshot);
     if (!myPublicSnapshot?.is_verified && getCloudConfig().hasBackendApi) {
       try {
         pendingVerification = await fetchPendingVerification();
@@ -2298,6 +2311,7 @@ function bindEvents() {
         }
         const profile = activeProfile();
         const s = profile.settings || {};
+        const resetChallenge = Boolean(document.getElementById('verifyResetChallenge')?.checked);
         verifyBusy = true;
         verifyMessage = '';
         renderAll();
@@ -2307,6 +2321,7 @@ function bindEvents() {
             stopLossLimit: Number(s.stopLossLimit) || 30,
             targetRankId: Number(s.targetRankId) || 21,
             challengeStartDate: s.challengeStartDate || '',
+            resetChallenge,
             userApiKey: s.apiKey || rootState.sharedApiKey || '',
           });
           if (checkRes?.verified) {
@@ -2315,8 +2330,9 @@ function bindEvents() {
             if (checkRes.snapshot) {
               myPublicSnapshot = checkRes.snapshot;
               lastServerSnapshotSyncAt = Date.now();
+              syncChallengeStartDateFromSnapshot(checkRes.snapshot);
             }
-            showToast(t('verifySuccessToast'), 'success');
+            showToast(t(resetChallenge ? 'verifySuccessResetToast' : 'verifySuccessToast'), 'success');
             if (!publicSearchQuery) runPublicProfileSearch('');
           } else {
             verifyMessage = t('verifyNotMatchedYet');
@@ -2329,6 +2345,54 @@ function bindEvents() {
             pendingVerification = null;
           }
           showToast(msg, 'error');
+        } finally {
+          verifyBusy = false;
+          renderAll();
+        }
+        return;
+      }
+
+      if (e.target.closest('#btnResetChallenge')) {
+        const user = getCloudUser();
+        if (!user) {
+          openAuthModal();
+          return;
+        }
+        if (!myPublicSnapshot?.is_verified) {
+          showToast(formatVerifyError({ code: 'VERIFICATION_REQUIRED' }, getLang() === 'tr'), 'warn');
+          return;
+        }
+        if (!window.confirm(t('resetChallengeConfirm'))) return;
+
+        const profile = activeProfile();
+        const s = profile.settings || {};
+        verifyBusy = true;
+        renderAll();
+        try {
+          const snap = await resetVerifiedChallenge({
+            riotName: s.riotName || '',
+            riotTag: s.riotTag || '',
+            region: s.region || 'eu',
+            dailyGoal: Number(s.dailyGoal) || 25,
+            stopLossLimit: Number(s.stopLossLimit) || 30,
+            targetRankId: Number(s.targetRankId) || 21,
+            isPublic: Boolean(myPublicSnapshot?.is_public),
+            userApiKey: s.apiKey || rootState.sharedApiKey || '',
+          });
+          if (snap) {
+            myPublicSnapshot = snap;
+            lastServerSnapshotSyncAt = Date.now();
+            syncChallengeStartDateFromSnapshot(snap);
+          }
+          showToast(t('resetChallengeSuccessToast'), 'success');
+          if (myPublicSnapshot?.is_public && !publicSearchQuery) runPublicProfileSearch('');
+        } catch (err) {
+          const msg = String(err?.code || err?.message || '').toUpperCase();
+          if (msg.includes('RESET_COOLDOWN_ACTIVE') || err?.status === 429) {
+            showToast(t('resetChallengeCooldownToast'), 'warn');
+          } else {
+            showToast(err?.message || (getLang() === 'tr' ? 'Mücadele sıfırlanamadı.' : 'Failed to reset challenge.'), 'error');
+          }
         } finally {
           verifyBusy = false;
           renderAll();

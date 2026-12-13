@@ -838,13 +838,49 @@ export async function checkRiotVerification({
   targetRankId = 21,
   slug = '',
   challengeStartDate = '',
+  resetChallenge = false,
   userApiKey = '',
 } = {}) {
   return postVerifiedEndpoint(
     '/api/verify-riot',
-    { action: 'check', dailyGoal, stopLossLimit, targetRankId, slug, challengeStartDate },
+    {
+      action: 'check',
+      dailyGoal,
+      stopLossLimit,
+      targetRankId,
+      slug,
+      challengeStartDate,
+      resetChallenge: Boolean(resetChallenge),
+    },
     userApiKey
   );
+}
+
+export async function resetVerifiedChallenge({
+  riotName = '',
+  riotTag = '',
+  region = 'eu',
+  dailyGoal = 25,
+  stopLossLimit = 30,
+  targetRankId = 21,
+  isPublic = false,
+  userApiKey = '',
+} = {}) {
+  const res = await postVerifiedEndpoint(
+    '/api/sync-snapshot',
+    {
+      resetChallenge: true,
+      riotName,
+      riotTag,
+      region,
+      dailyGoal,
+      stopLossLimit,
+      targetRankId,
+      isPublic: Boolean(isPublic),
+    },
+    userApiKey
+  );
+  return res?.snapshot || null;
 }
 
 export async function updatePublicProfilePrefs({ isPublic, slug = '' } = {}) {

@@ -254,6 +254,13 @@ function toLocalDateKey(dt, tzOffsetMinutes) {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+export function getServerLocalTodayKey(tzOffsetMinutes = -180) {
+  const offsetMin = Number.isFinite(Number(tzOffsetMinutes))
+    ? Math.max(-720, Math.min(840, Number(tzOffsetMinutes)))
+    : -180;
+  return toLocalDateKey(new Date(), offsetMin);
+}
+
 function addDaysToDateKey(dateKey, deltaDays) {
   const [y, m, d] = dateKey.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));

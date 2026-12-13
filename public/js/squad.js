@@ -96,6 +96,12 @@ export function renderSquadView({
   let verifyBoxHtml = '';
   if (user) {
     if (isVerified) {
+      const resetAtMs = mySnapshot?.challenge_reset_at ? new Date(mySnapshot.challenge_reset_at).getTime() : 0;
+      const cooldownMs = 30 * 86400 * 1000;
+      const remainingResetDays =
+        resetAtMs && resetAtMs + cooldownMs > Date.now()
+          ? Math.ceil((resetAtMs + cooldownMs - Date.now()) / 86400000)
+          : 0;
       verifyBoxHtml = `
         <div class="verify-box is-verified">
           <div class="verify-status-row">
@@ -103,6 +109,16 @@ export function renderSquadView({
             <strong>${esc(mySnapshot.verified_riot_id || '')}</strong>
           </div>
           <p class="form-hint">${esc(t('verifyDoneHint'))}</p>
+          <div class="verify-reset-footer">
+            <button type="button" id="btnResetChallenge" class="btn btn-xs btn-ghost btn-rounded" ${verifyBusy || remainingResetDays > 0 ? 'disabled' : ''}>
+              <span>${esc(t('btnResetChallenge'))}</span>
+            </button>
+            <span class="form-hint">${esc(
+              remainingResetDays > 0
+                ? t('resetChallengeCooldownHint', { days: remainingResetDays })
+                : t('resetChallengeAvailHint')
+            )}</span>
+          </div>
         </div>
       `;
     } else if (pendingVerification && pendingVerification.requiredCard) {
@@ -121,6 +137,10 @@ export function renderSquadView({
               <p class="form-hint">${esc(t('verifyStepInstructions', { card: cardName }))}</p>
             </div>
           </div>
+          <label class="checkbox-row verify-reset-row">
+            <input type="checkbox" id="verifyResetChallenge" />
+            <span>${esc(t('verifyResetOption'))}</span>
+          </label>
           ${verifyMessage ? `<div class="verify-inline-msg">${esc(verifyMessage)}</div>` : ''}
           <div class="verify-actions-row">
             <button type="button" id="btnCheckRiotVerify" class="btn btn-sm btn-primary btn-rounded" ${verifyBusy ? 'disabled' : ''}>
