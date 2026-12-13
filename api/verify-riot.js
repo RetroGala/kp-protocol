@@ -57,14 +57,15 @@ export default async function handler(req, res) {
         `riot_verification_challenges?user_id=eq.${encodeURIComponent(user.id)}&select=*`
       );
       const row = Array.isArray(rows) ? rows[0] : null;
-      if (!row || new Date(row.expires_at).getTime() <= Date.now()) {
+      const requiredCard = row ? findStarterCardById(row.required_card_id) : null;
+      if (!row || !requiredCard || new Date(row.expires_at).getTime() <= Date.now()) {
         return res.status(200).json({ ok: true, challenge: null });
       }
       return res.status(200).json({
         ok: true,
         challenge: {
           ...row,
-          requiredCard: findStarterCardById(row.required_card_id),
+          requiredCard,
         },
       });
     }
