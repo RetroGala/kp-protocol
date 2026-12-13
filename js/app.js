@@ -37,8 +37,10 @@ import {
   initCloud,
   joinSquadByCode,
   leaveSquad,
+  linkOAuthIdentity,
   pullCloudState,
   pushCloudState,
+  refreshCloudUser,
   resetVerifiedChallenge,
   revokeRiotVerification,
   searchPublicSnapshots,
@@ -52,9 +54,11 @@ import {
   subscribeAuthState,
   subscribeSyncStatus,
   syncServerSnapshot,
+  unlinkOAuthIdentity,
   updateCloudPassword,
   updatePublicProfilePrefs,
 } from './cloud.js';
+import { ICONS } from './icons.js';
 import {
   computeTiltStatus,
   createProfile,
@@ -166,6 +170,21 @@ function formatAuthError(err, isTr) {
       ? 'Bu giriş sağlayıcısı (Discord / Google) Supabase Authentication → Providers panelinde henüz aktif edilmemiş.'
       : 'This OAuth provider (Discord / Google) is not enabled in Supabase Authentication → Providers yet.';
   }
+  if (code.includes('manual_linking_disabled') || msg.includes('manual linking is disabled')) {
+    return isTr
+      ? 'Manuel hesap bağlama Supabase Auth ayarlarında kapalı. Supabase Dashboard → Authentication → Settings üzerinden "Allow manual linking" seçeneğini açmalısın.'
+      : 'Manual identity linking is disabled in Supabase Auth Settings. Enable "Allow manual linking" under Supabase Dashboard → Authentication → Settings.';
+  }
+  if (code.includes('identity_already_exists') || msg.includes('already linked')) {
+    return isTr
+      ? 'Bu Discord veya Google hesabı zaten başka bir KP // PROTOCOL kullanıcısına bağlı. Önce diğer hesaptan kaldır veya boş hesabı sil.'
+      : 'This Discord or Google account is already linked to another KP // PROTOCOL user.';
+  }
+  if (code.includes('single_identity_not_deletable') || msg.includes('at least one identity')) {
+    return isTr
+      ? 'Hesabında en az 1 giriş yöntemi kalmalıdır; tek aktif yöntemi kaldıramazsın.'
+      : 'At least one sign-in method must remain on your account.';
+  }
   return err?.message || (isTr ? 'Giriş başarısız.' : 'Authentication failed.');
 }
 
@@ -198,6 +217,61 @@ function setAuthMode(mode) {
     pwdInput.autocomplete = authMode === 'signup' ? 'new-password' : 'current-password';
   }
   setAuthInlineMsg('');
+}
+
+function escAuthText(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderLinkedProviders(user) {
+  const listEl = document.getElementById('linkedProvidersList');
+  if (!listEl) return;
+  const isTr = getLang() === 'tr';
+  const identities = Array.isArray(user?.identities) ? user.identities : [];
+  const providers = [
+    { id: 'google', name: 'Google', icon: ICONS.google },
+    { id: 'discord', name: 'Discord', icon: ICONS.discord },
+  ];
+
+  listEl.innerHTML = providers
+    .map((p) => {
+      const match = identities.find((i) => String(i?.provider || '').toLowerCase() === p.id);
+      const idData = match?.identity_data || {};
+      const detail = match
+        ? idData.email || idData.full_name || idData.name || (isTr ? 'Bağlı hesap' : 'Linked account')
+        : isTr
+        ? 'Bağlı değil'
+        : 'Not connected';
+      const canUnlink = Boolean(match && identities.length >= 2);
+      const actionsHtml = match
+        ? `
+          <span class="linked-badge">${escAuthText(t('providerConnected'))}</span>
+          ${
+            canUnlink
+              ? `<button type="button" class="btn btn-xs btn-ghost" data-unlink-provider="${p.id}">${escAuthText(t('btnUnlinkProvider'))}</button>`
+              : ''
+          }
+        `
+        : `<button type="button" class="btn btn-xs btn-secondary btn-rounded" data-link-provider="${p.id}">${escAuthText(t('btnLinkProvider'))}</button>`;
+
+      return `
+        <div class="linked-provider-row">
+          <div class="linked-provider-info">
+            <span class="icon-slot">${p.icon}</span>
+            <div class="linked-provider-meta">
+              <span class="linked-provider-name">${p.name}</span>
+              <span class="linked-provider-sub">${escAuthText(detail)}</span>
+            </div>
+          </div>
+          <div class="linked-provider-actions">${actionsHtml}</div>
+        </div>
+      `;
+    })
+    .join('');
 }
 
 function renderCloudStatusUi() {
@@ -264,6 +338,7 @@ function renderCloudStatusUi() {
         <span class="cloud-stat-chip">${t('cloudStatsMatches', { n: totalMatches })}</span>
       `;
     }
+    renderLinkedProviders(user);
   }
 
   const settingsCloudText = document.getElementById('settingsCloudStatusText');
@@ -274,8 +349,18 @@ function renderCloudStatusUi() {
 
 function openAuthModal() {
   setAuthInlineMsg('');
+  const linkedMsgEl = document.getElementById('linkedProvidersMsg');
+  if (linkedMsgEl) {
+    linkedMsgEl.hidden = true;
+    linkedMsgEl.textContent = '';
+  }
   renderCloudStatusUi();
   document.getElementById('authModal').hidden = false;
+  if (getCloudUser()) {
+    refreshCloudUser()
+      .then(() => renderCloudStatusUi())
+      .catch(() => {});
+  }
 }
 
 async function reconcileCloudOnSignIn(user, { showNotification = true } = {}) {
@@ -967,6 +1052,12 @@ function openSettingsModal() {
 
   document.getElementById('settingsModal').hidden = false;
   renderCloudStatusUi();
+  if (oauthErrorDesc) {
+    showToast(
+      formatAuthError({ code: oauthErrorCode, message: oauthErrorDesc }, getLang() === 'tr'),
+      'error'
+    );
+  }
 }
 
 // ==================== NOTIFICATIONS & DISCORD ====================
@@ -2249,6 +2340,64 @@ function bindEvents() {
     }
   });
 
+  document.getElementById('linkedProvidersList')?.addEventListener('click', async (e) => {
+    const linkBtn = e.target.closest('[data-link-provider]');
+    const unlinkBtn = e.target.closest('[data-unlink-provider]');
+    if (!linkBtn && !unlinkBtn) return;
+
+    const user = getCloudUser();
+    const isTr = getLang() === 'tr';
+    const msgEl = document.getElementById('linkedProvidersMsg');
+    const showLinkMsg = (text, type = 'error') => {
+      if (!msgEl) return;
+      if (!text) {
+        msgEl.hidden = true;
+        msgEl.textContent = '';
+        msgEl.className = 'auth-inline-msg';
+        return;
+      }
+      msgEl.hidden = false;
+      msgEl.textContent = text;
+      msgEl.className = `auth-inline-msg ${type === 'error' ? 'is-error' : 'is-success'}`;
+    };
+
+    if (!user) return;
+    showLinkMsg('');
+
+    if (linkBtn) {
+      const provider = linkBtn.dataset.linkProvider;
+      linkBtn.disabled = true;
+      try {
+        await linkOAuthIdentity(provider);
+      } catch (err) {
+        showLinkMsg(formatAuthError(err, isTr), 'error');
+        linkBtn.disabled = false;
+      }
+      return;
+    }
+
+    if (unlinkBtn) {
+      const provider = unlinkBtn.dataset.unlinkProvider;
+      const identities = Array.isArray(user.identities) ? user.identities : [];
+      const targetIdentity = identities.find(
+        (i) => String(i?.provider || '').toLowerCase() === provider
+      );
+      if (!targetIdentity) return;
+      const label = provider === 'google' ? 'Google' : provider === 'discord' ? 'Discord' : provider;
+      if (!window.confirm(t('unlinkProviderConfirm', { provider: label }))) return;
+
+      unlinkBtn.disabled = true;
+      try {
+        await unlinkOAuthIdentity(targetIdentity);
+        renderCloudStatusUi();
+        showLinkMsg(t('unlinkProviderSuccess'), 'success');
+      } catch (err) {
+        showLinkMsg(formatAuthError(err, isTr), 'error');
+        unlinkBtn.disabled = false;
+      }
+    }
+  });
+
   // Squad & Public Profile interactive wiring
   const viewSquadEl = document.getElementById('viewSquad');
   if (viewSquadEl) {
@@ -2822,6 +2971,25 @@ function bindEvents() {
 async function init() {
   const urlParams =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const hashParams =
+    typeof window !== 'undefined' && window.location.hash
+      ? new URLSearchParams(window.location.hash.replace(/^#/, ''))
+      : new URLSearchParams();
+  const oauthErrorCode = urlParams.get('error_code') || hashParams.get('error_code') || '';
+  const oauthErrorDesc =
+    urlParams.get('error_description') ||
+    hashParams.get('error_description') ||
+    urlParams.get('error') ||
+    hashParams.get('error') ||
+    '';
+  if (oauthErrorDesc && typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+    const cleanUrl = new URL(window.location.href);
+    ['error', 'error_code', 'error_description'].forEach((k) => cleanUrl.searchParams.delete(k));
+    const qs = cleanUrl.searchParams.toString();
+    const keepHash =
+      cleanUrl.hash && !/error(_code|_description)?=/i.test(cleanUrl.hash) ? cleanUrl.hash : '';
+    window.history.replaceState({}, '', `${cleanUrl.pathname}${qs ? `?${qs}` : ''}${keepHash}`);
+  }
   const initialSlug = urlParams.get('u');
   const initialJoin = urlParams.get('join');
   if (initialJoin) {
@@ -2927,6 +3095,12 @@ async function init() {
     );
   }
   renderCloudStatusUi();
+  if (oauthErrorDesc) {
+    showToast(
+      formatAuthError({ code: oauthErrorCode, message: oauthErrorDesc }, getLang() === 'tr'),
+      'error'
+    );
+  }
 }
 
 init();

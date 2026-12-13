@@ -632,6 +632,12 @@
                 <span data-i18n="btnSignOut">Çıkış Yap</span>
               </button>
             </div>
+            <div class="linked-identities-section">
+              <div class="form-label" data-i18n="lblLinkedProviders">Bağlı Giriş Yöntemleri</div>
+              <p class="form-hint" data-i18n="hintLinkedProviders">Farklı e-posta kullanan Discord veya Google hesabını tek bulut hesabına bağlayabilirsin.</p>
+              <div id="linkedProvidersList" class="linked-providers-list"></div>
+              <p id="linkedProvidersMsg" class="auth-inline-msg" hidden></p>
+            </div>
             <form id="setPasswordForm" class="auth-form set-password-form">
               <label class="form-label" for="newPasswordInput" data-i18n="lblSetPassword">Şifre Belirle / Değiştir</label>
               <p class="form-hint" data-i18n="hintSetPassword">Magic Link ile girdiysen burada bir şifre belirle; diğer cihazlarda e-posta + şifreyle mail beklemeden girebilirsin.</p>
