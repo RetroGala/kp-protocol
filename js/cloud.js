@@ -295,6 +295,7 @@ function buildAccountRow(userId, p) {
     riot_name: p.settings?.riotName || '',
     riot_tag: p.settings?.riotTag || '',
     region: p.settings?.region || 'eu',
+    tz_offset_minutes: new Date().getTimezoneOffset(),
     settings: p.settings || {},
   };
 }
@@ -465,6 +466,16 @@ export async function pullCloudState(userId) {
       accountSettings.challengeStartDate = getLocalTodayKey();
       needsChallengeDateBackfill = true;
     }
+    const serverGoalDate = acc.last_discord_goal_date || '';
+    const clientGoalDate = accountSettings.lastDiscordGoalDate || '';
+    const latestGoalDate =
+      serverGoalDate >= clientGoalDate ? serverGoalDate || null : clientGoalDate || null;
+
+    const serverStopDate = acc.last_discord_stoploss_date || '';
+    const clientStopDate = accountSettings.lastDiscordStopLossDate || '';
+    const latestStopDate =
+      serverStopDate >= clientStopDate ? serverStopDate || null : clientStopDate || null;
+
     const mergedSettings = {
       ...accountSettings,
       riotName: acc.riot_name || acc.settings?.riotName || '',
@@ -472,6 +483,8 @@ export async function pullCloudState(userId) {
       region: acc.region || acc.settings?.region || 'eu',
       puuid: acc.riot_puuid || acc.settings?.puuid || null,
       apiKey: acc.settings?.apiKey || userProf?.shared_api_key || '',
+      lastDiscordGoalDate: latestGoalDate,
+      lastDiscordStopLossDate: latestStopDate,
     };
     return {
       id: acc.id,
@@ -479,6 +492,11 @@ export async function pullCloudState(userId) {
       isDemoMode: Boolean(acc.is_demo_mode),
       settings: mergedSettings,
       matches: matchesByAccount.get(acc.id) || [],
+      bgSyncMeta: {
+        lastBgSyncAt: acc.last_bg_sync_at || null,
+        lastBgSyncStatus: acc.last_bg_sync_status || '',
+        lastBgSyncError: acc.last_bg_sync_error || '',
+      },
     };
   });
 

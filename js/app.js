@@ -140,11 +140,51 @@ function updateAutoSyncControlState() {
   const keyInput = document.getElementById('setApiKey');
   const autoSelect = document.getElementById('setAutoSync');
   const hint = document.getElementById('autoSyncByokHint');
+  const statusEl = document.getElementById('cloudAutoSyncStatus');
   if (!autoSelect) return;
   const hasKey = Boolean(keyInput?.value.trim());
   autoSelect.disabled = !hasKey;
   if (!hasKey) autoSelect.value = '0';
   if (hint) hint.hidden = hasKey;
+
+  if (!statusEl) return;
+  const mins = hasKey ? Number(autoSelect.value) || 0 : 0;
+  if (!hasKey || mins <= 0) {
+    statusEl.hidden = true;
+    statusEl.textContent = '';
+    return;
+  }
+
+  const cloudUser = getCloudUser();
+  if (!cloudUser) {
+    statusEl.hidden = false;
+    statusEl.className = 'cloud-autosync-status is-warn';
+    statusEl.textContent = t('bgSyncNeedCloud');
+    return;
+  }
+
+  const meta = activeProfile()?.bgSyncMeta || {};
+  statusEl.hidden = false;
+  if (meta.lastBgSyncStatus === 'error' || meta.lastBgSyncStatus === 'rate_limited') {
+    statusEl.className = 'cloud-autosync-status is-error';
+    statusEl.textContent = t('bgSyncServerErr').replace(
+      '{err}',
+      meta.lastBgSyncError || meta.lastBgSyncStatus
+    );
+  } else if (meta.lastBgSyncAt) {
+    const dt = new Date(meta.lastBgSyncAt);
+    const when = Number.isNaN(dt.getTime())
+      ? ''
+      : dt.toLocaleString(getLang() === 'en' ? 'en-US' : 'tr-TR', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        });
+    statusEl.className = 'cloud-autosync-status is-active';
+    statusEl.textContent = t('bgSyncServerLast').replace('{time}', when);
+  } else {
+    statusEl.className = 'cloud-autosync-status is-active';
+    statusEl.textContent = t('bgSyncServerActive');
+  }
 }
 
 // ==================== CLOUD AUTH UI ====================
@@ -1036,6 +1076,8 @@ function openSettingsModal() {
   document.getElementById('setNotifications').checked = Boolean(s.notificationsEnabled);
   document.getElementById('setDiscordWebhook').value = s.discordWebhookUrl || '';
   document.getElementById('setDiscordAutoGoal').checked = Boolean(s.discordAutoSendOnGoal);
+  const autoMatchEl = document.getElementById('setDiscordAutoMatch');
+  if (autoMatchEl) autoMatchEl.checked = Boolean(s.discordAutoSendOnMatch);
 
   const hasServerKey = getCloudConfig().hasServerHenrikKey;
   const serverBadge = document.getElementById('henrikServerStatusBadge');
@@ -1083,7 +1125,7 @@ function openSettingsModal() {
 }
 
 // ==================== NOTIFICATIONS & DISCORD ====================
-function buildDiscordEmbed(profile) {
+function buildDiscordEmbed(profile, { isStopLoss = false } = {}) {
   const todayKey = getTodayKey();
   const todayMatches = profile.matches.filter((m) => m.date === todayKey);
   const sum = summarizeDay(todayMatches, profile.settings.dailyGoal, profile.settings.stopLossLimit);
@@ -1095,12 +1137,15 @@ function buildDiscordEmbed(profile) {
 
   const netStr = sum.netKp > 0 ? `+${sum.netKp}` : `${sum.netKp}`;
   const goalReached = sum.goalReached;
+  const stopLossHit = isStopLoss || sum.status === 'stoploss';
 
   return {
     title: goalReached
       ? `✅ Günlük +${profile.settings.dailyGoal} KP Hedefi Tamamlandı!`
-      : `📊 Günlük Valorant KP Özeti (${todayKey})`,
-    color: goalReached ? 0x00e5a0 : sum.netKp < 0 ? 0xff4655 : 0xffb800,
+      : stopLossHit
+        ? `🛑 Tilt Koruması Tetiklendi (-${profile.settings.stopLossLimit} KP Stop-Loss)`
+        : `📊 Günlük Valorant KP Özeti (${todayKey})`,
+    color: goalReached ? 0x00e5a0 : stopLossHit || sum.netKp < 0 ? 0xff4655 : 0xffb800,
     fields: [
       { name: 'Oyuncu', value: player, inline: true },
       { name: 'Rank', value: `${getRankLabel(rank)} (${profile.settings.currentKp} KP)`, inline: true },
@@ -1144,23 +1189,35 @@ async function checkMilestonesAndNotify(profile) {
     }
   }
 
-  // Auto-send Discord Webhook when daily goal is reached (once per day)
-  if (
-    sum.goalReached &&
-    profile.settings.discordAutoSendOnGoal &&
-    profile.settings.discordWebhookUrl &&
-    profile.settings.lastDiscordGoalDate !== todayKey
-  ) {
-    profile.settings.lastDiscordGoalDate = todayKey;
-    saveRootState(rootState);
-    try {
-      await sendDiscordWebhook({
-        webhookUrl: profile.settings.discordWebhookUrl,
-        embed: buildDiscordEmbed(profile),
-      });
-      showToast('Günlük hedef tamamlandı — Discord özet raporu gönderildi!', 'success');
-    } catch (err) {
-      console.warn('Otomatik Discord gönderimi başarısız:', err.message);
+  // Auto-send Discord Webhook when daily goal or stop-loss limit is reached (once per day)
+  if (profile.settings.discordAutoSendOnGoal && profile.settings.discordWebhookUrl) {
+    if (sum.goalReached && profile.settings.lastDiscordGoalDate !== todayKey) {
+      profile.settings.lastDiscordGoalDate = todayKey;
+      saveRootState(rootState);
+      try {
+        await sendDiscordWebhook({
+          webhookUrl: profile.settings.discordWebhookUrl,
+          embed: buildDiscordEmbed(profile),
+        });
+        showToast('Günlük hedef tamamlandı — Discord özet raporu gönderildi!', 'success');
+      } catch (err) {
+        console.warn('Otomatik Discord gönderimi başarısız:', err.message);
+      }
+    } else if (
+      tilt.level === 'stop_loss' &&
+      profile.settings.lastDiscordStopLossDate !== todayKey
+    ) {
+      profile.settings.lastDiscordStopLossDate = todayKey;
+      saveRootState(rootState);
+      try {
+        await sendDiscordWebhook({
+          webhookUrl: profile.settings.discordWebhookUrl,
+          embed: buildDiscordEmbed(profile, { isStopLoss: true }),
+        });
+        showToast('Stop-Loss uyarısı Discord kanalına gönderildi.', 'warn');
+      } catch (err) {
+        console.warn('Otomatik Discord Stop-Loss gönderimi başarısız:', err.message);
+      }
     }
   }
 }
@@ -1585,9 +1642,7 @@ function setupBackgroundSyncTimer() {
   const mins = canAutoSync ? Number(profile.settings.autoSyncMinutes) || 0 : 0;
   if (mins > 0) {
     backgroundSyncTimer = setInterval(() => {
-      if (!document.hidden) {
-        handleApiSync({ silent: true });
-      }
+      handleApiSync({ silent: true });
     }, mins * 60 * 1000);
   }
   const autoDot = document.getElementById('autoSyncDot');
@@ -2913,6 +2968,7 @@ function bindEvents() {
   });
 
   document.getElementById('setApiKey')?.addEventListener('input', updateAutoSyncControlState);
+  document.getElementById('setAutoSync')?.addEventListener('change', updateAutoSyncControlState);
 
   // Settings form submit
   document.getElementById('settingsForm').addEventListener('submit', (e) => {
@@ -2963,6 +3019,10 @@ function bindEvents() {
     profile.settings.notificationsEnabled = document.getElementById('setNotifications').checked;
     profile.settings.discordWebhookUrl = document.getElementById('setDiscordWebhook').value.trim();
     profile.settings.discordAutoSendOnGoal = document.getElementById('setDiscordAutoGoal').checked;
+    const autoMatchInput = document.getElementById('setDiscordAutoMatch');
+    if (autoMatchInput) {
+      profile.settings.discordAutoSendOnMatch = autoMatchInput.checked;
+    }
 
     dismissedBannerLevel = null;
     closeModal('settingsModal');
