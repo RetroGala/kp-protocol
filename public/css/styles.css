@@ -5238,6 +5238,388 @@ body {
   }
 }
 
+/* ==================== AAA TACTICAL UI ELEVATION ==================== */
+body {
+  background:
+    radial-gradient(ellipse 80% 50% at 14% -8%, rgba(255, 70, 85, 0.11), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 88% 2%, rgba(0, 229, 160, 0.065), transparent 55%),
+    radial-gradient(circle at 50% 100%, rgba(56, 189, 248, 0.04), transparent 50%),
+    #070D14;
+}
+
+.bg-grid {
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(255, 70, 85, 0.07), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(0, 229, 160, 0.05), transparent 38%),
+    linear-gradient(rgba(236, 232, 225, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(236, 232, 225, 0.022) 1px, transparent 1px);
+}
+
+/* Topbar Frosted Command Header */
+.topbar {
+  background: rgba(8, 14, 21, 0.82);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-bottom-color: rgba(236, 232, 225, 0.09);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.34);
+}
+
+.topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 4%,
+    rgba(255, 70, 85, 0.42) 30%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(0, 229, 160, 0.28) 72%,
+    transparent 96%
+  );
+}
+
+.brand-mark {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 20px rgba(255, 70, 85, 0.4);
+}
+
+.nav-tabs {
+  background: rgba(15, 25, 36, 0.86);
+  border-color: rgba(236, 232, 225, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.profile-pill-btn,
+.cloud-pill-btn,
+.lang-toggle {
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.profile-pill-btn:hover,
+.cloud-pill-btn:hover,
+.lang-toggle:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+/* Elevated Glass Panels & Fluid View Transitions */
+.panel {
+  background: linear-gradient(175deg, rgba(22, 36, 50, 0.94), rgba(14, 24, 34, 0.96));
+  border-color: rgba(236, 232, 225, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 18px 44px rgba(0, 0, 0, 0.36);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.panel:hover {
+  border-color: rgba(236, 232, 225, 0.13);
+}
+
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-section:not([hidden]) {
+  animation: viewFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Hero Command Bar & Target Rank Strip */
+.hero-bar {
+  position: relative;
+  background: linear-gradient(135deg, rgba(22, 36, 50, 0.95), rgba(13, 22, 32, 0.96) 55%, rgba(18, 30, 42, 0.95));
+  border-color: rgba(236, 232, 225, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065), 0 20px 48px rgba(0, 0, 0, 0.42);
+}
+
+.hero-bar::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 70, 85, 0.35) 20%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(0, 229, 160, 0.3) 80%,
+    transparent
+  );
+}
+
+.hero-zone + .hero-zone::before {
+  background: linear-gradient(180deg, transparent, rgba(236, 232, 225, 0.12), transparent);
+}
+
+.hero-rank .progress-fill.rank {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rank-color, var(--cyan)) 48%, transparent);
+}
+
+.mission-ring-svg {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--ring-color, var(--emerald)) 36%, transparent));
+}
+
+.mission-ring-svg circle:nth-child(2) {
+  transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-streak-pill {
+  border: 1px solid rgba(0, 229, 160, 0.34);
+  box-shadow: 0 0 12px rgba(0, 229, 160, 0.14);
+}
+
+.target-rank-strip {
+  background: linear-gradient(135deg, rgba(21, 35, 49, 0.95), rgba(12, 21, 31, 0.96));
+  border-color: rgba(236, 232, 225, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 38px rgba(0, 0, 0, 0.36);
+}
+
+.target-rank-strip::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.32), rgba(0, 229, 160, 0.38), transparent);
+}
+
+.planner-chip {
+  background: rgba(11, 18, 25, 0.72);
+  border: 1px solid rgba(236, 232, 225, 0.09);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.planner-chip.highlight {
+  background: rgba(0, 229, 160, 0.12);
+  border-color: rgba(0, 229, 160, 0.35);
+  color: #86EFAC;
+}
+
+.planner-chip.warn {
+  background: rgba(255, 70, 85, 0.11);
+  border-color: rgba(255, 70, 85, 0.34);
+  color: #FCA5A5;
+}
+
+/* Calendar Grid & Day Detail Career Cards */
+.cal-day {
+  background: rgba(13, 22, 32, 0.78);
+  border-color: rgba(236, 232, 225, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cal-day:hover:not(.cal-blank):not(.is-future) {
+  border-color: rgba(236, 232, 225, 0.28);
+  background: rgba(28, 44, 60, 0.92);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 22px rgba(0, 0, 0, 0.34);
+}
+
+.cal-day.status-goal .cal-kp-val {
+  text-shadow: 0 0 14px rgba(0, 229, 160, 0.28);
+}
+
+.cal-day.is-today {
+  box-shadow: inset 0 0 0 1.5px var(--cyan), 0 0 18px rgba(56, 189, 248, 0.16);
+}
+
+.cal-day.is-selected {
+  outline: none;
+  border-color: #ECE8E1;
+  box-shadow: 0 0 0 1.5px #ECE8E1, 0 12px 26px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+}
+
+.day-summary-box {
+  background: linear-gradient(160deg, rgba(10, 17, 25, 0.9), rgba(15, 25, 35, 0.82));
+  border-color: rgba(236, 232, 225, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.match-item.career-card {
+  background: rgba(12, 21, 30, 0.92);
+  border-color: rgba(236, 232, 225, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 14px rgba(0, 0, 0, 0.22);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.match-item.career-card:hover {
+  transform: translateY(-1.5px);
+  border-color: rgba(236, 232, 225, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 24px rgba(0, 0, 0, 0.34);
+}
+
+.match-item.career-card.has-map-bg::before {
+  opacity: 0.17;
+  transition: opacity 0.2s ease, transform 0.28s ease;
+}
+
+.match-item.career-card.has-map-bg:hover::before {
+  opacity: 0.25;
+  transform: scale(1.02);
+}
+
+.match-kp-badge {
+  font-size: 16.5px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+}
+
+.match-kp-badge.text-green {
+  background: rgba(0, 229, 160, 0.12);
+  border-color: rgba(0, 229, 160, 0.28);
+}
+
+.match-kp-badge.text-red {
+  background: rgba(255, 70, 85, 0.13);
+  border-color: rgba(255, 70, 85, 0.28);
+}
+
+.match-kp-badge.text-amber {
+  background: rgba(255, 184, 0, 0.12);
+  border-color: rgba(255, 184, 0, 0.28);
+}
+
+/* Segmented Controls, Weekly Summary, Fatigue & Squad Polish */
+.analytics-subtabs,
+.scope-toggle,
+.chart-mode-toggle {
+  background: rgba(11, 18, 25, 0.88);
+  border-color: rgba(236, 232, 225, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.subtab-btn.active,
+.seg-btn.active {
+  background: linear-gradient(180deg, rgba(34, 52, 70, 0.96), var(--bg-elevated));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 10px rgba(0, 0, 0, 0.26);
+}
+
+.ws-stat,
+.fatigue-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.ws-stat:hover,
+.fatigue-card:hover {
+  border-color: rgba(236, 232, 225, 0.15);
+  transform: translateY(-1px);
+}
+
+.ws-bar-goal {
+  background: linear-gradient(180deg, #34F5B8, #00B880);
+  box-shadow: 0 0 10px rgba(0, 229, 160, 0.24);
+}
+
+.ws-bar-pos {
+  background: linear-gradient(180deg, #60CDFF, #2A93D5);
+}
+
+.ws-bar-neg {
+  background: linear-gradient(180deg, #FF5A68, #CC2938);
+}
+
+.lb-row,
+.pub-search-row {
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.lb-row:hover,
+.pub-search-row:hover {
+  transform: translateY(-1px);
+  border-color: rgba(236, 232, 225, 0.18);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.lb-row.is-top-1 {
+  background: linear-gradient(90deg, rgba(255, 209, 102, 0.08), rgba(11, 18, 25, 0.6) 45%);
+  border-color: rgba(255, 209, 102, 0.26);
+}
+
+.lb-row.is-top-2 {
+  background: linear-gradient(90deg, rgba(203, 213, 225, 0.06), rgba(11, 18, 25, 0.6) 45%);
+}
+
+.lb-row.is-top-3 {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.07), rgba(11, 18, 25, 0.6) 45%);
+}
+
+.badge-card.is-unlocked:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(0, 229, 160, 0.12);
+}
+
+.badge-card.is-unlocked .badge-icon-wrap {
+  box-shadow: 0 0 12px rgba(0, 229, 160, 0.22);
+}
+
+/* Modals & Frosted Toasts */
+.modal-backdrop {
+  background: rgba(4, 8, 14, 0.78);
+  backdrop-filter: blur(10px);
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-backdrop:not([hidden]) .modal {
+  border-color: rgba(236, 232, 225, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 80px rgba(0, 0, 0, 0.68);
+  animation: modalSlideIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toast {
+  background: rgba(15, 25, 36, 0.92);
+  backdrop-filter: blur(14px);
+  border-color: rgba(236, 232, 225, 0.14);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 38px rgba(0, 0, 0, 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-section:not([hidden]),
+  .modal-backdrop:not([hidden]) .modal,
+  .toast {
+    animation: none !important;
+  }
+  .cal-day,
+  .match-item.career-card,
+  .lb-row,
+  .pub-search-row,
+  .mission-ring-svg circle:nth-child(2) {
+    transition: none !important;
+  }
+}
+
 /* ==================== MOBILE POLISH (<= 720px, <= 430px, TOUCH) ==================== */
 @media (hover: none) {
   [data-tip]::after {
