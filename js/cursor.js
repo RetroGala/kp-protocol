@@ -10,21 +10,24 @@ const MAGNETIC_SEL = [
   '[role="tab"]',
   '.btn',
   '.nav-tab',
-  '.cal-cell:not(.cal-empty):not(.cal-future)',
-  '.profile-trigger',
-  '.profile-option',
+  '.cal-day:not(.cal-blank):not(.is-future)',
+  '.profile-pill-btn',
+  '.profile-row',
+  '.season-pill-btn',
+  '.cloud-pill-btn',
   '.tag-chip',
-  '.chart-tab',
-  '.scope-tab',
-  '.ws-bar-col',
-  '.card-pick-option',
-  '.leaderboard-row',
-  '.pub-search-item',
+  '.seg-btn',
+  '.subtab-btn',
+  '.auth-tab',
+  '.squad-pill',
+  '.squad-code-chip',
+  '.pub-search-row',
+  '.icon-action',
   '.byok-summary',
   '.modal-close',
 ].join(', ');
 
-const SUPPRESS_SEL = 'input, textarea, select, :disabled, [aria-disabled="true"], .cal-future, .has-tip';
+const SUPPRESS_SEL = 'input, textarea, select, :disabled, [aria-disabled="true"], .is-future, .is-disabled, .has-tip';
 
 const IDLE_SIZE = 18;
 const IDLE_RADIUS = 9; // Exact half of 18px circle (never 999)

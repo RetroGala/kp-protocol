@@ -496,18 +496,20 @@
               <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
               <input type="url" id="setDiscordWebhook" class="input" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
               <span class="form-hint" data-i18n="hintDiscordServerTip">İpucu: Sadece kendine özel rapor almak için Discord'da 1 kişilik özel bir sunucu kurup kanal ayarlarından Webhook oluşturabilirsin.</span>
+              <span id="discordWebhookGateHint" class="form-hint form-hint-warn" hidden></span>
             </div>
           </div>
 
-          <label class="checkbox-row">
+          <label id="lblNotificationsRow" class="checkbox-row">
             <input type="checkbox" id="setNotifications" />
             <span data-i18n="lblNotifications">Tarayıcı Bildirimleri (Hedef &amp; Stop-Loss uyarısı)</span>
           </label>
-          <label class="checkbox-row">
+          <span id="notificationsGateHint" class="form-hint form-hint-warn" hidden></span>
+          <label id="lblDiscordAutoGoalRow" class="checkbox-row">
             <input type="checkbox" id="setDiscordAutoGoal" />
             <span data-i18n="lblDiscordAuto">Günlük +KP hedefine veya Stop-Loss sınırına ulaşıldığında Discord'a otomatik rapor gönder</span>
           </label>
-          <label class="checkbox-row">
+          <label id="lblDiscordAutoMatchRow" class="checkbox-row">
             <input type="checkbox" id="setDiscordAutoMatch" />
             <span data-i18n="lblDiscordAutoMatch">Her yeni dereceli maç bittiğinde Discord'a KP özeti gönder (site kapalıyken de çalışır)</span>
           </label>
