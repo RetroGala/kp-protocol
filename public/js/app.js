@@ -138,6 +138,101 @@ function hasPersonalApiKey(profile = activeProfile()) {
   return Boolean((profile?.settings?.apiKey || rootState.sharedApiKey || '').trim());
 }
 
+function isValidDiscordWebhookUrl(url) {
+  const clean = String(url || '').trim();
+  return /^https:\/\/discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_.-]+/.test(clean);
+}
+
+function updateDiscordControlState() {
+  const webhookInput = document.getElementById('setDiscordWebhook');
+  const autoGoalEl = document.getElementById('setDiscordAutoGoal');
+  const autoMatchEl = document.getElementById('setDiscordAutoMatch');
+  const sendNowBtn = document.getElementById('btnSendDiscordNow');
+  const gateHintEl = document.getElementById('discordWebhookGateHint');
+  const goalRowEl = document.getElementById('lblDiscordAutoGoalRow') || autoGoalEl?.closest('.checkbox-row');
+  const matchRowEl = document.getElementById('lblDiscordAutoMatchRow') || autoMatchEl?.closest('.checkbox-row');
+  if (!webhookInput) return;
+
+  const rawUrl = webhookInput.value.trim();
+  const isValid = isValidDiscordWebhookUrl(rawUrl);
+
+  for (const [cbEl, rowEl] of [
+    [autoGoalEl, goalRowEl],
+    [autoMatchEl, matchRowEl],
+  ]) {
+    if (cbEl) {
+      cbEl.disabled = !isValid;
+      if (!isValid) cbEl.checked = false;
+    }
+    if (rowEl) {
+      rowEl.classList.toggle('is-disabled', !isValid);
+      if (isValid) rowEl.removeAttribute('aria-disabled');
+      else rowEl.setAttribute('aria-disabled', 'true');
+    }
+  }
+
+  if (sendNowBtn) {
+    sendNowBtn.disabled = !isValid;
+    sendNowBtn.title = isValid
+      ? ''
+      : t(rawUrl ? 'hintDiscordWebhookInvalid' : 'hintDiscordWebhookRequired');
+  }
+
+  if (gateHintEl) {
+    if (isValid) {
+      gateHintEl.hidden = true;
+      gateHintEl.textContent = '';
+      gateHintEl.className = 'form-hint form-hint-warn';
+    } else if (rawUrl) {
+      gateHintEl.hidden = false;
+      gateHintEl.className = 'form-hint form-hint-error';
+      gateHintEl.textContent = t('hintDiscordWebhookInvalid');
+    } else {
+      gateHintEl.hidden = false;
+      gateHintEl.className = 'form-hint form-hint-warn';
+      gateHintEl.textContent = t('hintDiscordWebhookRequired');
+    }
+  }
+}
+
+function updateNotificationControlState() {
+  const notifEl = document.getElementById('setNotifications');
+  const testBtn = document.getElementById('btnTestNotification');
+  const gateHintEl = document.getElementById('notificationsGateHint');
+  const rowEl = document.getElementById('lblNotificationsRow') || notifEl?.closest('.checkbox-row');
+  const supported = typeof Notification !== 'undefined';
+  const perm = supported ? Notification.permission : 'unsupported';
+  const blocked = !supported || perm === 'denied';
+
+  if (notifEl) {
+    notifEl.disabled = blocked;
+    if (blocked || perm !== 'granted') notifEl.checked = false;
+  }
+  if (rowEl) {
+    rowEl.classList.toggle('is-disabled', blocked);
+    if (blocked) rowEl.setAttribute('aria-disabled', 'true');
+    else rowEl.removeAttribute('aria-disabled');
+  }
+  if (testBtn) {
+    testBtn.disabled = blocked;
+  }
+  if (gateHintEl) {
+    if (!supported) {
+      gateHintEl.hidden = false;
+      gateHintEl.className = 'form-hint form-hint-warn';
+      gateHintEl.textContent = t('hintNotificationsUnsupported');
+    } else if (perm === 'denied') {
+      gateHintEl.hidden = false;
+      gateHintEl.className = 'form-hint form-hint-error';
+      gateHintEl.textContent = t('hintNotificationsDenied');
+    } else {
+      gateHintEl.hidden = true;
+      gateHintEl.textContent = '';
+      gateHintEl.className = 'form-hint form-hint-warn';
+    }
+  }
+}
+
 function updateAutoSyncControlState() {
   const keyInput = document.getElementById('setApiKey');
   const autoSelect = document.getElementById('setAutoSync');
@@ -1107,10 +1202,19 @@ function openSettingsModal() {
   }
   updateAutoSyncControlState();
   document.getElementById('setNotifications').checked = Boolean(s.notificationsEnabled);
+  updateNotificationControlState();
   document.getElementById('setDiscordWebhook').value = s.discordWebhookUrl || '';
   document.getElementById('setDiscordAutoGoal').checked = Boolean(s.discordAutoSendOnGoal);
   const autoMatchEl = document.getElementById('setDiscordAutoMatch');
   if (autoMatchEl) autoMatchEl.checked = Boolean(s.discordAutoSendOnMatch);
+  updateDiscordControlState();
+
+  const resyncBtn = document.getElementById('btnResyncClean');
+  if (resyncBtn) {
+    const hasIdentity = Boolean((s.riotName || '').trim() && (s.riotTag || '').trim());
+    resyncBtn.disabled = !hasIdentity;
+    resyncBtn.title = hasIdentity ? '' : t('btnResyncNeedRiot');
+  }
 
   const hasServerKey = getCloudConfig().hasServerHenrikKey;
   const serverBadge = document.getElementById('henrikServerStatusBadge');
@@ -1127,38 +1231,11 @@ function openSettingsModal() {
 
   document.getElementById('settingsModal').hidden = false;
   renderCloudStatusUi();
-  if (oauthErrorDesc) {
-    showToast(
-      formatAuthError({ code: oauthErrorCode, message: oauthErrorDesc }, getLang() === 'tr'),
-      'error'
-    );
-  } else if (
-    !initialSlug &&
-    !initialJoin &&
-    shouldAutoOpenIntro({ user: getCloudUser(), profile: activeProfile() })
-  ) {
-    openIntroShowcase({
-      forceManual: false,
-      onStartClick: () => {
-        const p = activeProfile();
-        if (p?.settings?.riotName && p?.settings?.riotTag) {
-          openSettingsModal();
-          return;
-        }
-        switchView('calendar');
-        renderAll();
-        const input = document.getElementById('quickRiotName');
-        if (input) {
-          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          setTimeout(() => input.focus(), 220);
-        }
-      },
-    });
-  }
 }
 
 // ==================== NOTIFICATIONS & DISCORD ====================
-function buildDiscordEmbed(profile, { isStopLoss = false } = {}) {
+function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } = {}) {
+  const isEn = getLang() === 'en';
   const todayKey = getTodayKey();
   const todayMatches = profile.matches.filter((m) => m.date === todayKey);
   const sum = summarizeDay(todayMatches, profile.settings.dailyGoal, profile.settings.stopLossLimit);
@@ -1171,26 +1248,65 @@ function buildDiscordEmbed(profile, { isStopLoss = false } = {}) {
   const netStr = sum.netKp > 0 ? `+${sum.netKp}` : `${sum.netKp}`;
   const goalReached = sum.goalReached;
   const stopLossHit = isStopLoss || sum.status === 'stoploss';
+  const matchCountLabel = isEn
+    ? `${sum.count} Matches (${sum.wins}W - ${sum.losses}L)`
+    : `${sum.count} Maç (${sum.wins}G - ${sum.losses}M)`;
+
+  const fields = [
+    { name: isEn ? 'Player' : 'Oyuncu', value: player, inline: true },
+    { name: 'Rank', value: `${getRankLabel(rank)} (${profile.settings.currentKp} KP)`, inline: true },
+    { name: isEn ? 'Today Net KP' : 'Bugün Net KP', value: `${netStr} / +${profile.settings.dailyGoal} KP`, inline: true },
+    { name: isEn ? 'Matches' : 'Maçlar', value: matchCountLabel, inline: true },
+  ];
+
+  if (latestMatch) {
+    const mKp = Number(latestMatch.kp) || 0;
+    const isWin = mKp >= 0;
+    const parts = [`${mKp > 0 ? `+${mKp}` : mKp} KP`];
+    if (latestMatch.map) parts.push(latestMatch.map);
+    if (latestMatch.agent) parts.push(latestMatch.agent);
+    if (latestMatch.score) parts.push(latestMatch.score);
+    if (latestMatch.kda) parts.push(`KDA ${latestMatch.kda}`);
+    fields.push({
+      name: isEn ? 'Latest Match' : 'Son Maç',
+      value: parts.join(' • '),
+      inline: false,
+    });
+    return {
+      title: isEn
+        ? `${isWin ? '🟢' : '🔴'} Match Logged (${mKp > 0 ? `+${mKp}` : mKp} KP)`
+        : `${isWin ? '🟢' : '🔴'} Yeni Maç İşlendi (${mKp > 0 ? `+${mKp}` : mKp} KP)`,
+      color: isWin ? 0x00e5a0 : 0xff4655,
+      fields,
+      footer: { text: 'KP // PROTOCOL • Valorant Rank Tracker' },
+      timestamp: new Date().toISOString(),
+    };
+  }
 
   return {
     title: goalReached
-      ? `✅ Günlük +${profile.settings.dailyGoal} KP Hedefi Tamamlandı!`
+      ? isEn
+        ? `✅ Daily +${profile.settings.dailyGoal} KP Goal Reached!`
+        : `✅ Günlük +${profile.settings.dailyGoal} KP Hedefi Tamamlandı!`
       : stopLossHit
-        ? `🛑 Tilt Koruması Tetiklendi (-${profile.settings.stopLossLimit} KP Stop-Loss)`
-        : `📊 Günlük Valorant KP Özeti (${todayKey})`,
+        ? isEn
+          ? `🛑 Tilt Guard Triggered (-${profile.settings.stopLossLimit} KP Stop-Loss)`
+          : `🛑 Tilt Koruması Tetiklendi (-${profile.settings.stopLossLimit} KP Stop-Loss)`
+        : isEn
+          ? `📊 Daily Valorant KP Summary (${todayKey})`
+          : `📊 Günlük Valorant KP Özeti (${todayKey})`,
     color: goalReached ? 0x00e5a0 : stopLossHit || sum.netKp < 0 ? 0xff4655 : 0xffb800,
-    fields: [
-      { name: 'Oyuncu', value: player, inline: true },
-      { name: 'Rank', value: `${getRankLabel(rank)} (${profile.settings.currentKp} KP)`, inline: true },
-      { name: 'Bugün Net KP', value: `${netStr} / +${profile.settings.dailyGoal} KP`, inline: true },
-      { name: 'Maçlar', value: `${sum.count} Maç (${sum.wins}G - ${sum.losses}M)`, inline: true },
-    ],
+    fields,
     footer: { text: 'KP // PROTOCOL • Valorant Rank Tracker' },
     timestamp: new Date().toISOString(),
   };
 }
 
-async function checkMilestonesAndNotify(profile) {
+async function checkMilestonesAndNotify(
+  profile,
+  { newlyAddedTodayMatches = [], hadPriorBaseline = false } = {}
+) {
+  const isEn = getLang() === 'en';
   const todayKey = getTodayKey();
   const todayMatches = profile.matches.filter((m) => m.date === todayKey);
   if (todayMatches.length === 0) return;
@@ -1206,33 +1322,57 @@ async function checkMilestonesAndNotify(profile) {
   ) {
     if (sum.goalReached && profile.settings.lastNotifiedGoalDate !== todayKey) {
       profile.settings.lastNotifiedGoalDate = todayKey;
-      new Notification(`KP // PROTOCOL — +${profile.settings.dailyGoal} KP Hedefi Tamam!`, {
-        body: `Bugün net +${sum.netKp} KP ile hedefine ulaştın.`,
-      });
+      new Notification(
+        isEn
+          ? `KP // PROTOCOL — +${profile.settings.dailyGoal} KP Goal Reached!`
+          : `KP // PROTOCOL — +${profile.settings.dailyGoal} KP Hedefi Tamam!`,
+        {
+          body: isEn
+            ? `You hit your daily goal with net +${sum.netKp} KP today.`
+            : `Bugün net +${sum.netKp} KP ile hedefine ulaştın.`,
+        }
+      );
       saveRootState(rootState);
     } else if (
       tilt.level === 'stop_loss' &&
       profile.settings.lastNotifiedStopLossDate !== todayKey
     ) {
       profile.settings.lastNotifiedStopLossDate = todayKey;
-      new Notification('KP // PROTOCOL — Tilt Koruması (Stop-Loss)', {
-        body: `Bugün ${sum.netKp} KP seviyesine indin. Mola vermen önerilir.`,
-      });
+      new Notification(
+        isEn
+          ? 'KP // PROTOCOL — Tilt Guard (Stop-Loss)'
+          : 'KP // PROTOCOL — Tilt Koruması (Stop-Loss)',
+        {
+          body: isEn
+            ? `Today's net KP dropped to ${sum.netKp}. Take a break before queueing again.`
+            : `Bugün ${sum.netKp} KP seviyesine indin. Mola vermen önerilir.`,
+        }
+      );
       saveRootState(rootState);
     }
   }
 
-  // Auto-send Discord Webhook when daily goal or stop-loss limit is reached (once per day)
-  if (profile.settings.discordAutoSendOnGoal && profile.settings.discordWebhookUrl) {
+  // Auto-send Discord Webhook when daily goal, stop-loss limit, or a new match occurs
+  const webhookUrl = (profile.settings.discordWebhookUrl || '').trim();
+  if (!isValidDiscordWebhookUrl(webhookUrl)) return;
+
+  let discordSentThisSync = false;
+  if (profile.settings.discordAutoSendOnGoal) {
     if (sum.goalReached && profile.settings.lastDiscordGoalDate !== todayKey) {
       profile.settings.lastDiscordGoalDate = todayKey;
       saveRootState(rootState);
+      discordSentThisSync = true;
       try {
         await sendDiscordWebhook({
-          webhookUrl: profile.settings.discordWebhookUrl,
+          webhookUrl,
           embed: buildDiscordEmbed(profile),
         });
-        showToast('Günlük hedef tamamlandı — Discord özet raporu gönderildi!', 'success');
+        showToast(
+          isEn
+            ? 'Daily goal reached — Discord summary sent!'
+            : 'Günlük hedef tamamlandı — Discord özet raporu gönderildi!',
+          'success'
+        );
       } catch (err) {
         console.warn('Otomatik Discord gönderimi başarısız:', err.message);
       }
@@ -1242,14 +1382,41 @@ async function checkMilestonesAndNotify(profile) {
     ) {
       profile.settings.lastDiscordStopLossDate = todayKey;
       saveRootState(rootState);
+      discordSentThisSync = true;
       try {
         await sendDiscordWebhook({
-          webhookUrl: profile.settings.discordWebhookUrl,
+          webhookUrl,
           embed: buildDiscordEmbed(profile, { isStopLoss: true }),
         });
-        showToast('Stop-Loss uyarısı Discord kanalına gönderildi.', 'warn');
+        showToast(
+          isEn
+            ? 'Stop-Loss alert sent to Discord.'
+            : 'Stop-Loss uyarısı Discord kanalına gönderildi.',
+          'warn'
+        );
       } catch (err) {
         console.warn('Otomatik Discord Stop-Loss gönderimi başarısız:', err.message);
+      }
+    }
+  }
+
+  if (
+    !discordSentThisSync &&
+    hadPriorBaseline &&
+    profile.settings.discordAutoSendOnMatch &&
+    newlyAddedTodayMatches.length > 0
+  ) {
+    const latest = newlyAddedTodayMatches[0];
+    if (latest?.matchId && profile.settings.lastDiscordMatchId !== latest.matchId) {
+      profile.settings.lastDiscordMatchId = latest.matchId;
+      saveRootState(rootState);
+      try {
+        await sendDiscordWebhook({
+          webhookUrl,
+          embed: buildDiscordEmbed(profile, { latestMatch: latest }),
+        });
+      } catch (err) {
+        console.warn('Otomatik maç Discord gönderimi başarısız:', err.message);
       }
     }
   }
@@ -1481,6 +1648,9 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
       existingByKey.set(m.matchId || m.id, m);
     }
 
+    const hadPriorBaseline = existingKnownMatchIds.length > 0 && cleanedForeignCount === 0;
+    const todayKey = getTodayKey();
+    const newlyAddedTodayMatches = [];
     let addedCount = 0;
     let enrichedCount = 0;
 
@@ -1492,6 +1662,7 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
         profile.matches.push(m);
         existingByKey.set(key, m);
         addedCount += 1;
+        if (m.date === todayKey) newlyAddedTodayMatches.push(m);
       } else if (existing.source === 'api') {
         if (result.puuid && !existing.puuid) existing.puuid = result.puuid;
         if (applyDetailsToMatch(existing, m)) enrichedCount += 1;
@@ -1513,7 +1684,7 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
 
     dismissedBannerLevel = null;
     persistAndRender();
-    await checkMilestonesAndNotify(profile);
+    await checkMilestonesAndNotify(profile, { newlyAddedTodayMatches, hadPriorBaseline });
 
     if (forceCloudReconcile) {
       const cloudUser = getCloudUser();
@@ -1960,15 +2131,36 @@ function bindEvents() {
 
   document.getElementById('profileForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const isTr = getLang() === 'tr';
     const label = document.getElementById('newProfName').value.trim();
     if (!label) return;
+
+    const rNameInput = document.getElementById('newProfRiotName');
+    const rTagInput = document.getElementById('newProfRiotTag');
+    let rName = rNameInput.value.trim();
+    let rTag = rTagInput.value.trim().replace(/^#/, '');
+    if (rName.includes('#') && !rTag) {
+      const idx = rName.lastIndexOf('#');
+      rTag = rName.slice(idx + 1).trim();
+      rName = rName.slice(0, idx).trim();
+    }
+    if ((rName && !rTag) || (!rName && rTag)) {
+      showToast(
+        isTr
+          ? 'Riot ID ve #TAG bilgilerinin ikisini de gir (veya ikisini de boş bırak).'
+          : 'Enter both Riot ID and #TAG (or leave both empty).',
+        'warn'
+      );
+      (!rName ? rNameInput : rTagInput).focus();
+      return;
+    }
 
     cancelAutoResume();
     const prof = createProfile(rootState, label, { withDemo: false });
     prof.settings.currentKp = 0;
     prof.settings.dailyGoal = Math.max(5, Number(document.getElementById('newProfGoal').value) || 25);
-    prof.settings.riotName = document.getElementById('newProfRiotName').value.trim();
-    prof.settings.riotTag = document.getElementById('newProfRiotTag').value.trim().replace(/^#/, '');
+    prof.settings.riotName = rName;
+    prof.settings.riotTag = rTag;
 
     dismissedBannerLevel = null;
     closeModal('profileModal');
@@ -1977,7 +2169,7 @@ function bindEvents() {
     if (!document.getElementById('settingsModal').hidden) {
       openSettingsModal();
     }
-    showToast(`"${label}" profili oluşturuldu.`, 'success');
+    showToast(isTr ? `"${label}" profili oluşturuldu.` : `Profile "${label}" created.`, 'success');
   });
 
   // Topbar buttons
@@ -2004,6 +2196,12 @@ function bindEvents() {
         previewImg.src = sharePreviewUrl;
         previewImg.hidden = false;
       }
+      const shareDcBtn = document.getElementById('btnShareDiscord');
+      if (shareDcBtn) {
+        const hasWebhook = isValidDiscordWebhookUrl(activeProfile().settings.discordWebhookUrl);
+        shareDcBtn.disabled = !hasWebhook;
+        shareDcBtn.title = hasWebhook ? '' : t('shareNoWebhook');
+      }
       document.getElementById('shareModal').hidden = false;
     } catch (err) {
       showToast(err.message || 'KP Performans Kartı oluşturulamadı.', 'error');
@@ -2019,7 +2217,7 @@ function bindEvents() {
   document.getElementById('btnShareDiscord').addEventListener('click', async () => {
     if (!shareCardData) return;
     const webhookUrl = (activeProfile().settings.discordWebhookUrl || '').trim();
-    if (!webhookUrl) {
+    if (!isValidDiscordWebhookUrl(webhookUrl)) {
       showToast(t('shareNoWebhook'), 'warn');
       return;
     }
@@ -2264,6 +2462,7 @@ function bindEvents() {
   });
 
   document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+    if (backdrop.id === 'introShowcaseModal') return;
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) backdrop.hidden = true;
     });
@@ -2370,13 +2569,16 @@ function bindEvents() {
   document.getElementById('btnMagicLink').addEventListener('click', async () => {
     const isTr = getLang() === 'tr';
     const email = document.getElementById('authEmailInput').value.trim();
-    if (!email) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setAuthInlineMsg(
-        isTr ? 'Önce e-posta adresini gir.' : 'Enter your email address first.',
+        isTr ? 'Geçerli bir e-posta adresi gir.' : 'Enter a valid email address.',
         'error'
       );
+      document.getElementById('authEmailInput')?.focus();
       return;
     }
+    const btn = document.getElementById('btnMagicLink');
+    if (btn) btn.disabled = true;
     try {
       await signInWithMagicLink(email);
       setAuthInlineMsg(
@@ -2387,6 +2589,8 @@ function bindEvents() {
       );
     } catch (err) {
       setAuthInlineMsg(formatAuthError(err, isTr), 'error');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 
@@ -2430,10 +2634,16 @@ function bindEvents() {
   document.getElementById('btnForgotPassword').addEventListener('click', async () => {
     const isTr = getLang() === 'tr';
     const email = document.getElementById('authEmailInput').value.trim();
-    if (!email) {
-      setAuthInlineMsg(isTr ? 'Önce e-posta adresini gir.' : 'Enter your email address first.', 'error');
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAuthInlineMsg(
+        isTr ? 'Geçerli bir e-posta adresi gir.' : 'Enter a valid email address.',
+        'error'
+      );
+      document.getElementById('authEmailInput')?.focus();
       return;
     }
+    const btn = document.getElementById('btnForgotPassword');
+    if (btn) btn.disabled = true;
     try {
       await sendPasswordResetEmail(email);
       setAuthInlineMsg(
@@ -2444,6 +2654,8 @@ function bindEvents() {
       );
     } catch (err) {
       setAuthInlineMsg(formatAuthError(err, isTr), 'error');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 
@@ -2765,6 +2977,8 @@ function bindEvents() {
       const leaveBtn = e.target.closest('[data-leave-squad]');
       if (leaveBtn) {
         const sqId = leaveBtn.dataset.leaveSquad;
+        const sqName = mySquads.find((s) => s.id === sqId)?.name || '';
+        if (!window.confirm(t('leaveSquadConfirm', { name: sqName }))) return;
         const isTr = getLang() === 'tr';
         leaveBtn.disabled = true;
         try {
@@ -2772,6 +2986,7 @@ function bindEvents() {
           await loadSquadAndSnapshotData({ refreshSnapshot: false });
           showToast(isTr ? 'Ekipten ayrıldın.' : 'Left the squad.', 'info');
         } catch (err) {
+          leaveBtn.disabled = false;
           showToast(formatSquadRpcError(err), 'error');
         }
       }
@@ -2906,10 +3121,20 @@ function bindEvents() {
   // Profile actions inside Settings
   document.getElementById('btnRenameProfile').addEventListener('click', () => {
     const profile = activeProfile();
-    const nextName = document.getElementById('setProfileName').value.trim();
+    const isTr = getLang() === 'tr';
+    const nameInput = document.getElementById('setProfileName');
+    const nextName = nameInput.value.trim();
+    if (!nextName) {
+      showToast(isTr ? 'Profil adı boş olamaz.' : 'Profile name cannot be empty.', 'warn');
+      nameInput.focus();
+      return;
+    }
     if (renameProfile(rootState, profile.id, nextName)) {
       persistAndRender();
-      showToast(`Profil adı "${nextName}" olarak güncellendi.`, 'success');
+      showToast(
+        isTr ? `Profil adı "${nextName}" olarak güncellendi.` : `Profile renamed to "${nextName}".`,
+        'success'
+      );
     }
   });
 
@@ -2920,42 +3145,67 @@ function bindEvents() {
   // Request Browser Notification permission on checkbox enable
   document.getElementById('setNotifications').addEventListener('change', async (e) => {
     if (!e.target.checked) return;
+    const isTr = getLang() === 'tr';
     if (typeof Notification === 'undefined') {
       e.target.checked = false;
-      showToast('Bu tarayıcı masaüstü bildirimlerini desteklemiyor.', 'warn');
+      updateNotificationControlState();
+      showToast(t('hintNotificationsUnsupported'), 'warn');
       return;
     }
     if (Notification.permission === 'default') {
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') {
         e.target.checked = false;
-        showToast('Bildirim izni verilmedi.', 'warn');
+        updateNotificationControlState();
+        showToast(
+          perm === 'denied'
+            ? t('hintNotificationsDenied')
+            : isTr
+              ? 'Bildirim izni verilmedi.'
+              : 'Notification permission was not granted.',
+          'warn'
+        );
       }
     } else if (Notification.permission === 'denied') {
       e.target.checked = false;
-      showToast('Tarayıcı ayarlarından bildirim izni engellenmiş.', 'warn');
+      updateNotificationControlState();
+      showToast(t('hintNotificationsDenied'), 'warn');
     }
   });
 
   // Send Discord summary manually
   document.getElementById('btnSendDiscordNow').addEventListener('click', async () => {
+    const isTr = getLang() === 'tr';
     const profile = activeProfile();
-    const webhookUrl = document.getElementById('setDiscordWebhook').value.trim();
-    if (!webhookUrl) {
-      showToast('Önce Discord Webhook URL\'sini gir.', 'warn');
+    const webhookInput = document.getElementById('setDiscordWebhook');
+    const webhookUrl = webhookInput.value.trim();
+    if (!isValidDiscordWebhookUrl(webhookUrl)) {
+      updateDiscordControlState();
+      showToast(t(webhookUrl ? 'hintDiscordWebhookInvalid' : 'hintDiscordWebhookRequired'), 'warn');
+      webhookInput.focus();
       return;
     }
     profile.settings.discordWebhookUrl = webhookUrl;
     saveRootState(rootState);
 
+    const btn = document.getElementById('btnSendDiscordNow');
+    if (btn) btn.disabled = true;
     try {
       await sendDiscordWebhook({
         webhookUrl,
         embed: buildDiscordEmbed(profile),
       });
-      showToast('Günlük KP özeti Discord\'a gönderildi!', 'success');
+      showToast(
+        isTr ? 'Günlük KP özeti Discord\'a gönderildi!' : 'Daily KP summary sent to Discord!',
+        'success'
+      );
     } catch (err) {
-      showToast(err.message || 'Discord gönderimi başarısız oldu.', 'error');
+      showToast(
+        err.message || (isTr ? 'Discord gönderimi başarısız oldu.' : 'Failed to send Discord summary.'),
+        'error'
+      );
+    } finally {
+      updateDiscordControlState();
     }
   });
 
@@ -2963,12 +3213,8 @@ function bindEvents() {
   document.getElementById('btnTestNotification').addEventListener('click', async () => {
     const isTr = getLang() === 'tr';
     if (typeof Notification === 'undefined') {
-      showToast(
-        isTr
-          ? 'Tarayıcın masaüstü bildirimlerini desteklemiyor.'
-          : 'Your browser does not support desktop notifications.',
-        'warn'
-      );
+      updateNotificationControlState();
+      showToast(t('hintNotificationsUnsupported'), 'warn');
       return;
     }
 
@@ -2976,12 +3222,15 @@ function bindEvents() {
     if (perm === 'default') {
       perm = await Notification.requestPermission();
     }
+    updateNotificationControlState();
 
     if (perm !== 'granted') {
       showToast(
-        isTr
-          ? 'Tarayıcı bildirim izni verilmedi. Adres çubuğundan izin verebilirsin.'
-          : 'Notification permission denied. Please allow notifications in your browser settings.',
+        perm === 'denied'
+          ? t('hintNotificationsDenied')
+          : isTr
+            ? 'Tarayıcı bildirim izni verilmedi. Adres çubuğundan izin verebilirsin.'
+            : 'Notification permission denied. Please allow notifications in your browser settings.',
         'warn'
       );
       return;
@@ -2989,7 +3238,7 @@ function bindEvents() {
 
     const profile = activeProfile();
     const goal = Number(profile.settings.dailyGoal) || 25;
-    const stopLoss = Math.abs(Number(profile.settings.stopLossLimit) || 40);
+    const stopLoss = Math.abs(Number(profile.settings.stopLossLimit) || 30);
 
     try {
       new Notification(
@@ -3020,13 +3269,44 @@ function bindEvents() {
 
   document.getElementById('setApiKey')?.addEventListener('input', updateAutoSyncControlState);
   document.getElementById('setAutoSync')?.addEventListener('change', updateAutoSyncControlState);
+  document.getElementById('setDiscordWebhook')?.addEventListener('input', updateDiscordControlState);
+  document.getElementById('setDiscordWebhook')?.addEventListener('change', updateDiscordControlState);
 
   // Settings form submit
   document.getElementById('settingsForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const isTr = getLang() === 'tr';
     const profile = activeProfile();
-    const nextName = document.getElementById('setRiotName').value.trim();
-    const nextTag = document.getElementById('setRiotTag').value.trim().replace(/^#/, '');
+    const riotNameInput = document.getElementById('setRiotName');
+    const riotTagInput = document.getElementById('setRiotTag');
+    let nextName = riotNameInput.value.trim();
+    let nextTag = riotTagInput.value.trim().replace(/^#/, '');
+    if (nextName.includes('#') && !nextTag) {
+      const idx = nextName.lastIndexOf('#');
+      nextTag = nextName.slice(idx + 1).trim();
+      nextName = nextName.slice(0, idx).trim();
+    }
+    if ((nextName && !nextTag) || (!nextName && nextTag)) {
+      showToast(
+        isTr
+          ? 'Riot ID ve #TAG bilgilerinin ikisini de gir (veya ikisini de boş bırak).'
+          : 'Enter both Riot ID and #TAG (or leave both empty).',
+        'warn'
+      );
+      (!nextName ? riotNameInput : riotTagInput).focus();
+      return;
+    }
+
+    const webhookInput = document.getElementById('setDiscordWebhook');
+    const rawWebhook = webhookInput.value.trim();
+    const hasValidWebhook = isValidDiscordWebhookUrl(rawWebhook);
+    if (rawWebhook && !hasValidWebhook) {
+      updateDiscordControlState();
+      showToast(t('hintDiscordWebhookInvalid'), 'error');
+      webhookInput.focus();
+      return;
+    }
+
     const nextRegion = document.getElementById('setRegion').value;
     const prevName = (profile.settings.riotName || '').trim().toLowerCase();
     const prevTag = (profile.settings.riotTag || '').trim().toLowerCase();
@@ -3067,12 +3347,15 @@ function bindEvents() {
     profile.settings.autoSyncMinutes = apiKey
       ? Number(document.getElementById('setAutoSync').value) || 0
       : 0;
-    profile.settings.notificationsEnabled = document.getElementById('setNotifications').checked;
-    profile.settings.discordWebhookUrl = document.getElementById('setDiscordWebhook').value.trim();
-    profile.settings.discordAutoSendOnGoal = document.getElementById('setDiscordAutoGoal').checked;
+    const notifGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+    profile.settings.notificationsEnabled =
+      notifGranted && document.getElementById('setNotifications').checked;
+    profile.settings.discordWebhookUrl = hasValidWebhook ? rawWebhook : '';
+    profile.settings.discordAutoSendOnGoal =
+      hasValidWebhook && document.getElementById('setDiscordAutoGoal').checked;
     const autoMatchInput = document.getElementById('setDiscordAutoMatch');
     if (autoMatchInput) {
-      profile.settings.discordAutoSendOnMatch = autoMatchInput.checked;
+      profile.settings.discordAutoSendOnMatch = hasValidWebhook && autoMatchInput.checked;
     }
 
     dismissedBannerLevel = null;
@@ -3080,7 +3363,6 @@ function bindEvents() {
     persistAndRender();
     setupBackgroundSyncTimer();
     if (riotIdentityChanged && nextName && nextTag) {
-      const isTr = getLang() === 'tr';
       showToast(
         hadPreviousAccount
           ? isTr
@@ -3093,7 +3375,7 @@ function bindEvents() {
       );
       handleApiSync({ silent: false });
     } else {
-      showToast(getLang() === 'tr' ? 'Ayarlar kaydedildi.' : 'Settings saved.', 'success');
+      showToast(isTr ? 'Ayarlar kaydedildi.' : 'Settings saved.', 'success');
     }
   });
 

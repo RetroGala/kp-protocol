@@ -1596,6 +1596,10 @@ body::-webkit-scrollbar-thumb:hover,
   color: var(--amber);
 }
 
+.form-hint-error {
+  color: var(--val-red);
+}
+
 .cloud-autosync-status {
   margin-top: 6px;
   padding: 7px 10px;
@@ -1757,6 +1761,11 @@ body::-webkit-scrollbar-thumb:hover,
   accent-color: var(--val-red);
   width: 16px;
   height: 16px;
+}
+
+.checkbox-row.is-disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
 }
 
 .settings-section {
@@ -6213,18 +6222,21 @@ body {
   input[type="radio"],
   .btn,
   .nav-tab,
-  .cal-cell:not(.cal-empty):not(.cal-future),
-  .profile-trigger,
-  .profile-option,
+  .cal-day:not(.cal-blank):not(.is-future),
+  .profile-pill-btn,
+  .profile-row,
+  .season-pill-btn,
+  .cloud-pill-btn,
   .tag-chip,
-  .chart-tab,
-  .scope-tab,
-  .ws-bar-col,
-  .leaderboard-row,
-  .pub-search-item,
+  .seg-btn,
+  .subtab-btn,
+  .auth-tab,
+  .squad-pill,
+  .squad-code-chip,
+  .pub-search-row,
+  .icon-action,
   .byok-summary,
-  .modal-close,
-  .card-pick-option {
+  .modal-close {
     cursor: var(--cursor-dot-pointer);
   }
 
@@ -6245,7 +6257,9 @@ body {
 
   :disabled,
   [aria-disabled="true"],
-  .cal-future {
+  .is-future,
+  .is-disabled,
+  .checkbox-row.is-disabled {
     cursor: not-allowed !important;
   }
 

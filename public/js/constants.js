@@ -149,6 +149,7 @@ export const DEFAULT_SETTINGS = {
   lastNotifiedStopLossDate: null,
   lastDiscordGoalDate: null,
   lastDiscordStopLossDate: null,
+  lastDiscordMatchId: null,
   challengeStartDate: null,
 };
 
