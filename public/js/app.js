@@ -1786,7 +1786,11 @@ function bindEvents() {
       });
       if (sharePreviewUrl) URL.revokeObjectURL(sharePreviewUrl);
       sharePreviewUrl = URL.createObjectURL(shareCardData.blob);
-      document.getElementById('sharePreviewImg').src = sharePreviewUrl;
+      const previewImg = document.getElementById('sharePreviewImg');
+      if (previewImg) {
+        previewImg.src = sharePreviewUrl;
+        previewImg.hidden = false;
+      }
       document.getElementById('shareModal').hidden = false;
     } catch (err) {
       showToast(err.message || 'KP Performans Kartı oluşturulamadı.', 'error');
@@ -1904,17 +1908,6 @@ function bindEvents() {
     const enrichBtn = e.target.closest('[data-enrich-missing]');
     if (!enrichBtn) return;
     handleEnrichMissing(enrichBtn);
-  });
-
-  // Demo clear button (optional legacy hook)
-  document.getElementById('btnClearDemo')?.addEventListener('click', () => {
-    const profile = activeProfile();
-    profile.matches = profile.matches.filter((m) => m.source !== 'demo');
-    profile.isDemoMode = false;
-    welcomeDismissed = true;
-    dismissedBannerLevel = null;
-    persistAndRender();
-    showToast('Örnek veriler temizlendi. Kendi KP yolculuğuna başlayabilirsin!', 'success');
   });
 
   // Status banner dismiss

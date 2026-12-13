@@ -642,8 +642,8 @@ export function renderTargetRankPlanner(profile) {
 
         <div class="target-strip-rank is-target">
           <label class="target-select-wrap" for="inlineTargetRankSelect">
-            <span class="target-strip-kicker">${escapeHtml(t('lblTargetRank'))}</span>
-            <select id="inlineTargetRankSelect" class="target-rank-select" style="color:${plan.targetRank.color};" aria-label="${escapeHtml(t('lblTargetRank'))}">
+            <span class="target-strip-kicker">${escapeHtml(t('plannerTargetShort'))}</span>
+            <select id="inlineTargetRankSelect" class="target-rank-select" style="color:${plan.targetRank.color};" aria-label="${escapeHtml(t('plannerTargetShort'))}">
               ${rankOptions}
             </select>
           </label>

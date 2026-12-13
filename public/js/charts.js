@@ -81,8 +81,8 @@ export function renderKpChart(
   }
 
   const width = 760;
-  const height = 278;
-  const pad = { top: 24, right: 26, bottom: 34, left: 48 };
+  const height = 300;
+  const pad = { top: 26, right: 26, bottom: 38, left: 52 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -95,17 +95,25 @@ export function renderKpChart(
     }
   }
 
-  let minVal = Math.min(0, ...scaleValues);
-  let maxVal = Math.max(0, ...scaleValues);
+  let rawMin = Math.min(0, ...scaleValues);
+  let rawMax = Math.max(0, ...scaleValues);
 
   if (mode === 'daily') {
-    maxVal = Math.max(maxVal, dailyGoal + 8);
-    minVal = Math.min(minVal, -Math.abs(stopLossLimit) - 8);
+    rawMax = Math.max(rawMax, dailyGoal + 10);
+    rawMin = Math.min(rawMin, -Math.abs(stopLossLimit) - 10);
   } else {
-    const span = Math.max(30, maxVal - minVal);
-    maxVal += Math.ceil(span * 0.14);
-    minVal -= Math.ceil(span * 0.12);
+    const span = Math.max(30, rawMax - rawMin);
+    rawMax += Math.ceil(span * 0.14);
+    rawMin -= Math.ceil(span * 0.12);
   }
+
+  const candidateSteps = [5, 10, 15, 20, 25, 40, 50, 75, 100, 150, 200, 250, 500];
+  const niceStep =
+    candidateSteps.find((s) => Math.ceil((rawMax - rawMin) / s) <= 5) ||
+    Math.max(100, Math.ceil((rawMax - rawMin) / 4 / 100) * 100);
+  const minVal = Math.floor(rawMin / niceStep) * niceStep;
+  let maxVal = Math.ceil(rawMax / niceStep) * niceStep;
+  if (maxVal === minVal) maxVal = minVal + niceStep;
 
   const range = Math.max(1, maxVal - minVal);
   const xFor = (idx) =>
@@ -115,18 +123,20 @@ export function renderKpChart(
   const yFor = (val) => pad.top + ((maxVal - val) / range) * plotH;
   const zeroY = yFor(0);
 
-  const ticks = 4;
+  const tickValues = [];
+  for (let v = minVal, iter = 0; v <= maxVal + 0.001 && iter <= 8; v += niceStep, iter++) {
+    tickValues.push(Math.round(v));
+  }
   let gridSvg = '';
-  for (let i = 0; i <= ticks; i++) {
-    const val = Math.round(minVal + (range * i) / ticks);
+  for (const val of tickValues) {
     const y = yFor(val);
     gridSvg += `
-      <line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
-      <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#8B9BB4" font-size="11" font-family="Inter, sans-serif">${val > 0 ? `+${val}` : val}</text>
+      <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${width - pad.right}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#8B9BB4" font-size="11.5" font-family="Inter, sans-serif">${val > 0 ? `+${val}` : val}</text>
     `;
   }
 
-  const zeroLine = `<line x1="${pad.left}" y1="${zeroY}" x2="${width - pad.right}" y2="${zeroY}" stroke="rgba(236,232,225,0.22)" stroke-width="1.2"/>`;
+  const zeroLine = `<line x1="${pad.left}" y1="${zeroY.toFixed(1)}" x2="${width - pad.right}" y2="${zeroY.toFixed(1)}" stroke="rgba(236,232,225,0.22)" stroke-width="1.2"/>`;
 
   let xLabelsSvg = '';
   const maxXTicks = String(dailySeries[0]?.day ?? '').includes('.') ? 6 : 8;
@@ -135,7 +145,7 @@ export function renderKpChart(
     if (idx % step === 0 || idx === dailySeries.length - 1 || (hasFuture && idx === actualEndIdx)) {
       const x = xFor(idx);
       const isTodayTick = hasFuture && idx === actualEndIdx;
-      xLabelsSvg += `<text x="${x}" y="${height - 10}" text-anchor="middle" fill="${isTodayTick ? '#38BDF8' : '#8B9BB4'}" font-weight="${isTodayTick ? '700' : '400'}" font-size="11" font-family="Inter, sans-serif">${d.day}</text>`;
+      xLabelsSvg += `<text x="${x.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="${isTodayTick ? '#38BDF8' : '#8B9BB4'}" font-weight="${isTodayTick ? '700' : '400'}" font-size="11.5" font-family="Inter, sans-serif">${d.day}</text>`;
     }
   });
 
@@ -146,7 +156,7 @@ export function renderKpChart(
     futureBackdropSvg = `
       <rect x="${todayX.toFixed(1)}" y="${pad.top}" width="${futureW.toFixed(1)}" height="${plotH}" fill="url(#futureHatch)"/>
       <line x1="${todayX.toFixed(1)}" y1="${pad.top}" x2="${todayX.toFixed(1)}" y2="${pad.top + plotH}" stroke="#38BDF8" stroke-opacity="0.5" stroke-dasharray="4 4" stroke-width="1.2"/>
-      <text x="${todayX.toFixed(1)}" y="${pad.top - 7}" text-anchor="middle" fill="#38BDF8" font-size="10.5" font-weight="700" font-family="Inter, sans-serif">${t('chartToday')}</text>
+      <text x="${todayX.toFixed(1)}" y="${pad.top - 7}" text-anchor="middle" fill="#38BDF8" font-size="11" font-weight="700" font-family="Inter, sans-serif">${t('chartToday')}</text>
     `;
   }
 
@@ -207,7 +217,7 @@ export function renderKpChart(
           .map(
             (c) => `
               <line x1="${pad.left}" y1="${c.y.toFixed(1)}" x2="${width - pad.right}" y2="${c.y.toFixed(1)}" stroke="${c.rank.color}" stroke-opacity="0.34" stroke-dasharray="3 4" stroke-width="1.1"/>
-              <text x="${(width - pad.right - 2).toFixed(1)}" y="${Math.max(pad.top + 10, c.y - 4).toFixed(1)}" text-anchor="end" fill="${c.rank.color}" fill-opacity="0.92" font-size="9.5" font-weight="700" font-family="Inter, sans-serif">${getRankLabel(c.rank)}</text>
+              <text x="${(pad.left + 6).toFixed(1)}" y="${Math.max(pad.top + 11, c.y - 4).toFixed(1)}" text-anchor="start" fill="${c.rank.color}" fill-opacity="0.95" font-size="10.5" font-weight="700" font-family="Inter, sans-serif" style="paint-order:stroke;stroke:#0F1923;stroke-width:3px;stroke-linejoin:round;">${getRankLabel(c.rank)}</text>
             `
           )
           .join('');
@@ -256,7 +266,7 @@ export function renderKpChart(
       futureLineSvg = `
         <path d="${futurePath}" fill="none" stroke="${strokeColor}" stroke-opacity="0.72" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
         <circle cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="3.5" fill="#0F1923" stroke="${strokeColor}" stroke-opacity="0.75" stroke-width="2"/>
-        <text x="${(endX - 4).toFixed(1)}" y="${Math.max(pad.top + 12, endY - 8).toFixed(1)}" text-anchor="end" fill="#98A8BD" font-size="10.5" font-weight="600" font-family="Inter, sans-serif">${endLabel}</text>
+        <text x="${(endX - 4).toFixed(1)}" y="${Math.max(pad.top + 12, endY - 8).toFixed(1)}" text-anchor="end" fill="#B6C4D6" font-size="11" font-weight="600" font-family="Inter, sans-serif" style="paint-order:stroke;stroke:#0F1923;stroke-width:3px;stroke-linejoin:round;">${endLabel}</text>
       `;
     }
 
@@ -270,10 +280,10 @@ export function renderKpChart(
     const goalY = yFor(dailyGoal);
     const stopY = yFor(-Math.abs(stopLossLimit));
     refLinesSvg = `
-      <line x1="${pad.left}" y1="${goalY}" x2="${width - pad.right}" y2="${goalY}" stroke="#00E5A0" stroke-opacity="0.55" stroke-dasharray="5 4" stroke-width="1.2"/>
-      <text x="${width - pad.right}" y="${goalY - 5}" text-anchor="end" fill="#00E5A0" font-size="10" font-weight="600">${t('chartGoal', { goal: dailyGoal })}</text>
-      <line x1="${pad.left}" y1="${stopY}" x2="${width - pad.right}" y2="${stopY}" stroke="#FF4655" stroke-opacity="0.5" stroke-dasharray="5 4" stroke-width="1.2"/>
-      <text x="${width - pad.right}" y="${stopY + 12}" text-anchor="end" fill="#FF4655" font-size="10" font-weight="600">${t('chartStopLoss', { limit: Math.abs(stopLossLimit) })}</text>
+      <line x1="${pad.left}" y1="${goalY.toFixed(1)}" x2="${width - pad.right}" y2="${goalY.toFixed(1)}" stroke="#00E5A0" stroke-opacity="0.55" stroke-dasharray="5 4" stroke-width="1.2"/>
+      <text x="${width - pad.right}" y="${Math.max(pad.top + 11, goalY - 5).toFixed(1)}" text-anchor="end" fill="#00E5A0" font-size="10.5" font-weight="600">${t('chartGoal', { goal: dailyGoal })}</text>
+      <line x1="${pad.left}" y1="${stopY.toFixed(1)}" x2="${width - pad.right}" y2="${stopY.toFixed(1)}" stroke="#FF4655" stroke-opacity="0.5" stroke-dasharray="5 4" stroke-width="1.2"/>
+      <text x="${width - pad.right}" y="${Math.min(pad.top + plotH - 4, stopY + 13).toFixed(1)}" text-anchor="end" fill="#FF4655" font-size="10.5" font-weight="600">${t('chartStopLoss', { limit: Math.abs(stopLossLimit) })}</text>
     `;
 
     const barW = Math.max(5, Math.min(18, plotW / Math.max(1, dailySeries.length) - 4));

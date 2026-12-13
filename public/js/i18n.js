@@ -146,6 +146,7 @@ const DICT = {
 
     // Target Rank Planner
     plannerTitle: 'Hedef Rank Planlayıcı',
+    plannerTargetShort: 'Hedef Rank',
     plannerSub: 'Mevcut KP durumun ve günlük hedefine göre tahmini varış süresi',
     plannerReached: 'Hedef Ranka Ulaşıldı!',
     plannerKpNeeded: 'Hedefe <strong>{kp} KP</strong> kaldı',
@@ -225,7 +226,7 @@ const DICT = {
     btnSaveEdit: 'Değişiklikleri Kaydet',
 
     settingsTitle: 'Ayarlar, Profiller & Otomasyon',
-    secGoals: 'Günlük Hedef, Target Rank & Tilt Koruması',
+    secGoals: 'Günlük Hedef, Hedef Rank & Tilt Koruması',
     lblDailyGoal: 'Günlük KP Hedefi',
     lblStopLoss: 'Günlük Stop-Loss Limiti (-KP)',
     hintStopLoss: 'Örn. 30 girersen gün içinde -30 KP sınırında Tilt uyarısı açılır.',
@@ -440,6 +441,7 @@ const DICT = {
     pubMonthlyKp: 'Bu Ay KP',
     pubBestStreak: 'En İyi Seri',
     pubDailyGoal: 'Günlük Hedef',
+    pubChallenge30Label: '30 Günlük Hedef',
     pubSlugHint: 'Profil adresin Riot ID\'inden otomatik olarak oluşturulur ve değiştirilemez.',
     btnAddMissingDay: 'Eksik Gün Ekle',
     btnAddMissingDayFull: 'Eksik Gün İçin Manuel Kayıt Ekle',
@@ -614,6 +616,7 @@ const DICT = {
     unknownReason: 'Shown as missing data when map or agent metadata is unavailable from the API',
 
     plannerTitle: 'Target Rank Planner',
+    plannerTargetShort: 'Target Rank',
     plannerSub: 'Estimated active days based on your current KP and daily goal',
     plannerReached: 'Target Rank Reached!',
     plannerKpNeeded: '<strong>{kp} KP</strong> to reach target',
@@ -900,6 +903,7 @@ const DICT = {
     pubMonthlyKp: 'This Month KP',
     pubBestStreak: 'Best Streak',
     pubDailyGoal: 'Daily Goal',
+    pubChallenge30Label: '30-Day Goal',
     pubLinkLabel: 'Your Profile Link (Riot ID)',
     pubSlugHint: 'Your profile URL is automatically generated from your Riot ID and cannot be edited.',
     btnAddMissingDay: 'Add Missing Day',
