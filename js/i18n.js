@@ -266,6 +266,7 @@ const DICT = {
 
     secData: 'Veri Yönetimi & Önbellek',
     btnExportJson: 'JSON İndir',
+    btnResyncClean: 'Maçları Temizle & Yeniden Çek',
     btnImportJson: 'JSON Yükle',
     btnLoadDemo: 'Örnek Veri Yükle',
     btnResetAll: 'Tüm Maçları Sil',
@@ -703,6 +704,7 @@ const DICT = {
 
     secData: 'Data Management & Cache',
     btnExportJson: 'Export JSON',
+    btnResyncClean: 'Clear & Re-Sync Matches',
     btnImportJson: 'Import JSON',
     btnLoadDemo: 'Load Sample Data',
     btnResetAll: 'Delete All Matches',
