@@ -77,11 +77,12 @@ export function initMagneticCursor() {
   let ch = IDLE_SIZE;
   let cr = IDLE_RADIUS;
   let hoverEl = null;
-  let lastHoverEl = null;
   let rafId = null;
+  let lastTs = 0;
 
   function scheduleTick() {
     if (rafId === null) {
+      lastTs = 0;
       rafId = requestAnimationFrame(tick);
     }
   }
@@ -89,7 +90,7 @@ export function initMagneticCursor() {
   function hideCursor() {
     visible = false;
     hoverEl = null;
-    lastHoverEl = null;
+    lastTs = 0;
     cursorEl.classList.remove('is-visible', 'is-hover', 'is-down');
   }
 
@@ -112,10 +113,12 @@ export function initMagneticCursor() {
     scheduleTick();
   }
 
-  function tick() {
+  function tick(ts) {
+    const dt = lastTs ? Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000)) : 1 / 60;
+    lastTs = ts;
+
     if (hoverEl && (!hoverEl.isConnected || hoverEl.offsetParent === null)) {
       hoverEl = null;
-      lastHoverEl = null;
       cursorEl.classList.remove('is-hover');
     }
 
@@ -129,7 +132,6 @@ export function initMagneticCursor() {
       const rect = hoverEl.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) {
         hoverEl = null;
-        lastHoverEl = null;
         cursorEl.classList.remove('is-hover');
       } else {
         tx = rect.left - HUG_PAD;
@@ -140,22 +142,16 @@ export function initMagneticCursor() {
       }
     }
 
-    // Snap corner radius immediately on hover target change so boxes never look round first
-    if (hoverEl !== lastHoverEl) {
-      lastHoverEl = hoverEl;
-      if (hoverEl) {
-        cr = tr;
-      }
-    }
+    // Frame-rate-independent exponential smoothing (identical silky wrap across 60Hz/144Hz/240Hz)
+    const posSpeed = hoverEl ? 13 : 16;
+    const alpha = 1 - Math.exp(-posSpeed * dt);
+    const radAlpha = 1 - Math.exp(-16 * dt);
 
-    const k = hoverEl ? 0.44 : 0.36;
-    cx += (tx - cx) * k;
-    cy += (ty - cy) * k;
-    cw += (tw - cw) * k;
-    ch += (th - ch) * k;
-    if (!hoverEl) {
-      cr += (IDLE_RADIUS - cr) * 0.44;
-    }
+    cx += (tx - cx) * alpha;
+    cy += (ty - cy) * alpha;
+    cw += (tw - cw) * alpha;
+    ch += (th - ch) * alpha;
+    cr += (tr - cr) * radAlpha;
 
     cursorEl.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
     cursorEl.style.width = `${cw.toFixed(2)}px`;
@@ -167,12 +163,13 @@ export function initMagneticCursor() {
       Math.abs(ty - cy) < 0.25 &&
       Math.abs(tw - cw) < 0.25 &&
       Math.abs(th - ch) < 0.25 &&
-      (hoverEl !== null || Math.abs(IDLE_RADIUS - cr) < 0.2);
+      Math.abs(tr - cr) < 0.15;
 
     if (visible && (!settled || hoverEl)) {
       rafId = requestAnimationFrame(tick);
     } else {
       rafId = null;
+      lastTs = 0;
     }
   }
 
