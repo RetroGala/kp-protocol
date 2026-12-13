@@ -546,6 +546,8 @@ const DICT = {
     introBtnReplay: 'Tekrar İzle',
     introBtnDontShow: 'Bir daha gösterme',
     introBtnSkip: 'Atla',
+    footerPrivacyNote: 'KP // PROTOCOL • 30 Günlük Disiplin & Rank Planlayıcı • Kişisel API ve Discord ayarların yalnızca senin hesabına özeldir.',
+    footerRiotDisclaimer: 'KP // PROTOCOL, Riot Games tarafından desteklenmez; Riot Games veya Valorant\'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.\'in ticari markalarıdır.',
   },
 
   en: {
@@ -1070,6 +1072,8 @@ const DICT = {
     introBtnReplay: 'Replay',
     introBtnDontShow: 'Don\'t show again',
     introBtnSkip: 'Skip',
+    footerPrivacyNote: 'KP // PROTOCOL • 30-Day Discipline & Rank Planner • Personal API keys and Discord webhooks stay scoped to your own account.',
+    footerRiotDisclaimer: 'KP // PROTOCOL isn\'t endorsed by Riot Games and doesn\'t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Valorant and Riot Games are trademarks or registered trademarks of Riot Games, Inc.',
   },
 };
 
