@@ -142,9 +142,14 @@ function updateAutoSyncControlState() {
   const hint = document.getElementById('autoSyncByokHint');
   const statusEl = document.getElementById('cloudAutoSyncStatus');
   if (!autoSelect) return;
+  const wasDisabled = autoSelect.disabled;
   const hasKey = Boolean(keyInput?.value.trim());
   autoSelect.disabled = !hasKey;
-  if (!hasKey) autoSelect.value = '0';
+  if (!hasKey) {
+    autoSelect.value = '0';
+  } else if (wasDisabled && autoSelect.value === '0') {
+    autoSelect.value = '3';
+  }
   if (hint) hint.hidden = hasKey;
 
   if (!statusEl) return;
@@ -1069,9 +1074,20 @@ function openSettingsModal() {
   document.getElementById('setRegion').value = s.region || 'eu';
   document.getElementById('setApiKey').value = s.apiKey || rootState.sharedApiKey || '';
 
-  document.getElementById('setAutoSync').value = hasPersonalApiKey(profile)
-    ? String(s.autoSyncMinutes || 0)
-    : '0';
+  const hasPersonalKey = hasPersonalApiKey(profile);
+  const savedAuto = Number(s.autoSyncMinutes) || 0;
+  const normalizedAuto = !hasPersonalKey
+    ? 0
+    : savedAuto === 3 || savedAuto === 5 || savedAuto === 10
+      ? savedAuto
+      : savedAuto > 0
+        ? 3
+        : 0;
+  const autoSelectEl = document.getElementById('setAutoSync');
+  if (autoSelectEl) {
+    autoSelectEl.disabled = !hasPersonalKey;
+    autoSelectEl.value = String(normalizedAuto);
+  }
   updateAutoSyncControlState();
   document.getElementById('setNotifications').checked = Boolean(s.notificationsEnabled);
   document.getElementById('setDiscordWebhook').value = s.discordWebhookUrl || '';
