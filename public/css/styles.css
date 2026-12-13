@@ -1887,8 +1887,10 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .settings-rank-card {
   width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 7px;
   padding: 11px 13px;
   border-radius: 12px;
@@ -1975,6 +1977,11 @@ input[type="number"]::-webkit-inner-spin-button {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.settings-rank-sub strong {
+  color: var(--text-primary);
+  font-weight: 700;
 }
 
 .settings-rank-track {
