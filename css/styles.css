@@ -66,6 +66,7 @@ input[type="checkbox"] {
 
 body,
 .modal,
+.match-list,
 .profile-popover,
 .season-popover,
 .rank-picker-popover {
@@ -75,6 +76,7 @@ body,
 
 body::-webkit-scrollbar,
 .modal::-webkit-scrollbar,
+.match-list::-webkit-scrollbar,
 .profile-popover::-webkit-scrollbar,
 .season-popover::-webkit-scrollbar,
 .rank-picker-popover::-webkit-scrollbar {
@@ -84,6 +86,7 @@ body::-webkit-scrollbar,
 
 body::-webkit-scrollbar-track,
 .modal::-webkit-scrollbar-track,
+.match-list::-webkit-scrollbar-track,
 .profile-popover::-webkit-scrollbar-track,
 .season-popover::-webkit-scrollbar-track,
 .rank-picker-popover::-webkit-scrollbar-track {
@@ -92,6 +95,7 @@ body::-webkit-scrollbar-track,
 
 body::-webkit-scrollbar-thumb,
 .modal::-webkit-scrollbar-thumb,
+.match-list::-webkit-scrollbar-thumb,
 .profile-popover::-webkit-scrollbar-thumb,
 .season-popover::-webkit-scrollbar-thumb,
 .rank-picker-popover::-webkit-scrollbar-thumb {
@@ -101,6 +105,7 @@ body::-webkit-scrollbar-thumb,
 
 body::-webkit-scrollbar-thumb:hover,
 .modal::-webkit-scrollbar-thumb:hover,
+.match-list::-webkit-scrollbar-thumb:hover,
 .profile-popover::-webkit-scrollbar-thumb:hover,
 .season-popover::-webkit-scrollbar-thumb:hover,
 .rank-picker-popover::-webkit-scrollbar-thumb:hover {
@@ -1040,12 +1045,13 @@ body::-webkit-scrollbar-thumb:hover,
   display: flex;
   flex-direction: column;
   gap: 9px;
-  max-height: 460px;
+  max-height: 520px;
   overflow-y: auto;
-  padding-right: 2px;
+  padding-right: 4px;
 }
 
 .match-item {
+  flex-shrink: 0;
   background: var(--bg-base);
   border: 1px solid var(--border);
   border-left: 3.5px solid var(--text-muted);
@@ -1123,10 +1129,12 @@ body::-webkit-scrollbar-thumb:hover,
 
 .match-note {
   font-size: 12px;
+  line-height: 1.4;
+  word-break: break-word;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.03);
-  padding: 5px 8px;
-  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.045);
+  padding: 5px 9px;
+  border-radius: 6px;
   font-style: italic;
 }
 
@@ -2347,6 +2355,7 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .profile-row {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
