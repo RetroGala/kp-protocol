@@ -111,7 +111,6 @@ let backgroundSyncTimer = null;
 let authMode = 'signin';
 let lastSyncedUserId = null;
 let analyticsSubTab = 'overview';
-let welcomeDismissed = false;
 let myPublicSnapshot = null;
 let mySquads = [];
 let activeSquadId = null;
@@ -784,7 +783,6 @@ function renderWelcomeHero(profile) {
   if (!welcomeHero) return;
   const shouldShow =
     !activePublicProfileSlug &&
-    !welcomeDismissed &&
     (profile.isDemoMode || (profile.matches.length === 0 && !profile.settings.riotName));
   welcomeHero.hidden = !shouldShow;
   if (shouldShow) {
@@ -1073,7 +1071,6 @@ function openSettingsModal() {
           return;
         }
         switchView('calendar');
-        welcomeDismissed = false;
         renderAll();
         const input = document.getElementById('quickRiotName');
         if (input) {
@@ -1620,11 +1617,6 @@ function bindEvents() {
   });
 
   // Welcome Hero: Instant Quick-Start Onboarding
-  document.getElementById('btnDismissWelcome')?.addEventListener('click', () => {
-    welcomeDismissed = true;
-    renderWelcomeHero(activeProfile());
-  });
-
   document.getElementById('btnQuickCloudAuth')?.addEventListener('click', () => {
     openAuthModal();
   });
@@ -1636,7 +1628,6 @@ function bindEvents() {
       return;
     }
     switchView('calendar');
-    welcomeDismissed = false;
     renderAll();
     const input = document.getElementById('quickRiotName');
     if (input) {
@@ -1730,7 +1721,6 @@ function bindEvents() {
           if (!prevLabel || prevLabel === 'Ana Hesap') {
             profile.label = `${rName}#${rTag}`;
           }
-          welcomeDismissed = true;
           dismissedBannerLevel = null;
           persistAndRender();
         } else {
@@ -1738,7 +1728,6 @@ function bindEvents() {
           profile.label = prevLabel;
           profile.isDemoMode = prevIsDemo;
           profile.matches = prevMatches;
-          welcomeDismissed = false;
           setQuickErr(
             res?.error ||
               (isTr
@@ -1772,7 +1761,6 @@ function bindEvents() {
       profile.label = `${rName}#${rTag}`;
     }
 
-    welcomeDismissed = true;
     dismissedBannerLevel = null;
     persistAndRender();
 
@@ -3204,7 +3192,6 @@ async function init() {
           return;
         }
         switchView('calendar');
-        welcomeDismissed = false;
         renderAll();
         const input = document.getElementById('quickRiotName');
         if (input) {
