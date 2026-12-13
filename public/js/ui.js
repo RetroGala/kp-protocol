@@ -582,17 +582,105 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
   `;
 }
 
+export function renderRankPickerGridHtml(selectedRankId, attrName = 'data-pick-rank') {
+  const activeId = Number(selectedRankId) || 21;
+  const optionsHtml = RANKS.map((r) => {
+    const isSelected = r.id === activeId;
+    const isRadiant = r.id === 27 || r.tier === 'radiant';
+    return `
+      <button
+        type="button"
+        class="rank-grid-opt ${isSelected ? 'active' : ''} ${isRadiant ? 'is-radiant' : ''}"
+        ${attrName}="${r.id}"
+        role="option"
+        aria-selected="${isSelected}"
+        style="--rank-color:${r.color};"
+      >
+        ${renderRankVisual(r, 24)}
+        <span class="rank-grid-opt-name">${escapeHtml(getRankLabel(r))}</span>
+      </button>
+    `;
+  }).join('');
+
+  return `
+    <div class="rank-picker-head">
+      <span>${escapeHtml(t('rankPickerTitle'))}</span>
+    </div>
+    <div class="rank-picker-grid">
+      ${optionsHtml}
+    </div>
+  `;
+}
+
+export function renderSettingsRankCards(profile, selectedTargetRankId) {
+  const curCard = document.getElementById('settingsCurrentRankCard');
+  const tgtBtn = document.getElementById('setTargetRankBtn');
+  const tgtHidden = document.getElementById('setTargetRankValue');
+  const tgtPopover = document.getElementById('setTargetRankPopover');
+
+  const s = profile?.settings || {};
+  const curRank = getRankById(s.currentRankId);
+  const curKp = Number(s.currentKp) || 0;
+  const rankPct = curRank.id >= 24 ? 100 : Math.max(0, Math.min(100, curKp));
+
+  if (curCard) {
+    curCard.style.setProperty('--rank-color', curRank.color);
+    curCard.innerHTML = `
+      <div class="settings-rank-top">
+        <span class="settings-rank-kicker">${escapeHtml(t('lblCurrentRank'))}</span>
+        <span class="rank-auto-pill">${escapeHtml(t('rankAutoBadge'))}</span>
+      </div>
+      <div class="settings-rank-main">
+        ${renderRankVisual(curRank, 38)}
+        <div class="settings-rank-copy">
+          <div class="settings-rank-name" style="color:${curRank.color};">${escapeHtml(getRankLabel(curRank))}</div>
+          <div class="settings-rank-sub tabular">${curKp}${curRank.id < 24 ? ' / 100' : ''} KP</div>
+        </div>
+      </div>
+      <div class="progress-track settings-rank-track">
+        <div class="progress-fill rank" style="width:${rankPct}%;--rank-color:${curRank.color};"></div>
+      </div>
+    `;
+  }
+
+  const tgtRank = getRankById(selectedTargetRankId || s.targetRankId || 21);
+  if (tgtHidden) {
+    tgtHidden.value = String(tgtRank.id);
+  }
+  if (tgtBtn) {
+    tgtBtn.style.setProperty('--rank-color', tgtRank.color);
+    const curAbs = (curRank.id - 3) * 100 + Math.min(99, Math.max(0, curKp));
+    const tgtAbs = (tgtRank.id - 3) * 100;
+    const diffKp = Math.max(0, tgtAbs - curAbs);
+    const subLabel =
+      diffKp === 0
+        ? t('plannerReached')
+        : t('plannerKpNeeded', { kp: diffKp });
+    tgtBtn.innerHTML = `
+      <div class="settings-rank-top">
+        <span class="settings-rank-kicker">${escapeHtml(t('lblTargetRank'))}</span>
+        <span class="rank-picker-chevron">${ICONS.chevronDown}</span>
+      </div>
+      <div class="settings-rank-main">
+        ${renderRankVisual(tgtRank, 38)}
+        <div class="settings-rank-copy">
+          <div class="settings-rank-name" style="color:${tgtRank.color};">${escapeHtml(getRankLabel(tgtRank))}</div>
+          <div class="settings-rank-sub">${escapeHtml(subLabel)}</div>
+        </div>
+      </div>
+    `;
+  }
+  if (tgtPopover) {
+    tgtPopover.innerHTML = renderRankPickerGridHtml(tgtRank.id, 'data-settings-target-rank');
+  }
+}
+
 export function renderTargetRankPlanner(profile) {
   const el = document.getElementById('targetRankPanel');
   if (!el) return;
 
   const plan = computeTargetRankPlan(profile.settings, profile.matches);
   const curName = getRankLabel(plan.currentRank);
-  const tgtId = Number(profile.settings.targetRankId) || plan.targetRank.id;
-  const rankOptions = RANKS.map(
-    (r) =>
-      `<option value="${r.id}" ${r.id === tgtId ? 'selected' : ''}>${escapeHtml(getRankLabel(r))}</option>`
-  ).join('');
 
   let etaHtml = '';
   if (plan.reached) {
@@ -624,7 +712,7 @@ export function renderTargetRankPlanner(profile) {
     <div class="target-strip-inner">
       <div class="target-strip-route">
         <div class="target-strip-rank">
-          ${renderRankVisual(plan.currentRank, 36)}
+          ${renderRankVisual(plan.currentRank, 38)}
           <div>
             <div class="target-strip-kicker">${escapeHtml(t('plannerTitle'))}</div>
             <div class="target-strip-rank-val" style="color:${plan.currentRank.color};">
@@ -635,19 +723,34 @@ export function renderTargetRankPlanner(profile) {
 
         <div class="target-strip-bar">
           <div class="progress-track" style="height:8px;">
-            <div class="progress-fill green" style="width:${plan.progressPct}%;"></div>
+            <div class="progress-fill target-road-fill" style="width:${plan.progressPct}%;--cur-rank-color:${plan.currentRank.color};--tgt-rank-color:${plan.targetRank.color};"></div>
           </div>
           <span class="target-strip-pct">${plan.progressPct}%</span>
         </div>
 
         <div class="target-strip-rank is-target">
-          <label class="target-select-wrap" for="inlineTargetRankSelect">
-            <span class="target-strip-kicker">${escapeHtml(t('plannerTargetShort'))}</span>
-            <select id="inlineTargetRankSelect" class="target-rank-select" style="color:${plan.targetRank.color};" aria-label="${escapeHtml(t('plannerTargetShort'))}">
-              ${rankOptions}
-            </select>
-          </label>
-          ${renderRankVisual(plan.targetRank, 36)}
+          <div class="inline-rank-picker-wrap" id="inlineTargetRankWrap">
+            <button
+              type="button"
+              id="inlineTargetRankBtn"
+              class="target-rank-trigger"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              style="--rank-color:${plan.targetRank.color};"
+            >
+              <span class="target-trigger-copy">
+                <span class="target-strip-kicker">${escapeHtml(t('plannerTargetShort'))}</span>
+                <span class="target-trigger-val" style="color:${plan.targetRank.color};">
+                  <span>${escapeHtml(getRankLabel(plan.targetRank))}</span>
+                  <span class="rank-picker-chevron">${ICONS.chevronDown}</span>
+                </span>
+              </span>
+              ${renderRankVisual(plan.targetRank, 38)}
+            </button>
+            <div id="inlineTargetRankPopover" class="rank-picker-popover is-inline" role="listbox" hidden>
+              ${renderRankPickerGridHtml(plan.targetRank.id, 'data-inline-target-rank')}
+            </div>
+          </div>
         </div>
       </div>
 

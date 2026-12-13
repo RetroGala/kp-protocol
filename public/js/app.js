@@ -87,6 +87,7 @@ import {
   renderDayDetail,
   renderKpiStrip,
   renderProfileMenu,
+  renderSettingsRankCards,
   renderStatusBanner,
   renderTargetRankPlanner,
 } from './ui.js';
@@ -1039,6 +1040,12 @@ function renderAll() {
       verifyMessage,
     });
   }
+
+  const settingsModal = document.getElementById('settingsModal');
+  if (settingsModal && !settingsModal.hidden) {
+    const selectedTgt = Number(document.getElementById('setTargetRankValue')?.value) || profile.settings.targetRankId || 21;
+    renderSettingsRankCards(profile, selectedTgt);
+  }
 }
 
 function persistAndRender() {
@@ -1048,12 +1055,6 @@ function persistAndRender() {
 
 // ==================== POPULATE FORM SELECTS ====================
 function populateSelects() {
-  const rankOptionsHtml = RANKS.map(
-    (r) => `<option value="${r.id}">${getRankLabel(r)}</option>`
-  ).join('');
-  document.getElementById('setRankSelect').innerHTML = rankOptionsHtml;
-  document.getElementById('setTargetRankSelect').innerHTML = rankOptionsHtml;
-
   const regionSelect = document.getElementById('setRegion');
   const quickRegionSelect = document.getElementById('quickRegion');
   const isEn = getLang() === 'en';
@@ -1120,6 +1121,18 @@ function closeSeasonPopover() {
   if (btn) btn.setAttribute('aria-expanded', 'false');
 }
 
+function closeRankPopovers() {
+  for (const [popId, btnId] of [
+    ['setTargetRankPopover', 'setTargetRankBtn'],
+    ['inlineTargetRankPopover', 'inlineTargetRankBtn'],
+  ]) {
+    const pop = document.getElementById(popId);
+    const btn = document.getElementById(btnId);
+    if (pop) pop.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
 function openNewProfileModal() {
   closeProfilePopover();
   const profile = activeProfile();
@@ -1176,9 +1189,8 @@ function openSettingsModal() {
   const s = profile.settings;
   document.getElementById('setDailyGoal').value = s.dailyGoal;
   document.getElementById('setStopLoss').value = s.stopLossLimit;
-  document.getElementById('setRankSelect').value = s.currentRankId;
-  document.getElementById('setCurrentKp').value = s.currentKp;
-  document.getElementById('setTargetRankSelect').value = s.targetRankId || 21;
+  renderSettingsRankCards(profile, s.targetRankId || 21);
+  closeRankPopovers();
   document.getElementById('setProfileName').value = profile.label || '';
 
   document.getElementById('setRiotName').value = s.riotName || '';
@@ -2075,6 +2087,28 @@ function bindEvents() {
     renderAll();
   });
 
+  document.getElementById('setTargetRankBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const pop = document.getElementById('setTargetRankPopover');
+    const btn = document.getElementById('setTargetRankBtn');
+    if (!pop || !btn) return;
+    const nextHidden = !pop.hidden;
+    pop.hidden = nextHidden;
+    btn.setAttribute('aria-expanded', String(!nextHidden));
+    if (!nextHidden) {
+      pop.querySelector('.rank-grid-opt.active')?.scrollIntoView({ block: 'nearest' });
+    }
+  });
+
+  document.getElementById('setTargetRankPopover')?.addEventListener('click', (e) => {
+    const opt = e.target.closest('[data-settings-target-rank]');
+    if (!opt) return;
+    const nextRankId = Number(opt.dataset.settingsTargetRank);
+    if (!nextRankId) return;
+    renderSettingsRankCards(activeProfile(), nextRankId);
+    closeRankPopovers();
+  });
+
   document.addEventListener('click', (e) => {
     const profWrap = document.getElementById('profileMenuWrap');
     if (profWrap && !profWrap.contains(e.target)) {
@@ -2083,6 +2117,20 @@ function bindEvents() {
     const seasonWrap = document.getElementById('seasonMenuWrap');
     if (seasonWrap && !seasonWrap.contains(e.target)) {
       closeSeasonPopover();
+    }
+    const setRankWrap = document.getElementById('settingsTargetRankWrap');
+    if (setRankWrap && !setRankWrap.contains(e.target)) {
+      const pop = document.getElementById('setTargetRankPopover');
+      const btn = document.getElementById('setTargetRankBtn');
+      if (pop) pop.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+    const inlineRankWrap = document.getElementById('inlineTargetRankWrap');
+    if (inlineRankWrap && !inlineRankWrap.contains(e.target)) {
+      const pop = document.getElementById('inlineTargetRankPopover');
+      const btn = document.getElementById('inlineTargetRankBtn');
+      if (pop) pop.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     }
   });
 
@@ -2346,12 +2394,29 @@ function bindEvents() {
     renderByokNoticeBanner(activeProfile());
   });
 
-  // Inline Target Rank dropdown on front-and-center Target Rank Road Strip
-  document.getElementById('targetRankPanel')?.addEventListener('change', (e) => {
-    const sel = e.target.closest('#inlineTargetRankSelect');
-    if (!sel) return;
-    const nextRankId = Number(sel.value);
+  // Inline Target Rank custom picker on front-and-center Target Rank Road Strip
+  document.getElementById('targetRankPanel')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('#inlineTargetRankBtn');
+    if (btn) {
+      e.stopPropagation();
+      closeProfilePopover();
+      closeSeasonPopover();
+      const pop = document.getElementById('inlineTargetRankPopover');
+      if (!pop) return;
+      const nextHidden = !pop.hidden;
+      pop.hidden = nextHidden;
+      btn.setAttribute('aria-expanded', String(!nextHidden));
+      if (!nextHidden) {
+        pop.querySelector('.rank-grid-opt.active')?.scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
+
+    const opt = e.target.closest('[data-inline-target-rank]');
+    if (!opt) return;
+    const nextRankId = Number(opt.dataset.inlineTargetRank);
     if (!nextRankId) return;
+    closeRankPopovers();
     const profile = activeProfile();
     profile.settings.targetRankId = nextRankId;
     persistAndRender();
@@ -2470,8 +2535,16 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const rankOpen =
+        !document.getElementById('setTargetRankPopover')?.hidden ||
+        !document.getElementById('inlineTargetRankPopover')?.hidden;
+      if (rankOpen) {
+        closeRankPopovers();
+        return;
+      }
       closeProfilePopover();
       closeSeasonPopover();
+      closeRankPopovers();
       closeModal('matchModal');
       closeModal('settingsModal');
       closeModal('profileModal');
@@ -3335,7 +3408,7 @@ function bindEvents() {
 
     profile.settings.dailyGoal = Math.max(5, Number(document.getElementById('setDailyGoal').value) || 25);
     profile.settings.stopLossLimit = Math.max(10, Math.abs(Number(document.getElementById('setStopLoss').value) || 30));
-    profile.settings.targetRankId = Number(document.getElementById('setTargetRankSelect').value);
+    profile.settings.targetRankId = Number(document.getElementById('setTargetRankValue')?.value) || profile.settings.targetRankId || 21;
     profile.settings.riotName = nextName;
     profile.settings.riotTag = nextTag;
     profile.settings.region = nextRegion;
