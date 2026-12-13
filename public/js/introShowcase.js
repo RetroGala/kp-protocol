@@ -1,5 +1,6 @@
-// Compact unified (~12s) 30-Day Climb Intro Showcase modal.
-// Fits comfortably on standard laptop/mobile screens without scrolling or irrelevant agent cards.
+// Valorant RR Ring Rank-Up Cinematic Intro Showcase (Alternative B + Per-Day Animated +25 KP Bar).
+// 60fps SVG RR gauge (0->100 KP) with shockwave bursts, particle confetti, 30-day progress ribbon,
+// and per-day 0%->100% Daily +25 KP goal bar fill animation.
 
 import { renderRankVisual } from './assets.js';
 import { RANKS, getRankById } from './constants.js';
@@ -8,52 +9,80 @@ import { getLang, getRankLabel, t } from './i18n.js';
 
 const INTRO_STORAGE_KEY = 'val_kp_intro_state_v1';
 const BASE_RANK_ID = 12; // Altın 1 / Gold 1 (0 KP -> 1200 abs KP)
+const RING_RADIUS = 84;
+const RING_CIRC = 2 * Math.PI * RING_RADIUS; // ~527.79
 
 // 30 simulated days summing to +750 KP (27 goal days, 2 partial, 1 Stop-Loss on Day 4)
 const SIM_DAYS = [
-  { day: 1, kp: 28, type: 'goal', delay: 950 },
-  { day: 2, kp: 26, type: 'goal', delay: 950 },
-  { day: 3, kp: 31, type: 'goal', delay: 950 },
-  { day: 4, kp: -30, type: 'stoploss', delay: 1900 },
-  { day: 5, kp: 27, type: 'goal', delay: 250 },
-  { day: 6, kp: 29, type: 'goal', delay: 240 },
-  { day: 7, kp: 30, type: 'goal', delay: 240 },
-  { day: 8, kp: 16, type: 'partial', delay: 240 },
-  { day: 9, kp: 28, type: 'goal', delay: 240 },
-  { day: 10, kp: 31, type: 'goal', delay: 240 },
-  { day: 11, kp: 25, type: 'goal', delay: 240 },
-  { day: 12, kp: 27, type: 'goal', delay: 240 },
-  { day: 13, kp: 26, type: 'goal', delay: 480 },
-  { day: 14, kp: 29, type: 'goal', delay: 240 },
-  { day: 15, kp: 26, type: 'goal', delay: 240 },
-  { day: 16, kp: 28, type: 'goal', delay: 240 },
-  { day: 17, kp: 18, type: 'partial', delay: 240 },
-  { day: 18, kp: 29, type: 'goal', delay: 240 },
-  { day: 19, kp: 30, type: 'goal', delay: 240 },
-  { day: 20, kp: 26, type: 'goal', delay: 240 },
-  { day: 21, kp: 25, type: 'goal', delay: 240 },
-  { day: 22, kp: 28, type: 'goal', delay: 240 },
-  { day: 23, kp: 31, type: 'goal', delay: 240 },
-  { day: 24, kp: 26, type: 'goal', delay: 240 },
-  { day: 25, kp: 27, type: 'goal', delay: 480 },
-  { day: 26, kp: 29, type: 'goal', delay: 240 },
-  { day: 27, kp: 25, type: 'goal', delay: 240 },
-  { day: 28, kp: 26, type: 'goal', delay: 240 },
-  { day: 29, kp: 28, type: 'goal', delay: 240 },
-  { day: 30, kp: 25, type: 'goal', delay: 480 },
+  { day: 1, kp: 28, type: 'goal', delay: 760 },
+  { day: 2, kp: 26, type: 'goal', delay: 760 },
+  { day: 3, kp: 31, type: 'goal', delay: 760 },
+  { day: 4, kp: -30, type: 'stoploss', delay: 1450 },
+  { day: 5, kp: 27, type: 'goal', delay: 290 },
+  { day: 6, kp: 29, type: 'goal', delay: 280 },
+  { day: 7, kp: 30, type: 'goal', delay: 280 },
+  { day: 8, kp: 16, type: 'partial', delay: 280 },
+  { day: 9, kp: 28, type: 'goal', delay: 280 },
+  { day: 10, kp: 31, type: 'goal', delay: 280 },
+  { day: 11, kp: 25, type: 'goal', delay: 280 },
+  { day: 12, kp: 27, type: 'goal', delay: 280 },
+  { day: 13, kp: 26, type: 'goal', delay: 460 },
+  { day: 14, kp: 29, type: 'goal', delay: 280 },
+  { day: 15, kp: 26, type: 'goal', delay: 280 },
+  { day: 16, kp: 28, type: 'goal', delay: 280 },
+  { day: 17, kp: 18, type: 'partial', delay: 280 },
+  { day: 18, kp: 29, type: 'goal', delay: 280 },
+  { day: 19, kp: 30, type: 'goal', delay: 280 },
+  { day: 20, kp: 26, type: 'goal', delay: 280 },
+  { day: 21, kp: 25, type: 'goal', delay: 280 },
+  { day: 22, kp: 28, type: 'goal', delay: 280 },
+  { day: 23, kp: 31, type: 'goal', delay: 280 },
+  { day: 24, kp: 26, type: 'goal', delay: 280 },
+  { day: 25, kp: 27, type: 'goal', delay: 460 },
+  { day: 26, kp: 29, type: 'goal', delay: 280 },
+  { day: 27, kp: 25, type: 'goal', delay: 280 },
+  { day: 28, kp: 26, type: 'goal', delay: 280 },
+  { day: 29, kp: 28, type: 'goal', delay: 280 },
+  { day: 30, kp: 25, type: 'goal', delay: 460 },
 ];
 
-const ROAD_MILESTONES = [
-  { rankId: 12, minKp: 0, day: 1, kpText: '0 KP' },
-  { rankId: 15, minKp: 300, day: 13, kpText: '+300 KP' },
-  { rankId: 18, minKp: 600, day: 25, kpText: '+600 KP' },
-  { rankId: 19, minKp: 750, day: 30, kpText: '+750 KP' },
-];
+// Precompute exact timeline intervals and cumulative totals
+const TIMELINE = (() => {
+  let tMs = 0;
+  let cumKp = 0;
+  let goalCount = 0;
+  let streak = 0;
+  return SIM_DAYS.map((d) => {
+    const startMs = tMs;
+    const endMs = tMs + d.delay;
+    const cumBefore = cumKp;
+    cumKp += d.kp;
+    if (d.type === 'goal') {
+      goalCount += 1;
+      streak += 1;
+    } else if (d.type === 'stoploss') {
+      streak = 0;
+    }
+    tMs = endMs;
+    return {
+      ...d,
+      startMs,
+      endMs,
+      cumBefore,
+      cumAfter: cumKp,
+      goalCount,
+      streak,
+    };
+  });
+})();
 
-let activeTimers = [];
+const TOTAL_DURATION_MS = TIMELINE[TIMELINE.length - 1].endMs;
+
+let rafId = null;
 let skipTimers = [];
 let escHandler = null;
 let closeLocked = false;
+let particles = [];
 
 function readIntroState() {
   try {
@@ -86,30 +115,29 @@ export function shouldAutoOpenIntro({ user, profile }) {
   return true;
 }
 
-function clearPlaybackTimers() {
-  for (const id of activeTimers) clearTimeout(id);
-  activeTimers = [];
+function clearPlayback() {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+  particles = [];
 }
 
 function clearAllTimers() {
-  clearPlaybackTimers();
+  clearPlayback();
   for (const id of skipTimers) clearTimeout(id);
   skipTimers = [];
 }
 
-function schedule(fn, ms) {
-  const id = setTimeout(fn, ms);
-  activeTimers.push(id);
-  return id;
-}
-
-function rankStateForTotalKp(totalKp) {
-  const absKp = Math.max(0, (BASE_RANK_ID - 3) * 100 + totalKp);
+function rankStateForLiveCum(liveCum) {
+  const safeCum = Math.max(0, liveCum);
+  const absKp = (BASE_RANK_ID - 3) * 100 + safeCum;
   const rankId = Math.min(23, Math.max(3, Math.floor(absKp / 100) + 3));
-  const kpInTier = absKp % 100;
+  const kpInTier = Math.round(safeCum) % 100;
   return {
     rank: getRankById(rankId) || RANKS[0],
     kpInTier,
+    exactPct: Math.max(0, Math.min(100, safeCum - Math.floor(safeCum / 100) * 100)),
   };
 }
 
@@ -148,26 +176,8 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   const isTr = getLang() === 'tr';
   const startRank = getRankById(BASE_RANK_ID);
 
-  const roadNodesHtml = ROAD_MILESTONES.map((m, idx) => {
-    const rank = getRankById(m.rankId);
-    return `
-      <div class="intro-road-node ${idx === 0 ? 'is-reached' : ''}" data-road-min="${m.minKp}">
-        <div class="intro-road-emblem">${renderRankVisual(rank, 34)}</div>
-        <div class="intro-road-meta">
-          <span class="intro-road-rank" style="color:${rank.color};">${getRankLabel(rank)}</span>
-          <span class="intro-road-kp">${isTr ? `Gün ${m.day}` : `Day ${m.day}`} • ${m.kpText}</span>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  const calTilesHtml = SIM_DAYS.map(
-    (d) => `
-      <div class="intro-big-cell" data-big-day="${d.day}">
-        <span class="intro-big-num">${d.day}</span>
-        <span class="intro-big-kp">${d.kp > 0 ? `+${d.kp}` : d.kp}</span>
-      </div>
-    `
+  const ribbonHtml = SIM_DAYS.map(
+    (d) => `<div class="intro-ribbon-cell" data-ribbon-day="${d.day}"><span>${d.day}</span></div>`
   ).join('');
 
   modal.innerHTML = `
@@ -195,66 +205,71 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         </div>
       </div>
 
-      <!-- Top Full-Width Rank Road Strip -->
-      <div class="intro-road-strip">
-        <div class="intro-road-strip-head">
-          <span id="introLiveRankBadge" class="intro-live-rank-badge" style="color:${startRank.color};">
-            ${getRankLabel(startRank)} • 0 KP
-          </span>
-          <span id="introRoadRankUpTag" class="intro-rank-up-pill" hidden>${t('introRankUpBadge')}</span>
-        </div>
-        <div class="intro-road-track">
-          <div id="introRoadFill" class="intro-road-fill" style="width:0%;"></div>
-        </div>
-        <div class="intro-road-nodes">${roadNodesHtml}</div>
-      </div>
+      <!-- Alternative B Core: Valorant RR Gauge + Animated Daily +25 KP Bar & 30d Ribbon -->
+      <div class="intro-rr-grid">
+        <div class="intro-ring-stage">
+          <canvas id="introRingParticles" class="intro-ring-particles"></canvas>
+          <div id="introRingShockwave" class="intro-shockwave" hidden></div>
 
-      <!-- Compact Unified Main Canvas: Left Live Day + Right 30-Day Calendar -->
-      <div id="introUnifiedGrid" class="intro-unified-grid">
-        <div class="intro-live-panel">
-          <div class="intro-live-head">
-            <strong id="introLiveDay" class="intro-live-day">${t('introDayLabel', { d: 1 })}</strong>
-            <span id="introLiveStatus" class="intro-live-status">${t('introStatusGoal')}</span>
-          </div>
-
-          <div class="intro-goal-box">
-            <div class="intro-goal-row">
-              <span>${t('introGoalBarLabel')}</span>
-              <strong id="introGoalVal">+0 / +25 KP</strong>
-            </div>
-            <div class="progress-track intro-big-track">
-              <div id="introGoalFill" class="progress-fill green" style="width:0%;"></div>
+          <div class="intro-ring-gauge">
+            <svg class="intro-ring-svg" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="${RING_RADIUS}" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="11" />
+              <circle
+                id="introRingProgress"
+                cx="100"
+                cy="100"
+                r="${RING_RADIUS}"
+                fill="none"
+                stroke="${startRank.color}"
+                stroke-width="11"
+                stroke-linecap="round"
+                stroke-dasharray="${RING_CIRC.toFixed(2)}"
+                stroke-dashoffset="${RING_CIRC.toFixed(2)}"
+              />
+            </svg>
+            <div class="intro-ring-center">
+              <div id="introRingEmblem" class="intro-ring-emblem">${renderRankVisual(startRank, 58)}</div>
+              <div id="introRingRankLabel" class="intro-ring-rank" style="color:${startRank.color};">${getRankLabel(startRank)}</div>
+              <div id="introRingKpText" class="intro-ring-kp">0 / 100 KP</div>
+              <div id="introRingBurstTag" class="intro-rank-up-pill" hidden>${t('introRankUpBadge')}</div>
             </div>
           </div>
+        </div>
 
-          <div class="intro-summary-grid">
+        <div class="intro-right-col">
+          <div class="intro-top-kpis">
             <div class="intro-sum-box">
-              <span>${t('introCh3GoalDays')}</span>
-              <strong id="introSumGoals">0 / 30</strong>
-            </div>
-            <div class="intro-sum-box">
-              <span>${isTr ? 'SERİ' : 'STREAK'}</span>
-              <strong id="introSumStreak">🔥 0${isTr ? 'g' : 'd'}</strong>
+              <span>${isTr ? 'GÜN' : 'DAY'}</span>
+              <strong id="introDayPill">1 / 30</strong>
             </div>
             <div class="intro-sum-box">
               <span>${t('introTotalKpLabel')}</span>
-              <strong id="introSumNet" class="text-green">+0 KP</strong>
+              <strong id="introNetPill" class="text-green">+0 KP</strong>
+            </div>
+            <div class="intro-sum-box">
+              <span>${isTr ? 'SERİ' : 'STREAK'}</span>
+              <strong id="introStreakPill">🔥 0${isTr ? 'g' : 'd'}</strong>
             </div>
           </div>
 
-          <div id="introLiveCaption" class="intro-live-caption">${t('introCaption1')}</div>
-        </div>
-
-        <div class="intro-cal-panel">
-          <div class="intro-cal-head">
-            <h4>${t('introCalHeading')}</h4>
-            <div class="intro-cal-legend">
-              <span><i class="intro-dot is-goal"></i>+25 KP</span>
-              <span><i class="intro-dot is-partial"></i>+KP</span>
-              <span><i class="intro-dot is-stoploss"></i>Stop-Loss</span>
+          <div class="intro-daily-card">
+            <div class="intro-goal-row">
+              <span>${t('introGoalBarLabel')}</span>
+              <strong id="introDailyVal">+0 / +25 KP</strong>
             </div>
+            <div class="progress-track intro-big-track">
+              <div id="introDailyBar" class="progress-fill green" style="width:0%;transition:none;"></div>
+            </div>
+            <p id="introRingStory" class="intro-ring-story">${t('introRingSub')}</p>
           </div>
-          <div class="intro-big-cal">${calTilesHtml}</div>
+
+          <div class="intro-ribbon-card">
+            <div class="intro-ribbon-head">
+              <span>${t('introRibbonHeading')}</span>
+              <strong id="introRibbonGoals">0 / 30</strong>
+            </div>
+            <div id="introRibbon" class="intro-ribbon-grid">${ribbonHtml}</div>
+          </div>
         </div>
       </div>
 
@@ -279,136 +294,226 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
 
   modal.hidden = false;
 
-  const runPlayback = () => {
-    clearPlaybackTimers();
+  const ringProgressEl = document.getElementById('introRingProgress');
+  const ringEmblemEl = document.getElementById('introRingEmblem');
+  const ringLabelEl = document.getElementById('introRingRankLabel');
+  const ringKpEl = document.getElementById('introRingKpText');
+  const ringBurstEl = document.getElementById('introRingBurstTag');
+  const shockEl = document.getElementById('introRingShockwave');
+  const particlesCanvas = document.getElementById('introRingParticles');
 
-    const roadFillEl = document.getElementById('introRoadFill');
-    const liveRankBadgeEl = document.getElementById('introLiveRankBadge');
-    const roadUpTagEl = document.getElementById('introRoadRankUpTag');
-    const liveDayEl = document.getElementById('introLiveDay');
-    const liveStatusEl = document.getElementById('introLiveStatus');
-    const goalValEl = document.getElementById('introGoalVal');
-    const goalFillEl = document.getElementById('introGoalFill');
-    const captionEl = document.getElementById('introLiveCaption');
-    const sumGoalsEl = document.getElementById('introSumGoals');
-    const sumStreakEl = document.getElementById('introSumStreak');
-    const sumNetEl = document.getElementById('introSumNet');
+  const dayPillEl = document.getElementById('introDayPill');
+  const netPillEl = document.getElementById('introNetPill');
+  const streakPillEl = document.getElementById('introStreakPill');
+  const dailyValEl = document.getElementById('introDailyVal');
+  const dailyBarEl = document.getElementById('introDailyBar');
+  const storyEl = document.getElementById('introRingStory');
+  const ribbonGoalsEl = document.getElementById('introRibbonGoals');
 
-    modal.querySelectorAll('.intro-big-cell').forEach((c) => {
-      c.className = 'intro-big-cell';
-    });
-    modal.querySelectorAll('.intro-road-node').forEach((n, idx) => {
-      n.classList.toggle('is-reached', idx === 0);
-    });
-    if (roadFillEl) roadFillEl.style.width = '0%';
-    if (roadUpTagEl) roadUpTagEl.hidden = true;
-    if (goalFillEl) {
-      goalFillEl.className = 'progress-fill green';
-      goalFillEl.style.width = '0%';
+  const spawnBurst = (color, count = 24) => {
+    if (!particlesCanvas) return;
+    const rect = particlesCanvas.getBoundingClientRect();
+    const cx = (rect.width || 240) / 2;
+    const cy = (rect.height || 240) / 2;
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const spd = 2 + Math.random() * 3.6;
+      particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 1,
+        color,
+        size: 2.2 + Math.random() * 2.2,
+      });
     }
+  };
 
-    let elapsed = 260;
-    let totalKp = 0;
-    let goalDays = 0;
-    let streak = 0;
+  const drawParticlesFrame = () => {
+    if (!particlesCanvas) return;
+    const rect = particlesCanvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const cw = Math.max(160, Math.round(rect.width * dpr));
+    const ch = Math.max(160, Math.round(rect.height * dpr));
+    if (particlesCanvas.width !== cw || particlesCanvas.height !== ch) {
+      particlesCanvas.width = cw;
+      particlesCanvas.height = ch;
+    }
+    const ctx = particlesCanvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, rect.width || 240, rect.height || 240);
+
+    particles = particles.filter((pt) => pt.life > 0.03);
+    for (const pt of particles) {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vx *= 0.96;
+      pt.vy *= 0.96;
+      pt.life *= 0.93;
+      ctx.globalAlpha = pt.life;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  const runPlayback = () => {
+    clearPlayback();
+
+    let animStartTs = 0;
     let lastRankId = BASE_RANK_ID;
+    let lastStepDay = -1;
+    let burstHideAt = 0;
 
-    SIM_DAYS.forEach((step) => {
-      schedule(() => {
-        totalKp += step.kp;
-        if (step.type === 'goal') {
-          goalDays += 1;
-          streak += 1;
-        } else if (step.type === 'stoploss') {
-          streak = 0;
-        }
+    if (ringEmblemEl) ringEmblemEl.innerHTML = renderRankVisual(startRank, 58);
+    if (ringLabelEl) {
+      ringLabelEl.textContent = getRankLabel(startRank);
+      ringLabelEl.style.color = startRank.color;
+    }
+    if (ringBurstEl) ringBurstEl.hidden = true;
+    if (shockEl) shockEl.hidden = true;
+    modal.querySelectorAll('.intro-ribbon-cell').forEach((c) => {
+      c.className = 'intro-ribbon-cell';
+    });
 
-        const { rank, kpInTier } = rankStateForTotalKp(totalKp);
-        const rankedUp = rank.id > lastRankId;
-        if (rankedUp) lastRankId = rank.id;
+    const tick = (ts) => {
+      if (!animStartTs) animStartTs = ts;
+      const elapsed = Math.min(TOTAL_DURATION_MS, ts - animStartTs);
 
-        if (roadFillEl) {
-          roadFillEl.style.width = `${Math.min(100, Math.max(0, Math.round((totalKp / 750) * 100)))}%`;
+      let stepIdx = TIMELINE.length - 1;
+      for (let i = 0; i < TIMELINE.length; i++) {
+        if (elapsed <= TIMELINE[i].endMs) {
+          stepIdx = i;
+          break;
         }
-        if (liveRankBadgeEl) {
-          liveRankBadgeEl.textContent = `${getRankLabel(rank)} • ${kpInTier} KP`;
-          liveRankBadgeEl.style.color = rank.color;
-        }
-        modal.querySelectorAll('.intro-road-node').forEach((node) => {
-          const minKp = Number(node.dataset.roadMin) || 0;
-          node.classList.toggle('is-reached', totalKp >= minKp);
-        });
-        if (roadUpTagEl && rankedUp) {
-          roadUpTagEl.hidden = false;
-        }
+      }
+      const step = TIMELINE[stepIdx];
+      const dur = Math.max(1, step.endMs - step.startMs);
+      const localT = Math.max(0, Math.min(1, (elapsed - step.startMs) / dur));
+      const fillLinear = Math.min(1, localT / 0.74);
+      const easedFill = 1 - Math.pow(1 - fillLinear, 2);
 
-        if (liveDayEl) liveDayEl.textContent = t('introDayLabel', { d: step.day });
-        if (liveStatusEl) {
-          if (step.type === 'stoploss') {
-            liveStatusEl.textContent = t('introStatusStopLoss');
-            liveStatusEl.className = 'intro-live-status is-loss';
-          } else if (rankedUp) {
-            liveStatusEl.textContent = t('introRankUpBadge');
-            liveStatusEl.className = 'intro-live-status is-rankup';
-          } else if (step.type === 'goal') {
-            liveStatusEl.textContent = t('introStatusGoal');
-            liveStatusEl.className = 'intro-live-status is-goal';
-          } else {
-            liveStatusEl.textContent = t('introStatusPartial');
-            liveStatusEl.className = 'intro-live-status is-partial';
+      // Interpolate live total KP & per-day bar value at 60fps
+      const liveDelta = step.kp * easedFill;
+      const liveCum = step.cumBefore + liveDelta;
+      const roundedLiveCum = Math.round(liveCum);
+      const { rank, kpInTier, exactPct } = rankStateForLiveCum(liveCum);
+
+      // Update RR SVG Gauge smoothly
+      if (ringProgressEl) {
+        const dashOffset = RING_CIRC * (1 - exactPct / 100);
+        ringProgressEl.style.strokeDashoffset = dashOffset.toFixed(2);
+        ringProgressEl.style.stroke = step.type === 'stoploss' && localT < 0.85 ? '#FF4655' : rank.color;
+      }
+      if (ringLabelEl) {
+        ringLabelEl.textContent = getRankLabel(rank);
+        ringLabelEl.style.color = rank.color;
+      }
+      if (ringKpEl) {
+        ringKpEl.textContent = `${kpInTier} / 100 KP`;
+      }
+
+      // Trigger shockwave + confetti when crossing into a new rank tier
+      if (rank.id > lastRankId) {
+        lastRankId = rank.id;
+        if (ringEmblemEl) {
+          ringEmblemEl.innerHTML = renderRankVisual(rank, 58);
+          ringEmblemEl.classList.remove('intro-emblem-pop');
+          void ringEmblemEl.offsetWidth;
+          ringEmblemEl.classList.add('intro-emblem-pop');
+        }
+        if (ringBurstEl) {
+          ringBurstEl.hidden = false;
+          burstHideAt = elapsed + 850;
+        }
+        if (shockEl) {
+          shockEl.style.borderColor = rank.color;
+          shockEl.classList.remove('intro-shock-anim');
+          shockEl.hidden = false;
+          void shockEl.offsetWidth;
+          shockEl.classList.add('intro-shock-anim');
+        }
+        spawnBurst(rank.color, 26);
+      } else if (ringBurstEl && elapsed > burstHideAt) {
+        ringBurstEl.hidden = true;
+      }
+
+      // Per-day 0% -> 100% animated Daily +25 KP Goal Bar
+      if (dailyBarEl && dailyValEl) {
+        const curDayVal = Math.round(liveDelta);
+        if (step.type === 'stoploss') {
+          const pct = Math.min(100, Math.round((Math.abs(liveDelta) / 30) * 100));
+          dailyBarEl.className = 'progress-fill red';
+          dailyBarEl.style.width = `${pct}%`;
+          dailyValEl.textContent = `${curDayVal} KP (${t('introStopLossBadge')})`;
+          dailyValEl.className = 'text-red';
+        } else {
+          const pct = Math.min(100, Math.round((Math.max(0, liveDelta) / 25) * 100));
+          const isGoalNow = curDayVal >= 25;
+          dailyBarEl.className = `progress-fill ${isGoalNow ? 'green' : 'amber'}`;
+          dailyBarEl.style.width = `${pct}%`;
+          dailyValEl.textContent = `+${curDayVal} / +25 KP`;
+          dailyValEl.className = isGoalNow ? 'text-green' : '';
+        }
+      }
+
+      // Per-day discrete updates (ribbon, top counters, story note)
+      if (step.day !== lastStepDay) {
+        lastStepDay = step.day;
+        if (dayPillEl) dayPillEl.textContent = `${step.day} / 30`;
+        if (ribbonGoalsEl) ribbonGoalsEl.textContent = `${step.goalCount} / 30`;
+        if (streakPillEl) streakPillEl.textContent = `🔥 ${step.streak}${isTr ? 'g' : 'd'}`;
+
+        if (step.type === 'stoploss') {
+          spawnBurst('#FF4655', 18);
+          if (storyEl) {
+            storyEl.textContent = t('introCaption2');
+            storyEl.className = 'intro-ring-story is-warn';
           }
-        }
-
-        if (goalValEl && goalFillEl) {
-          if (step.type === 'stoploss') {
-            goalValEl.textContent = `${step.kp} KP`;
-            goalValEl.className = 'text-red';
-            goalFillEl.className = 'progress-fill red';
-            goalFillEl.style.width = '100%';
-          } else {
-            goalValEl.textContent = `+${step.kp} / +25 KP`;
-            goalValEl.className = step.kp >= 25 ? 'text-green' : '';
-            goalFillEl.className = `progress-fill ${step.kp >= 25 ? 'green' : 'amber'}`;
-            goalFillEl.style.width = `${Math.min(100, Math.round((step.kp / 25) * 100))}%`;
+        } else if (step.day === 30) {
+          if (storyEl) {
+            storyEl.textContent = t('introCaption4');
+            storyEl.className = 'intro-ring-story is-finale';
           }
-        }
-
-        if (captionEl) {
-          if (step.day <= 3) {
-            captionEl.textContent = t('introCaption1');
-            captionEl.className = 'intro-live-caption';
-          } else if (step.day === 4) {
-            captionEl.textContent = t('introCaption2');
-            captionEl.className = 'intro-live-caption is-warn';
-          } else if (step.day < 30) {
-            captionEl.textContent = t('introCaption3');
-            captionEl.className = 'intro-live-caption';
-          } else {
-            captionEl.textContent = t('introCaption4');
-            captionEl.className = 'intro-live-caption is-finale';
+        } else if (step.day <= 3) {
+          if (storyEl) {
+            storyEl.textContent = t('introRingSub');
+            storyEl.className = 'intro-ring-story';
           }
+        } else if (storyEl) {
+          storyEl.textContent = t('introCaption3');
+          storyEl.className = 'intro-ring-story';
         }
 
-        if (sumGoalsEl) sumGoalsEl.textContent = `${goalDays} / 30`;
-        if (sumStreakEl) sumStreakEl.textContent = `🔥 ${streak}${isTr ? 'g' : 'd'}`;
-        if (sumNetEl) {
-          sumNetEl.textContent = `${totalKp >= 0 ? `+${totalKp}` : totalKp} KP`;
-          sumNetEl.className = totalKp >= 0 ? 'text-green' : 'text-red';
-        }
-
-        const prevCur = modal.querySelector('.intro-big-cell.is-current');
-        if (prevCur) prevCur.classList.remove('is-current');
-        const cell = modal.querySelector(`[data-big-day="${step.day}"]`);
-        if (cell) {
-          cell.classList.add(
+        const prevActive = modal.querySelector('.intro-ribbon-cell.is-active');
+        if (prevActive) prevActive.classList.remove('is-active');
+        const rCell = modal.querySelector(`[data-ribbon-day="${step.day}"]`);
+        if (rCell) {
+          rCell.classList.add(
             step.type === 'goal' ? 'is-goal' : step.type === 'stoploss' ? 'is-stoploss' : 'is-partial',
-            'is-current'
+            'is-active'
           );
         }
-      }, elapsed);
+      }
 
-      elapsed += step.delay;
-    });
+      if (netPillEl) {
+        netPillEl.textContent = `${roundedLiveCum >= 0 ? `+${roundedLiveCum}` : roundedLiveCum} KP`;
+      }
+
+      drawParticlesFrame();
+
+      if (elapsed < TOTAL_DURATION_MS || particles.length > 0) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
   };
 
   if (isFirstVisit) {
