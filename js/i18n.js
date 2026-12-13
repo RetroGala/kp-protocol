@@ -372,6 +372,11 @@ const DICT = {
     btnUnlinkProvider: 'Kaldır',
     unlinkProviderConfirm: '{provider} bağlantısını bu bulut hesabından kaldırmak istediğine emin misin?',
     unlinkProviderSuccess: 'Giriş yöntemi bağlantısı kaldırıldı.',
+    hintDeleteCloudAccount: 'Yanlışlıkla açtığın boş bir bulut hesabını veya mevcut hesabını kalıcı olarak silebilirsin. Bağlı Discord/Google kimliği hemen serbest kalır.',
+    btnDeleteCloudAccount: 'Bu Bulut Hesabını Kalıcı Olarak Sil',
+    deleteCloudAccountPrompt: 'DİKKAT: "{account}" bulut hesabı ({matches} kayıtlı maç verisi) kalıcı olarak silinecek ve bağlı Google/Discord kimliği serbest kalacak.\n\nOnaylamak için SİL yaz:',
+    deleteCloudAccountCancelled: 'Onay metni eşleşmedi, bulut hesabı silinmedi.',
+    deleteCloudAccountSuccess: 'Bulut hesabı kalıcı olarak silindi. Artık ana hesabına dönüp giriş yöntemini bağlayabilirsin.',
     btnForgotPassword: 'Şifremi unuttum / şifrem yok',
 
     // Welcome Hero & Zero-Friction Quick Start
@@ -842,6 +847,11 @@ const DICT = {
     btnUnlinkProvider: 'Unlink',
     unlinkProviderConfirm: 'Remove {provider} sign-in from this cloud account?',
     unlinkProviderSuccess: 'Sign-in method unlinked.',
+    hintDeleteCloudAccount: 'Permanently delete this cloud account (for example, an accidental empty duplicate). Any linked Discord/Google identity becomes free immediately.',
+    btnDeleteCloudAccount: 'Delete This Cloud Account Permanently',
+    deleteCloudAccountPrompt: 'WARNING: Cloud account "{account}" ({matches} synced matches) will be permanently deleted, freeing any linked Google/Discord login.\n\nType DELETE to confirm:',
+    deleteCloudAccountCancelled: 'Confirmation text did not match; account was not deleted.',
+    deleteCloudAccountSuccess: 'Cloud account permanently deleted. You can now sign in to your main account and link this method.',
     btnForgotPassword: 'Forgot password / no password',
 
     // Welcome Hero & Zero-Friction Quick Start

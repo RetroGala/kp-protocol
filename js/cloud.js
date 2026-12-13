@@ -264,6 +264,18 @@ export async function signOutCloud() {
   emitSyncStatus();
 }
 
+export async function deleteCloudAccount() {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const { error } = await supabase.rpc('delete_own_account');
+  if (error) throw error;
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+  currentSession = null;
+  lastSyncedSnapshot = null;
+  syncStatus = { state: 'idle', lastSyncAt: null, error: null };
+  emitSyncStatus();
+  return true;
+}
+
 function buildProfilePayload(userId, rootState) {
   return {
     user_id: userId,
