@@ -211,6 +211,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         <div class="intro-ring-stage">
           <canvas id="introRingParticles" class="intro-ring-particles"></canvas>
           <div id="introRingShockwave" class="intro-shockwave" hidden></div>
+          <div id="introRingDeltaPop" class="intro-ring-delta-pop" hidden></div>
 
           <div class="intro-ring-gauge">
             <svg class="intro-ring-svg" viewBox="0 0 200 200">
@@ -229,7 +230,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
               />
             </svg>
             <div class="intro-ring-center">
-              <div id="introRingEmblem" class="intro-ring-emblem">${renderRankVisual(startRank, 58)}</div>
+              <div id="introRingEmblem" class="intro-ring-emblem">${renderRankVisual(startRank, 82)}</div>
               <div id="introRingRankLabel" class="intro-ring-rank" style="color:${startRank.color};">${getRankLabel(startRank)}</div>
               <div id="introRingKpText" class="intro-ring-kp">0 / 100 KP</div>
               <div id="introRingBurstTag" class="intro-rank-up-pill" hidden>${t('introRankUpBadge')}</div>
@@ -308,6 +309,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   const ringLabelEl = document.getElementById('introRingRankLabel');
   const ringKpEl = document.getElementById('introRingKpText');
   const ringBurstEl = document.getElementById('introRingBurstTag');
+  const ringDeltaPopEl = document.getElementById('introRingDeltaPop');
   const shockEl = document.getElementById('introRingShockwave');
   const particlesCanvas = document.getElementById('introRingParticles');
 
@@ -380,12 +382,16 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
     let lastChunkKey = '';
     let burstHideAt = 0;
 
-    if (ringEmblemEl) ringEmblemEl.innerHTML = renderRankVisual(startRank, 58);
+    if (ringEmblemEl) ringEmblemEl.innerHTML = renderRankVisual(startRank, 82);
     if (ringLabelEl) {
       ringLabelEl.textContent = getRankLabel(startRank);
       ringLabelEl.style.color = startRank.color;
     }
     if (ringBurstEl) ringBurstEl.hidden = true;
+    if (ringDeltaPopEl) {
+      ringDeltaPopEl.hidden = true;
+      ringDeltaPopEl.classList.remove('is-popping');
+    }
     if (shockEl) shockEl.hidden = true;
     if (matchChipEl) {
       matchChipEl.hidden = true;
@@ -455,7 +461,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
       if (rank.id > lastRankId) {
         lastRankId = rank.id;
         if (ringEmblemEl) {
-          ringEmblemEl.innerHTML = renderRankVisual(rank, 58);
+          ringEmblemEl.innerHTML = renderRankVisual(rank, 82);
           ringEmblemEl.classList.remove('intro-emblem-pop');
           void ringEmblemEl.offsetWidth;
           ringEmblemEl.classList.add('intro-emblem-pop');
@@ -520,6 +526,14 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
               step.type === 'stoploss' ? 'is-neg' : isGoalNow ? 'is-goal' : ''
             }`;
             matchChipEl.hidden = false;
+          }
+
+          if (ringDeltaPopEl && elapsed < TOTAL_DURATION_MS) {
+            ringDeltaPopEl.textContent = `${matchDelta > 0 ? `+${matchDelta}` : matchDelta} KP`;
+            ringDeltaPopEl.className = `intro-ring-delta-pop ${matchDelta >= 0 ? 'is-pos' : 'is-neg'}`;
+            ringDeltaPopEl.hidden = false;
+            void ringDeltaPopEl.offsetWidth;
+            ringDeltaPopEl.classList.add('is-popping');
           }
         }
       }
