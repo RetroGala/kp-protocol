@@ -386,6 +386,7 @@ const DICT = {
     // Squads, Challenge Badges & Public Profile
     challengeTitle: '30 Günlük +25 KP Mücadelesi',
     challengeSub: 'Gerçek dereceli maçlarınla günlük KP hedeflerini tutturarak rozetleri aç.',
+    challengeSubSince: '{date} tarihinden sonraki gerçek dereceli maçlarınla günlük KP hedeflerini tutturarak rozetleri aç.',
     challengeDaysProgress: '{done} / 30 Hedef Günü',
     badgeUnlocked: 'Açıldı',
     badgeLocked: 'Kilitli',
@@ -820,6 +821,7 @@ const DICT = {
     // Squads, Challenge Badges & Public Profile
     challengeTitle: '30-Day +25 RR Challenge',
     challengeSub: 'Unlock discipline badges by completing daily KP goals in ranked matches.',
+    challengeSubSince: 'Unlock discipline badges with ranked matches played from {date} onward.',
     challengeDaysProgress: '{done} / 30 Goal Days',
     badgeUnlocked: 'Unlocked',
     badgeLocked: 'Locked',

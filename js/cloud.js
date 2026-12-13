@@ -3,6 +3,11 @@
 
 import { DEFAULT_SETTINGS } from './constants.js';
 
+function getLocalTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 const SUPABASE_ESM_URL = 'https://esm.sh/@supabase/supabase-js@2.49.4';
 
 // Public client-side Supabase fallback config (safe for browser/GitHub Pages; protected by Postgres RLS)
@@ -384,12 +389,17 @@ export async function pullCloudState(userId) {
     matchesByAccount.set(row.account_id, list);
   }
 
+  let needsChallengeDateBackfill = false;
   const profiles = accounts.map((acc) => {
     const accountSettings = {
       ...DEFAULT_SETTINGS,
       ...(acc.settings && typeof acc.settings === 'object' ? acc.settings : {}),
     };
     delete accountSettings.rsoVerified;
+    if (!accountSettings.challengeStartDate) {
+      accountSettings.challengeStartDate = getLocalTodayKey();
+      needsChallengeDateBackfill = true;
+    }
     const mergedSettings = {
       ...accountSettings,
       riotName: acc.riot_name || acc.settings?.riotName || '',
@@ -430,6 +440,7 @@ export async function pullCloudState(userId) {
 
   return {
     hasCloudData: true,
+    needsChallengeDateBackfill,
     state: reconstructed,
   };
 }
