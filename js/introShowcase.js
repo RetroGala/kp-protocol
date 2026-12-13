@@ -9,6 +9,9 @@ import { getLang, getRankLabel, t } from './i18n.js';
 
 const INTRO_STORAGE_KEY = 'val_kp_intro_state_v1';
 const BASE_RANK_ID = 12; // Altın 1 / Gold 1 (0 KP -> 1200 abs KP)
+const MID_RANK_ID = 16; // Platin 2 / Platinum 2
+const TARGET_RANK_ID = 19; // Elmas 2 / Diamond 2
+const TOTAL_TARGET_KP = 750;
 const RING_RADIUS = 84;
 const RING_CIRC = 2 * Math.PI * RING_RADIUS; // ~527.79
 
@@ -81,9 +84,77 @@ const TOTAL_DURATION_MS = TIMELINE[TIMELINE.length - 1].endMs;
 
 let rafId = null;
 let skipTimers = [];
+let discordToastTimer = null;
 let escHandler = null;
 let closeLocked = false;
 let particles = [];
+let audioCtx = null;
+let soundEnabled = false;
+
+function ensureAudioContext() {
+  if (typeof window === 'undefined') return null;
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+  if (!Ctor) return null;
+  if (!audioCtx) {
+    audioCtx = new Ctor();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playTone({ freq = 440, endFreq = null, duration = 0.08, type = 'sine', gain = 0.05, delay = 0 } = {}) {
+  if (!soundEnabled) return;
+  try {
+    const ctx = ensureAudioContext();
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq && endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+    }
+    amp.gain.setValueAtTime(0.0001, now);
+    amp.gain.linearRampToValueAtTime(gain, now + 0.012);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(amp);
+    amp.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  } catch {
+    // Ignore audio synthesis errors
+  }
+}
+
+function playMatchTick(isPos) {
+  playTone({
+    freq: isPos ? 540 : 250,
+    endFreq: isPos ? 660 : 190,
+    duration: 0.055,
+    type: isPos ? 'triangle' : 'sawtooth',
+    gain: 0.032,
+  });
+}
+
+function playGoalChime() {
+  playTone({ freq: 587.33, duration: 0.11, type: 'sine', gain: 0.045, delay: 0 });
+  playTone({ freq: 880, duration: 0.15, type: 'sine', gain: 0.045, delay: 0.065 });
+}
+
+function playStopLossSound() {
+  playTone({ freq: 240, endFreq: 135, duration: 0.24, type: 'sawtooth', gain: 0.045, delay: 0 });
+  playTone({ freq: 185, endFreq: 115, duration: 0.24, type: 'triangle', gain: 0.045, delay: 0.11 });
+}
+
+function playRankUpChime() {
+  playTone({ freq: 523.25, duration: 0.11, type: 'triangle', gain: 0.05, delay: 0 });
+  playTone({ freq: 659.25, duration: 0.11, type: 'triangle', gain: 0.05, delay: 0.07 });
+  playTone({ freq: 783.99, duration: 0.14, type: 'triangle', gain: 0.055, delay: 0.14 });
+  playTone({ freq: 1046.5, duration: 0.24, type: 'sine', gain: 0.06, delay: 0.21 });
+}
 
 function readIntroState() {
   try {
@@ -121,6 +192,10 @@ function clearPlayback() {
     cancelAnimationFrame(rafId);
     rafId = null;
   }
+  if (discordToastTimer) {
+    clearTimeout(discordToastTimer);
+    discordToastTimer = null;
+  }
   particles = [];
 }
 
@@ -145,6 +220,7 @@ function rankStateForLiveCum(liveCum) {
 export function closeIntroShowcase() {
   clearAllTimers();
   closeLocked = false;
+  soundEnabled = false;
   if (escHandler) {
     document.removeEventListener('keydown', escHandler);
     escHandler = null;
@@ -176,6 +252,9 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
 
   const isTr = getLang() === 'tr';
   const startRank = getRankById(BASE_RANK_ID);
+  const midRank = getRankById(MID_RANK_ID);
+  const targetRank = getRankById(TARGET_RANK_ID);
+  soundEnabled = false;
 
   const ribbonHtml = SIM_DAYS.map(
     (d) => `<div class="intro-ribbon-cell" data-ribbon-day="${d.day}"><span>${d.day}</span></div>`
@@ -189,6 +268,12 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
           <p class="intro-head-sub">${t('introUnifiedSub')}</p>
         </div>
         <div class="intro-top-right">
+          <button
+            type="button"
+            id="btnIntroSound"
+            class="btn btn-sm btn-ghost btn-rounded intro-sound-btn"
+            aria-pressed="false"
+          >🔇 ${t('introSoundOff')}</button>
           ${
             isFirstVisit
               ? `<span id="introSkipCountdown" class="intro-skip-pill">${t('introBtnSkip')} (3s)</span>`
@@ -203,6 +288,24 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
           >
             <span class="icon-slot">${ICONS.close}</span>
           </button>
+        </div>
+      </div>
+
+      <div id="introDiscordToast" class="intro-discord-toast" hidden></div>
+
+      <div class="intro-roadmap-strip">
+        <div class="intro-roadmap-node">
+          ${renderRankVisual(startRank, 24)}
+          <span>${t('introRoadStart')}: <strong>${getRankLabel(startRank)}</strong></span>
+        </div>
+        <div class="intro-roadmap-track">
+          <div id="introRoadmapFill" class="intro-roadmap-fill" style="width:0%;"></div>
+          <div id="introRoadmapDot" class="intro-roadmap-dot" style="left:0%;"></div>
+          <span class="intro-roadmap-mid">${getRankLabel(midRank)}</span>
+        </div>
+        <div class="intro-roadmap-node is-target">
+          ${renderRankVisual(targetRank, 24)}
+          <span>${t('introRoadTarget')}: <strong>${getRankLabel(targetRank)}</strong> (+750 KP)</span>
         </div>
       </div>
 
@@ -236,6 +339,8 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
               <div id="introRingBurstTag" class="intro-rank-up-pill" hidden>${t('introRankUpBadge')}</div>
             </div>
           </div>
+
+          <div id="introStopLossCallout" class="intro-stoploss-callout" hidden>${t('introStopLossCallout')}</div>
         </div>
 
         <div class="intro-right-col">
@@ -305,13 +410,19 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   modal.hidden = false;
 
   const ringProgressEl = document.getElementById('introRingProgress');
+  const ringStageEl = modal.querySelector('.intro-ring-stage');
   const ringEmblemEl = document.getElementById('introRingEmblem');
   const ringLabelEl = document.getElementById('introRingRankLabel');
   const ringKpEl = document.getElementById('introRingKpText');
   const ringBurstEl = document.getElementById('introRingBurstTag');
   const ringDeltaPopEl = document.getElementById('introRingDeltaPop');
+  const stopLossCalloutEl = document.getElementById('introStopLossCallout');
   const shockEl = document.getElementById('introRingShockwave');
   const particlesCanvas = document.getElementById('introRingParticles');
+
+  const roadmapFillEl = document.getElementById('introRoadmapFill');
+  const roadmapDotEl = document.getElementById('introRoadmapDot');
+  const discordToastEl = document.getElementById('introDiscordToast');
 
   const dayPillEl = document.getElementById('introDayPill');
   const netPillEl = document.getElementById('introNetPill');
@@ -321,6 +432,23 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   const matchChipEl = document.getElementById('introMatchChip');
   const storyEl = document.getElementById('introRingStory');
   const ribbonGoalsEl = document.getElementById('introRibbonGoals');
+
+  const showDiscordPreviewToast = (text, variant = 'goal') => {
+    if (!discordToastEl) return;
+    if (discordToastTimer) {
+      clearTimeout(discordToastTimer);
+      discordToastTimer = null;
+    }
+    discordToastEl.textContent = text;
+    discordToastEl.className = `intro-discord-toast is-${variant}`;
+    discordToastEl.hidden = false;
+    void discordToastEl.offsetWidth;
+    discordToastEl.classList.add('is-visible');
+    discordToastTimer = setTimeout(() => {
+      if (discordToastEl) discordToastEl.hidden = true;
+      discordToastTimer = null;
+    }, variant === 'finale' ? 2600 : 1700);
+  };
 
   const spawnBurst = (color, count = 24) => {
     if (!particlesCanvas) return;
@@ -388,6 +516,11 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
       ringLabelEl.style.color = startRank.color;
     }
     if (ringBurstEl) ringBurstEl.hidden = true;
+    if (ringStageEl) ringStageEl.classList.remove('is-stoploss-alert');
+    if (stopLossCalloutEl) stopLossCalloutEl.hidden = true;
+    if (discordToastEl) discordToastEl.hidden = true;
+    if (roadmapFillEl) roadmapFillEl.style.width = '0%';
+    if (roadmapDotEl) roadmapDotEl.style.left = '0%';
     if (ringDeltaPopEl) {
       ringDeltaPopEl.hidden = true;
       ringDeltaPopEl.classList.remove('is-popping');
@@ -457,9 +590,10 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         ringKpEl.textContent = `${kpInTier} / 100 KP`;
       }
 
-      // Trigger shockwave + confetti when crossing into a new rank tier
+      // Trigger shockwave + confetti + triad chime when crossing into a new rank tier
       if (rank.id > lastRankId) {
         lastRankId = rank.id;
+        playRankUpChime();
         if (ringEmblemEl) {
           ringEmblemEl.innerHTML = renderRankVisual(rank, 82);
           ringEmblemEl.classList.remove('intro-emblem-pop');
@@ -535,8 +669,37 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
             void ringDeltaPopEl.offsetWidth;
             ringDeltaPopEl.classList.add('is-popping');
           }
+
+          playMatchTick(matchDelta >= 0);
+
+          if (chunkPhase === 2) {
+            if (step.type === 'stoploss') {
+              if (ringStageEl) ringStageEl.classList.add('is-stoploss-alert');
+              if (stopLossCalloutEl) stopLossCalloutEl.hidden = false;
+              playStopLossSound();
+              showDiscordPreviewToast(t('introDiscordStopToast'), 'stoploss');
+            } else if (step.type === 'goal') {
+              if ([1, 2, 3, 13, 25, 30].includes(step.day)) {
+                playGoalChime();
+              }
+              if (step.day === 1) {
+                showDiscordPreviewToast(t('introDiscordGoalToast'), 'goal');
+              } else if (step.day === 30) {
+                showDiscordPreviewToast(t('introDiscordFinaleToast'), 'finale');
+              }
+            }
+          }
         }
       }
+
+      if (step.type !== 'stoploss') {
+        if (ringStageEl) ringStageEl.classList.remove('is-stoploss-alert');
+        if (stopLossCalloutEl) stopLossCalloutEl.hidden = true;
+      }
+
+      const roadPct = Math.max(0, Math.min(100, (liveCum / TOTAL_TARGET_KP) * 100));
+      if (roadmapFillEl) roadmapFillEl.style.width = `${roadPct.toFixed(1)}%`;
+      if (roadmapDotEl) roadmapDotEl.style.left = `${roadPct.toFixed(1)}%`;
 
       // Per-day discrete updates (ribbon, top counters, story note)
       if (step.day !== lastStepDay) {
@@ -635,6 +798,20 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
     if (closeLocked) return;
     closeIntroShowcase();
     if (typeof onStartClick === 'function') onStartClick();
+  });
+
+  document.getElementById('btnIntroSound')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) {
+      ensureAudioContext();
+      playMatchTick(true);
+    }
+    if (btn) {
+      btn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+      btn.classList.toggle('is-on', soundEnabled);
+      btn.textContent = soundEnabled ? `🔊 ${t('introSoundOn')}` : `🔇 ${t('introSoundOff')}`;
+    }
   });
 
   document.getElementById('btnIntroReplayAgain')?.addEventListener('click', () => {

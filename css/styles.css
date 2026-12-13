@@ -5473,6 +5473,131 @@ body {
   color: var(--text-secondary);
 }
 
+.intro-sound-btn {
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.intro-sound-btn.is-on {
+  border-color: rgba(0, 229, 160, 0.45);
+  background: rgba(0, 229, 160, 0.14);
+  color: var(--emerald);
+}
+
+.intro-discord-toast {
+  position: absolute;
+  top: 58px;
+  right: 24px;
+  z-index: 6;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 340px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: rgba(13, 21, 32, 0.96);
+  border: 1px solid rgba(88, 101, 242, 0.65);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(88, 101, 242, 0.25);
+  font-size: 12px;
+  font-weight: 700;
+  color: #E0E7FF;
+}
+
+.intro-discord-toast.is-goal,
+.intro-discord-toast.is-finale {
+  border-color: rgba(0, 229, 160, 0.6);
+}
+
+.intro-discord-toast.is-stoploss {
+  border-color: rgba(255, 70, 85, 0.65);
+  color: #FEE2E2;
+}
+
+.intro-discord-toast.is-visible {
+  animation: introDiscordSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes introDiscordSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.intro-roadmap-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(11, 18, 25, 0.78);
+  border: 1px solid var(--border);
+}
+
+.intro-roadmap-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.intro-roadmap-node strong {
+  color: var(--text-primary);
+}
+
+.intro-roadmap-node.is-target strong {
+  color: #C084FC;
+}
+
+.intro-roadmap-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: visible;
+}
+
+.intro-roadmap-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #EAB308 0%, #38BDF8 50%, #C084FC 100%);
+  box-shadow: 0 0 12px rgba(192, 132, 252, 0.45);
+}
+
+.intro-roadmap-dot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 2.5px solid #0B1219;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+  transform: translate(-50%, -50%);
+}
+
+.intro-roadmap-mid {
+  position: absolute;
+  left: 50%;
+  top: -17px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .intro-rr-grid {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
@@ -5491,6 +5616,30 @@ body {
   border: 1px solid var(--border-strong);
   overflow: hidden;
   min-height: 360px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.intro-ring-stage.is-stoploss-alert {
+  border-color: rgba(255, 70, 85, 0.85);
+  box-shadow: inset 0 0 42px rgba(255, 70, 85, 0.22), 0 0 28px rgba(255, 70, 85, 0.24);
+}
+
+.intro-stoploss-callout {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(127, 29, 29, 0.92);
+  border: 1px solid rgba(255, 70, 85, 0.75);
+  color: #FECACA;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.3;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .intro-ring-delta-pop {
@@ -5897,6 +6046,21 @@ body {
   .intro-ring-gauge {
     width: 196px;
     height: 196px;
+  }
+  .intro-roadmap-strip {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 9px 11px;
+  }
+  .intro-roadmap-mid {
+    display: none;
+  }
+  .intro-discord-toast {
+    top: auto;
+    bottom: 14px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
   }
   .intro-ring-rank {
     font-size: 21px;
