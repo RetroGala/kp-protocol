@@ -153,29 +153,59 @@ export async function callSupabaseRest(token, path) {
   return json;
 }
 
+function parseRetryAfterSec(resp) {
+  const raw = resp.headers?.get('retry-after') || resp.headers?.get('x-ratelimit-reset');
+  if (!raw) return 60;
+  const num = Number(raw);
+  if (Number.isNaN(num) || num <= 0) return 60;
+  const seconds = num > 1e9 ? Math.ceil(num - Date.now() / 1000) : Math.ceil(num);
+  return Math.max(10, Math.min(70, seconds));
+}
+
 export async function fetchHenrikJson(path, userHenrikKey = '') {
-  const cleanKey = String(userHenrikKey || '').trim() || (process.env.HENRIK_API_KEY || '').trim();
+  const userKey = String(userHenrikKey || '').trim();
+  const serverKey = (process.env.HENRIK_API_KEY || '').trim();
+  const cleanKey = userKey || serverKey;
   if (!cleanKey) {
     throw Object.assign(new Error('HenrikDev API key not configured.'), { status: 400 });
   }
-  const resp = await fetch(`https://api.henrikdev.xyz${path}`, {
-    headers: {
-      Authorization: cleanKey,
-      'User-Agent': 'ValKPTracker/1.0',
-      Accept: 'application/json',
-    },
-  });
-  const text = await resp.text();
-  let json = null;
-  try {
-    json = text ? JSON.parse(text) : null;
-  } catch {
-    json = null;
+
+  const doRequest = async (keyToUse) => {
+    const resp = await fetch(`https://api.henrikdev.xyz${path}`, {
+      headers: {
+        Authorization: keyToUse,
+        'User-Agent': 'ValKPTracker/1.0',
+        Accept: 'application/json',
+      },
+    });
+    const text = await resp.text();
+    let json = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      json = null;
+    }
+    return { resp, json };
+  };
+
+  let { resp, json } = await doRequest(cleanKey);
+
+  // If user's personal key hits 429 and we have a distinct shared server key, try one fallback
+  if (resp.status === 429 && userKey && serverKey && serverKey !== userKey) {
+    const fallback = await doRequest(serverKey);
+    if (fallback.resp.status !== 429) {
+      resp = fallback.resp;
+      json = fallback.json;
+    }
   }
+
   if (!resp.ok) {
     const apiMsg = json?.errors?.[0]?.message || json?.error || `HenrikDev HTTP ${resp.status}`;
     const err = new Error(apiMsg);
     err.status = resp.status;
+    if (resp.status === 429) {
+      err.retryAfter = parseRetryAfterSec(resp);
+    }
     throw err;
   }
   return json;

@@ -374,7 +374,7 @@ function switchView(nextView) {
   renderAll();
   if (currentView === 'squad') {
     if (getCloudUser()) {
-      loadSquadAndSnapshotData();
+      loadSquadAndSnapshotData({ refreshSnapshot: false });
     }
     if (!publicSearchHasRun) {
       runPublicProfileSearch('');
@@ -445,9 +445,15 @@ function formatVerifyError(err, isTr) {
       : 'Complete Player Card ownership verification before enabling your public profile.';
   }
   if (code.includes('RATE_LIMITED') || err?.status === 429) {
+    const sec = Number(err?.retryAfter) || 60;
+    if (hasPersonalApiKey()) {
+      return isTr
+        ? `HenrikDev API anahtarının dakikalık limiti (30 istek/dk) doldu. ~${sec} sn bekleyip tekrar dene.`
+        : `Your HenrikDev API key hit its per-minute limit (30 req/min). Wait ~${sec}s and retry.`;
+    }
     return isTr
-      ? 'API istek limiti doldu. ~1 dakika bekleyip tekrar dene veya kendi API anahtarını ekle.'
-      : 'API rate limit reached. Wait ~1 minute or add your own HenrikDev API key.';
+      ? `Paylaşımlı sunucu API limiti doldu. ~${sec} sn bekleyip tekrar dene veya Ayarlardan kendi API anahtarını ekle.`
+      : `Shared server API limit reached. Wait ~${sec}s and retry or add your own HenrikDev API key.`;
   }
   return err?.message || (isTr ? 'Doğrulama işlemi başarısız oldu.' : 'Verification failed.');
 }
@@ -506,7 +512,7 @@ async function syncPublicSnapshotInBackground({ ensureCreated = false, force = f
     if (
       !force &&
       lastServerSnapshotIdentity === identityKey &&
-      nowMs - lastServerSnapshotSyncAt < 45_000
+      nowMs - lastServerSnapshotSyncAt < 180_000
     ) {
       return myPublicSnapshot;
     }
@@ -536,7 +542,7 @@ async function syncPublicSnapshotInBackground({ ensureCreated = false, force = f
   }
 }
 
-async function loadSquadAndSnapshotData({ refreshSnapshot = true } = {}) {
+async function loadSquadAndSnapshotData({ refreshSnapshot = false } = {}) {
   const user = getCloudUser();
   if (!user?.id) return;
   squadLoading = true;
@@ -548,8 +554,11 @@ async function loadSquadAndSnapshotData({ refreshSnapshot = true } = {}) {
       fetchMySquadsWithMembers(user.id),
     ]);
     myPublicSnapshot = snap;
-    if (refreshSnapshot) {
-      const fresh = await syncPublicSnapshotInBackground({ ensureCreated: true });
+    if (refreshSnapshot || !myPublicSnapshot) {
+      const fresh = await syncPublicSnapshotInBackground({
+        ensureCreated: true,
+        force: Boolean(refreshSnapshot),
+      });
       if (fresh) myPublicSnapshot = fresh;
       mySquads = await fetchMySquadsWithMembers(user.id);
     } else {
@@ -2359,7 +2368,7 @@ function bindEvents() {
       }
 
       if (e.target.closest('#btnRefreshSquads')) {
-        await loadSquadAndSnapshotData();
+        await loadSquadAndSnapshotData({ refreshSnapshot: true });
         return;
       }
 

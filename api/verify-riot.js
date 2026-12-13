@@ -26,7 +26,7 @@ function mapVerifyError(err) {
     return { status: 404, code: 'ACCOUNT_NOT_FOUND', error: err.message };
   }
   if (err?.status === 429) {
-    return { status: 429, code: 'RATE_LIMITED', error: err.message };
+    return { status: 429, code: 'RATE_LIMITED', retryAfter: err?.retryAfter || 60, error: err.message };
   }
   return { status: err?.status || 500, code: err?.code || 'VERIFY_ERROR', error: err?.message || 'Verification failed.' };
 }
@@ -79,7 +79,7 @@ export default async function handler(req, res) {
       }
 
       const acctResp = await fetchHenrikJson(
-        `/valorant/v1/account/${encodeURIComponent(riotName)}/${encodeURIComponent(riotTag)}?force=true`,
+        `/valorant/v1/account/${encodeURIComponent(riotName)}/${encodeURIComponent(riotTag)}`,
         userHenrikKey
       );
       const acct = acctResp?.data;
@@ -129,10 +129,17 @@ export default async function handler(req, res) {
         });
       }
 
-      const acctResp = await fetchHenrikJson(
-        `/valorant/v1/account/${encodeURIComponent(challenge.riot_name)}/${encodeURIComponent(challenge.riot_tag)}?force=true`,
-        userHenrikKey
-      );
+      const baseAcctPath = `/valorant/v1/account/${encodeURIComponent(challenge.riot_name)}/${encodeURIComponent(challenge.riot_tag)}`;
+      let acctResp;
+      try {
+        acctResp = await fetchHenrikJson(`${baseAcctPath}?force=true`, userHenrikKey);
+      } catch (forceErr) {
+        if (forceErr?.status === 429) {
+          acctResp = await fetchHenrikJson(baseAcctPath, userHenrikKey);
+        } else {
+          throw forceErr;
+        }
+      }
       const acct = acctResp?.data;
       const livePuuid = String(acct?.puuid || '').trim();
       const liveCardId = String(acct?.card?.id || acct?.card || '').trim().toLowerCase();
@@ -203,6 +210,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: `Unsupported action: ${action}` });
   } catch (err) {
     const mapped = mapVerifyError(err);
-    return res.status(mapped.status).json({ error: mapped.error, code: mapped.code });
+    const bodyOut = { error: mapped.error, code: mapped.code };
+    if (mapped.retryAfter) bodyOut.retryAfter = mapped.retryAfter;
+    return res.status(mapped.status).json(bodyOut);
   }
 }
