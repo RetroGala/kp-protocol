@@ -103,6 +103,7 @@ let chartMode = 'cumulative';
 let analyticsScope = 'month';
 let selectedSeason = 'all';
 let dismissedBannerLevel = null;
+let byokBannerDismissed = false;
 let selectedMatchTags = new Set();
 
 let autoResumeTimer = null;
@@ -838,6 +839,19 @@ function renderWelcomeHero(profile) {
   }
 }
 
+function renderByokNoticeBanner(profile) {
+  const banner = document.getElementById('byokNoticeBanner');
+  if (!banner) return;
+  const hasRiotId = Boolean(profile?.settings?.riotName && profile?.settings?.riotTag);
+  const shouldShow =
+    !activePublicProfileSlug &&
+    !byokBannerDismissed &&
+    !profile?.isDemoMode &&
+    hasRiotId &&
+    !hasPersonalApiKey(profile);
+  banner.hidden = !shouldShow;
+}
+
 function renderAll() {
   const profile = activeProfile();
 
@@ -862,6 +876,7 @@ function renderAll() {
 
   if (activePublicProfileSlug) {
     renderWelcomeHero(profile);
+    renderByokNoticeBanner(profile);
     document.getElementById('statusBanner').hidden = true;
     kpiSection.hidden = true;
     if (targetStrip) targetStrip.hidden = true;
@@ -885,6 +900,7 @@ function renderAll() {
 
   renderWelcomeHero(profile);
   renderStatusBanner(profile, dismissedBannerLevel);
+  renderByokNoticeBanner(profile);
   renderKpiStrip(profile, viewYear, viewMonth);
 
   if (targetStrip) {
@@ -1793,6 +1809,7 @@ function bindEvents() {
             profile.label = `${rName}#${rTag}`;
           }
           dismissedBannerLevel = null;
+          byokBannerDismissed = false;
           persistAndRender();
         } else {
           profile.settings = prevSettings;
@@ -2111,6 +2128,23 @@ function bindEvents() {
     if (!btn) return;
     dismissedBannerLevel = btn.dataset.dismissBanner;
     renderStatusBanner(activeProfile(), dismissedBannerLevel);
+  });
+
+  // Personal API Key Guidance Banner actions
+  document.getElementById('btnBannerEnterApiKey')?.addEventListener('click', () => {
+    openSettingsModal();
+    const detailsEl = document.getElementById('byokApiDetails');
+    if (detailsEl) detailsEl.open = true;
+    const keyEl = document.getElementById('setApiKey');
+    if (keyEl) {
+      keyEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => keyEl.focus(), 120);
+    }
+  });
+
+  document.getElementById('btnDismissByokBanner')?.addEventListener('click', () => {
+    byokBannerDismissed = true;
+    renderByokNoticeBanner(activeProfile());
   });
 
   // Inline Target Rank dropdown on front-and-center Target Rank Road Strip
