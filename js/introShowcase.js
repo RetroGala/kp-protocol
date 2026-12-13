@@ -1,52 +1,56 @@
-// Zero-dependency 8-second 30-Day Climb Intro Showcase modal.
-// Demonstrates Day 1 -> Day 30 daily +25 KP goal bars, Stop-Loss protection, streaks, and live Rank-Ups.
+// Interactive 4-chapter (~14.6s) 30-Day Climb Intro Showcase modal.
+// Chapters: 1) Daily +25 KP Goal -> 2) Stop-Loss Tilt Guard -> 3) 30-Day Calendar -> 4) Rank Road Finale.
 
-import { renderRankVisual } from './assets.js';
-import { RANKS, getRankById } from './constants.js';
+import { renderAgentAvatar, renderRankVisual } from './assets.js';
+import { getRankById } from './constants.js';
 import { ICONS } from './icons.js';
 import { getLang, getRankLabel, t } from './i18n.js';
 
 const INTRO_STORAGE_KEY = 'val_kp_intro_state_v1';
-const BASE_RANK_ID = 12; // Altın 1 / Gold 1 (0 KP anchor -> 1200 abs KP)
 
-// 30 simulated days summing to exactly +750 KP (Altın 1 0 KP -> Elmas 2 50 KP)
+// 30 simulated days summing to +750 KP (27 goal days, 2 partial, 1 stop-loss on Day 4)
 const SIM_DAYS = [
-  // Phase 1 (Days 1-3): Daily +25 KP discipline & streak start
-  { day: 1, kp: 28, type: 'goal', delay: 520 },
-  { day: 2, kp: 26, type: 'goal', delay: 500 },
-  { day: 3, kp: 31, type: 'goal', delay: 500 },
-  // Phase 2 (Day 4): Stop-Loss tilt protection pause
-  { day: 4, kp: -30, type: 'stoploss', delay: 1150 },
-  // Phase 3 (Days 5-30): Consistent climb through Platin & Elmas
-  { day: 5, kp: 27, type: 'goal', delay: 230 },
-  { day: 6, kp: 29, type: 'goal', delay: 200 },
-  { day: 7, kp: 30, type: 'goal', delay: 185 },
-  { day: 8, kp: 16, type: 'partial', delay: 175 },
-  { day: 9, kp: 28, type: 'goal', delay: 165 },
-  { day: 10, kp: 31, type: 'goal', delay: 155 },
-  { day: 11, kp: 25, type: 'goal', delay: 145 },
-  { day: 12, kp: 27, type: 'goal', delay: 135 },
-  { day: 13, kp: 26, type: 'goal', delay: 130 },
-  { day: 14, kp: 29, type: 'goal', delay: 130 },
-  { day: 15, kp: 26, type: 'goal', delay: 125 },
-  { day: 16, kp: 28, type: 'goal', delay: 120 },
-  { day: 17, kp: 18, type: 'partial', delay: 120 },
-  { day: 18, kp: 29, type: 'goal', delay: 115 },
-  { day: 19, kp: 30, type: 'goal', delay: 110 },
-  { day: 20, kp: 26, type: 'goal', delay: 105 },
-  { day: 21, kp: 25, type: 'goal', delay: 105 },
-  { day: 22, kp: 28, type: 'goal', delay: 100 },
-  { day: 23, kp: 31, type: 'goal', delay: 100 },
-  { day: 24, kp: 26, type: 'goal', delay: 95 },
-  { day: 25, kp: 27, type: 'goal', delay: 95 },
-  { day: 26, kp: 29, type: 'goal', delay: 95 },
-  { day: 27, kp: 25, type: 'goal', delay: 95 },
-  { day: 28, kp: 26, type: 'goal', delay: 95 },
-  { day: 29, kp: 28, type: 'goal', delay: 95 },
-  { day: 30, kp: 25, type: 'goal', delay: 120 },
+  { day: 1, kp: 28, type: 'goal' },
+  { day: 2, kp: 26, type: 'goal' },
+  { day: 3, kp: 31, type: 'goal' },
+  { day: 4, kp: -30, type: 'stoploss' },
+  { day: 5, kp: 27, type: 'goal' },
+  { day: 6, kp: 29, type: 'goal' },
+  { day: 7, kp: 30, type: 'goal' },
+  { day: 8, kp: 16, type: 'partial' },
+  { day: 9, kp: 28, type: 'goal' },
+  { day: 10, kp: 31, type: 'goal' },
+  { day: 11, kp: 25, type: 'goal' },
+  { day: 12, kp: 27, type: 'goal' },
+  { day: 13, kp: 26, type: 'goal' },
+  { day: 14, kp: 29, type: 'goal' },
+  { day: 15, kp: 26, type: 'goal' },
+  { day: 16, kp: 28, type: 'goal' },
+  { day: 17, kp: 18, type: 'partial' },
+  { day: 18, kp: 29, type: 'goal' },
+  { day: 19, kp: 30, type: 'goal' },
+  { day: 20, kp: 26, type: 'goal' },
+  { day: 21, kp: 25, type: 'goal' },
+  { day: 22, kp: 28, type: 'goal' },
+  { day: 23, kp: 31, type: 'goal' },
+  { day: 24, kp: 26, type: 'goal' },
+  { day: 25, kp: 27, type: 'goal' },
+  { day: 26, kp: 29, type: 'goal' },
+  { day: 27, kp: 25, type: 'goal' },
+  { day: 28, kp: 26, type: 'goal' },
+  { day: 29, kp: 28, type: 'goal' },
+  { day: 30, kp: 25, type: 'goal' },
 ];
 
-let activeTimers = [];
+const CHAPTERS = [
+  { id: 0, labelKey: 'introTab1', duration: 3800 },
+  { id: 1, labelKey: 'introTab2', duration: 3400 },
+  { id: 2, labelKey: 'introTab3', duration: 3600 },
+  { id: 3, labelKey: 'introTab4', duration: 3800 },
+];
+
+let storyTimers = [];
+let skipTimers = [];
 let escHandler = null;
 let closeLocked = false;
 
@@ -81,31 +85,25 @@ export function shouldAutoOpenIntro({ user, profile }) {
   return true;
 }
 
-function clearTimers() {
-  for (const id of activeTimers) {
-    clearTimeout(id);
-  }
-  activeTimers = [];
+function clearStoryTimers() {
+  for (const id of storyTimers) clearTimeout(id);
+  storyTimers = [];
 }
 
-function schedule(fn, ms) {
+function clearAllTimers() {
+  clearStoryTimers();
+  for (const id of skipTimers) clearTimeout(id);
+  skipTimers = [];
+}
+
+function scheduleStory(fn, ms) {
   const id = setTimeout(fn, ms);
-  activeTimers.push(id);
+  storyTimers.push(id);
   return id;
 }
 
-function rankStateForTotalKp(totalKp) {
-  const absKp = Math.max(0, (BASE_RANK_ID - 3) * 100 + totalKp);
-  const rankId = Math.min(23, Math.max(3, Math.floor(absKp / 100) + 3));
-  const kpInTier = absKp % 100;
-  return {
-    rank: getRankById(rankId) || RANKS[0],
-    kpInTier,
-  };
-}
-
 export function closeIntroShowcase() {
-  clearTimers();
+  clearAllTimers();
   closeLocked = false;
   if (escHandler) {
     document.removeEventListener('keydown', escHandler);
@@ -115,14 +113,273 @@ export function closeIntroShowcase() {
   if (modal) {
     modal.hidden = true;
     modal.innerHTML = '';
+    modal.onclick = null;
   }
+}
+
+function renderChapter1Scene(stageEl) {
+  const isTr = getLang() === 'tr';
+  stageEl.innerHTML = `
+    <div class="intro-scene">
+      <div class="intro-scene-head">
+        <h3 class="intro-scene-title">${t('introCh1Title')}</h3>
+        <p class="intro-scene-sub">${t('introCh1Sub')}</p>
+      </div>
+      <div class="intro-ch1-grid">
+        <div class="intro-match-stack">
+          <div id="introMatch1" class="intro-match-card is-win">
+            ${renderAgentAvatar('Jett', '#FF4655', 44)}
+            <div class="intro-match-info">
+              <strong>Ascent • Jett</strong>
+              <span>13 - 8 • 24/13/5 KDA</span>
+            </div>
+            <div class="intro-match-kp pos">+19 KP</div>
+          </div>
+          <div id="introMatch2" class="intro-match-card is-win">
+            ${renderAgentAvatar('Omen', '#A855F7', 44)}
+            <div class="intro-match-info">
+              <strong>Haven • Omen</strong>
+              <span>13 - 10 • 19/14/9 KDA</span>
+            </div>
+            <div class="intro-match-kp pos">+14 KP</div>
+          </div>
+        </div>
+
+        <div class="intro-goal-card">
+          <div class="intro-goal-kicker">${t('introGoalBarLabel')}</div>
+          <div id="introCh1BigVal" class="intro-goal-big">0 <span>/ +25 KP</span></div>
+          <div class="progress-track intro-big-track">
+            <div id="introCh1BarFill" class="progress-fill green" style="width:0%;"></div>
+          </div>
+          <div id="introCh1DonePill" class="intro-goal-done-pill">
+            <span>${t('introCh1Done')}</span>
+            <strong>• 🔥 ${isTr ? '1. Gün' : 'Day 1'}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const m1 = document.getElementById('introMatch1');
+  const m2 = document.getElementById('introMatch2');
+  const valEl = document.getElementById('introCh1BigVal');
+  const fillEl = document.getElementById('introCh1BarFill');
+  const doneEl = document.getElementById('introCh1DonePill');
+
+  scheduleStory(() => {
+    if (m1) m1.classList.add('is-shown');
+    if (valEl) valEl.innerHTML = `<span class="text-green">+19</span> <span>/ +25 KP</span>`;
+    if (fillEl) fillEl.style.width = '76%';
+  }, 450);
+
+  scheduleStory(() => {
+    if (m2) m2.classList.add('is-shown');
+    if (valEl) valEl.innerHTML = `<span class="text-green">+33</span> <span>/ +25 KP</span>`;
+    if (fillEl) fillEl.style.width = '100%';
+  }, 1650);
+
+  scheduleStory(() => {
+    if (doneEl) doneEl.classList.add('is-shown');
+  }, 1950);
+}
+
+function renderChapter2Scene(stageEl) {
+  stageEl.innerHTML = `
+    <div class="intro-scene">
+      <div class="intro-scene-head">
+        <h3 class="intro-scene-title">${t('introCh2Title')}</h3>
+        <p class="intro-scene-sub">${t('introCh2Sub')}</p>
+      </div>
+      <div class="intro-ch2-grid">
+        <div class="intro-match-stack">
+          <div id="introLoss1" class="intro-match-card is-loss">
+            ${renderAgentAvatar('Sova', '#38BDF8', 44)}
+            <div class="intro-match-info">
+              <strong>Abyss • Sova</strong>
+              <span>8 - 13 • 13/17/6 KDA</span>
+            </div>
+            <div class="intro-match-kp neg">-16 KP</div>
+          </div>
+          <div id="introLoss2" class="intro-match-card is-loss">
+            ${renderAgentAvatar('Clove', '#A855F7', 44)}
+            <div class="intro-match-info">
+              <strong>Sunset • Clove</strong>
+              <span>9 - 13 • 15/18/8 KDA</span>
+            </div>
+            <div class="intro-match-kp neg">-18 KP</div>
+          </div>
+        </div>
+
+        <div id="introStopLossCard" class="intro-stoploss-banner">
+          <div class="intro-stoploss-top">
+            <span class="icon-slot" style="width:20px;height:20px;">${ICONS.shield}</span>
+            <span>${t('introStopLossBadge')}</span>
+          </div>
+          <div id="introCh2Val" class="intro-stoploss-big">0 KP</div>
+          <div class="progress-track intro-big-track">
+            <div id="introCh2Fill" class="progress-fill red" style="width:0%;"></div>
+          </div>
+          <p id="introCh2Msg" class="intro-stoploss-msg">${t('introCh2Banner')}</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const l1 = document.getElementById('introLoss1');
+  const l2 = document.getElementById('introLoss2');
+  const valEl = document.getElementById('introCh2Val');
+  const fillEl = document.getElementById('introCh2Fill');
+  const cardEl = document.getElementById('introStopLossCard');
+
+  scheduleStory(() => {
+    if (l1) l1.classList.add('is-shown');
+    if (valEl) valEl.textContent = '-16 KP';
+    if (fillEl) fillEl.style.width = '53%';
+  }, 400);
+
+  scheduleStory(() => {
+    if (l2) l2.classList.add('is-shown');
+    if (valEl) valEl.textContent = '-34 KP';
+    if (fillEl) fillEl.style.width = '100%';
+  }, 1200);
+
+  scheduleStory(() => {
+    if (cardEl) cardEl.classList.add('is-triggered');
+  }, 1450);
+}
+
+function renderChapter3Scene(stageEl) {
+  const isTr = getLang() === 'tr';
+  const tilesHtml = SIM_DAYS.map(
+    (d) => `
+      <div class="intro-big-cell" data-big-day="${d.day}">
+        <span class="intro-big-num">${d.day}</span>
+        <span class="intro-big-kp">${d.kp > 0 ? `+${d.kp}` : d.kp}</span>
+      </div>
+    `
+  ).join('');
+
+  stageEl.innerHTML = `
+    <div class="intro-scene">
+      <div class="intro-scene-head">
+        <h3 class="intro-scene-title">${t('introCh3Title')}</h3>
+        <p class="intro-scene-sub">${t('introCh3Sub')}</p>
+      </div>
+      <div class="intro-cal-kpis">
+        <div class="intro-kpi-pill">
+          <span>${t('introCh3GoalDays')}</span>
+          <strong id="introCh3Goals">0 / 30</strong>
+        </div>
+        <div class="intro-kpi-pill">
+          <span>${isTr ? 'AKTİF SERİ' : 'STREAK'}</span>
+          <strong id="introCh3Streak">🔥 0${isTr ? 'g' : 'd'}</strong>
+        </div>
+        <div class="intro-kpi-pill">
+          <span>${t('introTotalKpLabel')}</span>
+          <strong id="introCh3Net" class="text-green">+0 KP</strong>
+        </div>
+      </div>
+      <div class="intro-big-cal">${tilesHtml}</div>
+    </div>
+  `;
+
+  const goalsEl = document.getElementById('introCh3Goals');
+  const streakEl = document.getElementById('introCh3Streak');
+  const netEl = document.getElementById('introCh3Net');
+
+  let goals = 0;
+  let streak = 0;
+  let net = 0;
+
+  SIM_DAYS.forEach((step, idx) => {
+    scheduleStory(() => {
+      net += step.kp;
+      if (step.type === 'goal') {
+        goals += 1;
+        streak += 1;
+      } else if (step.type === 'stoploss') {
+        streak = 0;
+      }
+
+      const cell = stageEl.querySelector(`[data-big-day="${step.day}"]`);
+      if (cell) {
+        cell.classList.add(
+          step.type === 'goal' ? 'is-goal' : step.type === 'stoploss' ? 'is-stoploss' : 'is-partial'
+        );
+      }
+      if (goalsEl) goalsEl.textContent = `${goals} / 30`;
+      if (streakEl) streakEl.textContent = `🔥 ${streak}${isTr ? 'g' : 'd'}`;
+      if (netEl) {
+        netEl.textContent = `${net >= 0 ? `+${net}` : net} KP`;
+        netEl.className = net >= 0 ? 'text-green' : 'text-red';
+      }
+    }, 180 + idx * 82);
+  });
+}
+
+function renderChapter4Scene(stageEl) {
+  const isTr = getLang() === 'tr';
+  const milestones = [
+    { rankId: 12, day: 1, kpText: '0 KP', pct: 0, delay: 220 },
+    { rankId: 15, day: 13, kpText: '+300 KP', pct: 33, delay: 1050 },
+    { rankId: 18, day: 25, kpText: '+600 KP', pct: 67, delay: 1900 },
+    { rankId: 19, day: 30, kpText: '+750 KP', pct: 100, delay: 2700 },
+  ];
+
+  const nodesHtml = milestones
+    .map((m, idx) => {
+      const rank = getRankById(m.rankId);
+      return `
+        <div class="intro-road-node ${idx === 0 ? 'is-reached' : ''}" data-road-idx="${idx}">
+          <div class="intro-road-day">${isTr ? `Gün ${m.day}` : `Day ${m.day}`}</div>
+          <div class="intro-road-emblem">${renderRankVisual(rank, 60)}</div>
+          <div class="intro-road-rank" style="color:${rank.color};">${getRankLabel(rank)}</div>
+          <div class="intro-road-kp">${m.kpText}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  stageEl.innerHTML = `
+    <div class="intro-scene">
+      <div class="intro-scene-head">
+        <h3 class="intro-scene-title">${t('introCh4Title')}</h3>
+        <p class="intro-scene-sub">${t('introCh4Sub')}</p>
+      </div>
+      <div class="intro-road-wrap">
+        <div class="intro-road-track">
+          <div id="introRoadFill" class="intro-road-fill" style="width:0%;"></div>
+        </div>
+        <div class="intro-road-nodes">${nodesHtml}</div>
+      </div>
+      <div id="introFinaleBanner" class="intro-finale-banner">
+        <span class="icon-slot" style="width:18px;height:18px;">${ICONS.trophy}</span>
+        <span>${t('introCh4Summary')}</span>
+      </div>
+    </div>
+  `;
+
+  const roadFill = document.getElementById('introRoadFill');
+  const finaleEl = document.getElementById('introFinaleBanner');
+
+  milestones.forEach((m, idx) => {
+    scheduleStory(() => {
+      if (roadFill) roadFill.style.width = `${m.pct}%`;
+      const node = stageEl.querySelector(`[data-road-idx="${idx}"]`);
+      if (node) node.classList.add('is-reached');
+    }, m.delay);
+  });
+
+  scheduleStory(() => {
+    if (finaleEl) finaleEl.classList.add('is-shown');
+  }, 2950);
 }
 
 export function openIntroShowcase({ forceManual = false, onStartClick = null } = {}) {
   const modal = document.getElementById('introShowcaseModal');
   if (!modal) return;
 
-  clearTimers();
+  clearAllTimers();
   if (escHandler) {
     document.removeEventListener('keydown', escHandler);
     escHandler = null;
@@ -133,21 +390,21 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   if (!forceManual) {
     writeIntroState({ ...prev, seenCount: prev.seenCount + 1 });
   }
-
   closeLocked = isFirstVisit;
-  const startRank = getRankById(BASE_RANK_ID);
-  const isTr = getLang() === 'tr';
 
-  const cellsHtml = SIM_DAYS.map(
-    (d) => `<div class="intro-day-cell" data-intro-day="${d.day}"><span>${d.day}</span></div>`
+  const tabsHtml = CHAPTERS.map(
+    (ch) => `
+      <button type="button" class="intro-story-tab" data-chapter-idx="${ch.id}">
+        <div class="intro-story-bar">
+          <div class="intro-story-bar-fill" style="width:0%;"></div>
+        </div>
+        <span class="intro-story-lbl">${t(ch.labelKey)}</span>
+      </button>
+    `
   ).join('');
 
   modal.innerHTML = `
     <div class="modal modal-rounded intro-modal" role="dialog" aria-modal="true" aria-labelledby="introModalHeading">
-      <div class="intro-progress-track">
-        <div id="introProgressFill" class="intro-progress-fill" style="width:0%;"></div>
-      </div>
-
       <div class="intro-top-bar">
         <span class="welcome-badge" id="introModalHeading">${t('introBadge')}</span>
         <div class="intro-top-right">
@@ -168,45 +425,9 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         </div>
       </div>
 
-      <div class="intro-hero-grid">
-        <div class="intro-rank-card">
-          <div id="introRankUpTag" class="intro-rank-up-tag" hidden>${t('introRankUpBadge')}</div>
-          <div id="introRankVisual" class="intro-rank-visual">${renderRankVisual(startRank, 58)}</div>
-          <div class="intro-rank-copy">
-            <div id="introRankName" class="intro-rank-name" style="color:${startRank.color};">${getRankLabel(startRank)}</div>
-            <div id="introRankKp" class="intro-rank-kp">0 KP</div>
-          </div>
-          <div class="intro-goal-wrap">
-            <div class="intro-goal-row">
-              <span>${t('introGoalBarLabel')}</span>
-              <strong id="introGoalVal">0 / +25 KP</strong>
-            </div>
-            <div class="progress-track">
-              <div id="introGoalFill" class="progress-fill green" style="width:0%;"></div>
-            </div>
-          </div>
-        </div>
+      <div id="introStoryTabs" class="intro-story-tabs">${tabsHtml}</div>
 
-        <div class="intro-stats-card">
-          <div class="intro-counters-row">
-            <div class="intro-counter">
-              <span class="intro-counter-lbl">${isTr ? 'TAKİP' : 'PROGRESS'}</span>
-              <strong id="introDayNum">${t('introDayLabel', { d: 1 })}</strong>
-            </div>
-            <div class="intro-counter">
-              <span class="intro-counter-lbl">${t('introTotalKpLabel')}</span>
-              <strong id="introTotalKp" class="text-green">+0 KP</strong>
-            </div>
-            <div class="intro-counter">
-              <span class="intro-counter-lbl">${isTr ? 'SERİ' : 'STREAK'}</span>
-              <strong id="introStreakPill" class="intro-streak-val">🔥 0${isTr ? 'g' : 'd'}</strong>
-            </div>
-          </div>
-          <div id="introCalGrid" class="intro-cal-grid">${cellsHtml}</div>
-        </div>
-      </div>
-
-      <div id="introCaption" class="intro-caption">${t('introCaption1')}</div>
+      <div id="introStage" class="intro-stage"></div>
 
       <div class="intro-footer">
         <button type="button" id="btnIntroStart" class="btn btn-primary btn-rounded">
@@ -229,21 +450,57 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
 
   modal.hidden = false;
 
-  // Unlock skip/close after 3 seconds on first visit
+  const stageEl = document.getElementById('introStage');
+
+  const playChapter = (idx) => {
+    clearStoryTimers();
+    const ch = CHAPTERS[idx];
+    if (!ch || !stageEl) return;
+
+    modal.querySelectorAll('.intro-story-tab').forEach((tabEl, tIdx) => {
+      tabEl.classList.toggle('is-active', tIdx === idx);
+      tabEl.classList.toggle('is-done', tIdx < idx);
+      const fill = tabEl.querySelector('.intro-story-bar-fill');
+      if (!fill) return;
+      fill.style.transition = 'none';
+      if (tIdx < idx) {
+        fill.style.width = '100%';
+      } else {
+        fill.style.width = '0%';
+        if (tIdx === idx) {
+          void fill.offsetWidth;
+          fill.style.transition = `width ${ch.duration}ms linear`;
+          fill.style.width = '100%';
+        }
+      }
+    });
+
+    if (idx === 0) renderChapter1Scene(stageEl);
+    else if (idx === 1) renderChapter2Scene(stageEl);
+    else if (idx === 2) renderChapter3Scene(stageEl);
+    else renderChapter4Scene(stageEl);
+
+    if (idx < CHAPTERS.length - 1) {
+      scheduleStory(() => playChapter(idx + 1), ch.duration);
+    }
+  };
+
   if (isFirstVisit) {
     const cdEl = document.getElementById('introSkipCountdown');
     const closeBtn = document.getElementById('btnIntroClose');
-    schedule(() => {
-      if (cdEl) cdEl.textContent = `${t('introBtnSkip')} (2s)`;
-    }, 1000);
-    schedule(() => {
-      if (cdEl) cdEl.textContent = `${t('introBtnSkip')} (1s)`;
-    }, 2000);
-    schedule(() => {
-      closeLocked = false;
-      if (cdEl) cdEl.hidden = true;
-      if (closeBtn) closeBtn.hidden = false;
-    }, 3000);
+    skipTimers.push(
+      setTimeout(() => {
+        if (cdEl) cdEl.textContent = `${t('introBtnSkip')} (2s)`;
+      }, 1000),
+      setTimeout(() => {
+        if (cdEl) cdEl.textContent = `${t('introBtnSkip')} (1s)`;
+      }, 2000),
+      setTimeout(() => {
+        closeLocked = false;
+        if (cdEl) cdEl.hidden = true;
+        if (closeBtn) closeBtn.hidden = false;
+      }, 3000)
+    );
   }
 
   const attemptClose = () => {
@@ -261,13 +518,19 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
   };
   document.addEventListener('keydown', escHandler);
 
+  document.getElementById('introStoryTabs')?.addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('[data-chapter-idx]');
+    if (!tabBtn) return;
+    playChapter(Number(tabBtn.dataset.chapterIdx) || 0);
+  });
+
   document.getElementById('btnIntroStart')?.addEventListener('click', () => {
     closeIntroShowcase();
     if (typeof onStartClick === 'function') onStartClick();
   });
 
   document.getElementById('btnIntroReplayAgain')?.addEventListener('click', () => {
-    openIntroShowcase({ forceManual: true, onStartClick });
+    playChapter(0);
   });
 
   document.getElementById('btnIntroDontShow')?.addEventListener('click', () => {
@@ -276,106 +539,5 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
     closeIntroShowcase();
   });
 
-  // Run the 30-day climb timeline
-  const progressFill = document.getElementById('introProgressFill');
-  const rankVisualEl = document.getElementById('introRankVisual');
-  const rankNameEl = document.getElementById('introRankName');
-  const rankKpEl = document.getElementById('introRankKp');
-  const rankUpTagEl = document.getElementById('introRankUpTag');
-  const goalValEl = document.getElementById('introGoalVal');
-  const goalFillEl = document.getElementById('introGoalFill');
-  const dayNumEl = document.getElementById('introDayNum');
-  const totalKpEl = document.getElementById('introTotalKp');
-  const streakEl = document.getElementById('introStreakPill');
-  const captionEl = document.getElementById('introCaption');
-
-  let elapsed = 260;
-  let totalKp = 0;
-  let streak = 0;
-  let lastRankId = BASE_RANK_ID;
-
-  SIM_DAYS.forEach((step, idx) => {
-    schedule(() => {
-      totalKp += step.kp;
-      if (step.type === 'goal') streak += 1;
-      else if (step.type === 'stoploss') streak = 0;
-
-      const { rank, kpInTier } = rankStateForTotalKp(totalKp);
-      const rankedUp = rank.id > lastRankId;
-      if (rankedUp) lastRankId = rank.id;
-
-      if (progressFill) {
-        progressFill.style.width = `${Math.round(((idx + 1) / SIM_DAYS.length) * 100)}%`;
-      }
-      if (dayNumEl) {
-        dayNumEl.textContent = t('introDayLabel', { d: step.day });
-      }
-      if (totalKpEl) {
-        totalKpEl.textContent = `${totalKp >= 0 ? `+${totalKp}` : totalKp} KP`;
-        totalKpEl.className = totalKp >= 0 ? 'text-green' : 'text-red';
-      }
-      if (streakEl) {
-        streakEl.textContent = `🔥 ${streak}${isTr ? 'g' : 'd'}`;
-      }
-
-      // Daily goal bar state
-      if (goalValEl && goalFillEl) {
-        if (step.type === 'stoploss') {
-          goalValEl.textContent = `${step.kp} KP (${t('introStopLossBadge')})`;
-          goalValEl.className = 'text-red';
-          goalFillEl.className = 'progress-fill red';
-          goalFillEl.style.width = '100%';
-        } else {
-          goalValEl.textContent = `+${step.kp} / +25 KP`;
-          goalValEl.className = step.kp >= 25 ? 'text-green' : '';
-          goalFillEl.className = `progress-fill ${step.kp >= 25 ? 'green' : 'amber'}`;
-          goalFillEl.style.width = `${Math.min(100, Math.round((step.kp / 25) * 100))}%`;
-        }
-      }
-
-      // Update mini calendar tile
-      const prevActive = modal.querySelector('.intro-day-cell.is-active');
-      if (prevActive) prevActive.classList.remove('is-active');
-      const cell = modal.querySelector(`[data-intro-day="${step.day}"]`);
-      if (cell) {
-        cell.classList.add(
-          step.type === 'goal' ? 'is-goal' : step.type === 'stoploss' ? 'is-stoploss' : 'is-partial',
-          'is-active'
-        );
-      }
-
-      // Rank display + promotion pulse
-      if (rankNameEl && rankKpEl) {
-        rankNameEl.textContent = getRankLabel(rank);
-        rankNameEl.style.color = rank.color;
-        rankKpEl.textContent = `${kpInTier} KP`;
-      }
-      if (rankedUp && rankVisualEl) {
-        rankVisualEl.innerHTML = renderRankVisual(rank, 58);
-        rankVisualEl.classList.remove('intro-rank-burst');
-        void rankVisualEl.offsetWidth;
-        rankVisualEl.classList.add('intro-rank-burst');
-        if (rankUpTagEl) rankUpTagEl.hidden = false;
-      }
-
-      // Story caption transitions
-      if (captionEl) {
-        if (step.day <= 3) {
-          captionEl.textContent = t('introCaption1');
-          captionEl.className = 'intro-caption';
-        } else if (step.day === 4) {
-          captionEl.textContent = t('introCaption2');
-          captionEl.className = 'intro-caption is-warn';
-        } else if (step.day < 30) {
-          captionEl.textContent = t('introCaption3');
-          captionEl.className = 'intro-caption';
-        } else {
-          captionEl.textContent = t('introCaption4');
-          captionEl.className = 'intro-caption is-finale';
-        }
-      }
-    }, elapsed);
-
-    elapsed += step.delay;
-  });
+  playChapter(0);
 }
