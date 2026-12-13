@@ -8,6 +8,7 @@ import {
   getRankById,
 } from './constants.js';
 import { loadValorantAssets } from './assets.js';
+import { openIntroShowcase, shouldAutoOpenIntro } from './introShowcase.js';
 import {
   enrichMissingMatchesById,
   sendDiscordImage,
@@ -1058,6 +1059,29 @@ function openSettingsModal() {
       formatAuthError({ code: oauthErrorCode, message: oauthErrorDesc }, getLang() === 'tr'),
       'error'
     );
+  } else if (
+    !initialSlug &&
+    !initialJoin &&
+    shouldAutoOpenIntro({ user: getCloudUser(), profile: activeProfile() })
+  ) {
+    openIntroShowcase({
+      forceManual: false,
+      onStartClick: () => {
+        const p = activeProfile();
+        if (p?.settings?.riotName && p?.settings?.riotTag) {
+          openSettingsModal();
+          return;
+        }
+        switchView('calendar');
+        welcomeDismissed = false;
+        renderAll();
+        const input = document.getElementById('quickRiotName');
+        if (input) {
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => input.focus(), 220);
+        }
+      },
+    });
   }
 }
 
@@ -1603,6 +1627,26 @@ function bindEvents() {
 
   document.getElementById('btnQuickCloudAuth')?.addEventListener('click', () => {
     openAuthModal();
+  });
+
+  const focusQuickConnect = () => {
+    const p = activeProfile();
+    if (p?.settings?.riotName && p?.settings?.riotTag) {
+      openSettingsModal();
+      return;
+    }
+    switchView('calendar');
+    welcomeDismissed = false;
+    renderAll();
+    const input = document.getElementById('quickRiotName');
+    if (input) {
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => input.focus(), 220);
+    }
+  };
+
+  document.getElementById('btnReplayIntro')?.addEventListener('click', () => {
+    openIntroShowcase({ forceManual: true, onStartClick: focusQuickConnect });
   });
 
   const quickForm = document.getElementById('quickConnectForm');
@@ -3146,6 +3190,29 @@ async function init() {
       formatAuthError({ code: oauthErrorCode, message: oauthErrorDesc }, getLang() === 'tr'),
       'error'
     );
+  } else if (
+    !initialSlug &&
+    !initialJoin &&
+    shouldAutoOpenIntro({ user: getCloudUser(), profile: activeProfile() })
+  ) {
+    openIntroShowcase({
+      forceManual: false,
+      onStartClick: () => {
+        const p = activeProfile();
+        if (p?.settings?.riotName && p?.settings?.riotTag) {
+          openSettingsModal();
+          return;
+        }
+        switchView('calendar');
+        welcomeDismissed = false;
+        renderAll();
+        const input = document.getElementById('quickRiotName');
+        if (input) {
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => input.focus(), 220);
+        }
+      },
+    });
   }
 }
 
