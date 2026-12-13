@@ -5399,13 +5399,13 @@ body {
 .intro-modal {
   position: relative;
   width: 100%;
-  max-width: 900px;
+  max-width: 740px;
   max-height: 92vh;
   overflow-y: auto;
-  padding: 20px 24px 22px;
+  padding: 14px 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   background:
     radial-gradient(circle at 10% 0%, rgba(255, 70, 85, 0.14), transparent 46%),
     radial-gradient(circle at 90% 8%, rgba(0, 229, 160, 0.12), transparent 44%),
@@ -5417,18 +5417,18 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .intro-head-copy {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .intro-head-sub {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 12.5px;
   color: var(--text-secondary);
 }
 
@@ -5440,9 +5440,9 @@ body {
 }
 
 .intro-skip-pill {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-secondary);
@@ -5452,9 +5452,9 @@ body {
 .intro-road-strip {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 16px;
-  border-radius: 14px;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
   background: rgba(11, 18, 25, 0.72);
   border: 1px solid var(--border-strong);
 }
@@ -5468,16 +5468,16 @@ body {
 
 .intro-live-rank-badge {
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
 
 .intro-rank-up-pill {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.05em;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: rgba(0, 229, 160, 0.18);
   color: var(--emerald);
@@ -5485,7 +5485,7 @@ body {
 }
 
 .intro-road-track {
-  height: 6px;
+  height: 5px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   overflow: hidden;
@@ -5501,15 +5501,15 @@ body {
 .intro-road-nodes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .intro-road-node {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
-  border-radius: 10px;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 9px;
   background: rgba(20, 32, 44, 0.45);
   border: 1px solid var(--border);
   opacity: 0.42;
@@ -5540,22 +5540,22 @@ body {
 
 .intro-road-rank {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 800;
   line-height: 1.1;
 }
 
 .intro-road-kp {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
-/* Unified Split Canvas: Live Day Feed + 30-Day Calendar */
+/* Unified Split Canvas: Live Day + 30-Day Calendar */
 .intro-unified-grid {
   display: grid;
-  grid-template-columns: 330px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 255px minmax(0, 1fr);
+  gap: 10px;
   align-items: stretch;
 }
 
@@ -5563,9 +5563,9 @@ body {
 .intro-cal-panel {
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding: 14px 16px;
-  border-radius: 14px;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 12px;
   background: rgba(11, 18, 25, 0.72);
   border: 1px solid var(--border);
 }
@@ -5574,20 +5574,20 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .intro-live-day {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--text-primary);
 }
 
 .intro-live-status {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: rgba(0, 229, 160, 0.14);
   color: var(--emerald);
@@ -5615,7 +5615,7 @@ body {
 .intro-goal-box {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .intro-goal-row {
@@ -5623,66 +5623,24 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.intro-big-track {
-  height: 11px !important;
-}
-
-.intro-event-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(20, 32, 44, 0.85);
-  border: 1px solid var(--border);
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-
-.intro-event-card.is-goal { border-color: rgba(0, 229, 160, 0.38); }
-.intro-event-card.is-partial { border-color: rgba(255, 184, 0, 0.38); }
-.intro-event-card.is-loss {
-  border-color: rgba(255, 46, 76, 0.55);
-  background: rgba(255, 46, 76, 0.1);
-}
-
-.intro-event-info {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  flex: 1;
-}
-
-.intro-event-info strong {
-  font-size: 13.5px;
-  color: var(--text-primary);
-}
-
-.intro-event-info span {
   font-size: 11.5px;
   color: var(--text-secondary);
 }
 
-.intro-event-kp {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 800;
-  flex-shrink: 0;
+.intro-big-track {
+  height: 10px !important;
 }
 
 .intro-live-caption {
-  padding: 9px 11px;
-  border-radius: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
   background: rgba(20, 32, 44, 0.72);
   border: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--text-primary);
+  margin-top: auto;
 }
 
 .intro-live-caption.is-warn {
@@ -5700,29 +5658,28 @@ body {
 .intro-summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-  margin-top: auto;
+  gap: 6px;
 }
 
 .intro-sum-box {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 7px 8px;
-  border-radius: 9px;
+  gap: 1px;
+  padding: 6px 7px;
+  border-radius: 8px;
   background: rgba(20, 32, 44, 0.85);
   border: 1px solid var(--border);
 }
 
 .intro-sum-box span {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
   color: var(--text-muted);
 }
 
 .intro-sum-box strong {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
 }
 
@@ -5732,13 +5689,13 @@ body {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .intro-cal-head h4 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 15.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -5747,8 +5704,8 @@ body {
 .intro-cal-legend {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 11px;
+  gap: 8px;
+  font-size: 10.5px;
   color: var(--text-secondary);
 }
 
@@ -5772,7 +5729,7 @@ body {
 .intro-big-cal {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px;
   flex: 1;
 }
 
@@ -5781,9 +5738,9 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 7px 4px;
-  border-radius: 9px;
+  gap: 1px;
+  padding: 5px 3px;
+  border-radius: 8px;
   background: rgba(20, 32, 44, 0.5);
   border: 1px solid var(--border);
   opacity: 0.36;
@@ -5791,14 +5748,14 @@ body {
 }
 
 .intro-big-num {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--text-muted);
 }
 
 .intro-big-kp {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--text-secondary);
 }
@@ -5846,11 +5803,11 @@ body {
   gap: 6px;
 }
 
-@media (max-width: 780px) {
+@media (max-width: 720px) {
   .intro-modal {
     max-height: 92dvh;
-    padding: 14px 14px 16px;
-    gap: 11px;
+    padding: 12px 12px 14px;
+    gap: 9px;
   }
   .intro-road-nodes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
