@@ -52,6 +52,10 @@ export function getCloudUser() {
   return currentSession?.user || null;
 }
 
+export function getAccessToken() {
+  return currentSession?.access_token || '';
+}
+
 export function getCloudSyncStatus() {
   return { ...syncStatus };
 }
@@ -671,6 +675,7 @@ export async function fetchPublicSnapshotBySlug(slug) {
     .select('*')
     .eq('slug', clean)
     .eq('is_public', true)
+    .eq('is_verified', true)
     .maybeSingle();
   if (error) throw error;
   return data || null;
@@ -680,13 +685,14 @@ export async function searchPublicSnapshots(query = '', { limit = 10 } = {}) {
   if (!supabase) return [];
   const raw = String(query || '').trim();
   const selectCols =
-    'user_id, slug, display_name, current_rank_id, current_kp, week_kp, current_streak, today_goal_hit, month_played_days, week_goal_days, best_agent, updated_at';
+    'user_id, slug, display_name, is_verified, verified_riot_id, current_rank_id, current_kp, week_kp, current_streak, today_goal_hit, month_played_days, week_goal_days, best_agent, updated_at';
 
   if (!raw) {
     const { data, error } = await supabase
       .from('public_snapshots')
       .select(selectCols)
       .eq('is_public', true)
+      .eq('is_verified', true)
       .order('month_played_days', { ascending: false })
       .order('week_kp', { ascending: false })
       .order('updated_at', { ascending: false })
@@ -715,12 +721,140 @@ export async function searchPublicSnapshots(query = '', { limit = 10 } = {}) {
     .from('public_snapshots')
     .select(selectCols)
     .eq('is_public', true)
+    .eq('is_verified', true)
     .or(orParts.join(','))
     .order('month_played_days', { ascending: false })
     .order('week_kp', { ascending: false })
     .limit(limit);
   if (error) throw error;
   return data || [];
+}
+
+async function resolveBearerToken() {
+  if (currentSession?.access_token) return currentSession.access_token;
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    if (data?.session?.access_token) {
+      currentSession = data.session;
+      return data.session.access_token;
+    }
+  }
+  return '';
+}
+
+async function postVerifiedEndpoint(endpoint, body = {}, userApiKey = '') {
+  const token = await resolveBearerToken();
+  if (!token) {
+    throw Object.assign(new Error('Bulut oturumu bulunamadı. Önce giriş yap.'), {
+      code: 'NOT_AUTHENTICATED',
+      status: 401,
+    });
+  }
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+  if (userApiKey && String(userApiKey).trim()) {
+    headers['X-Henrik-Key'] = String(userApiKey).trim();
+  }
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      ...body,
+      tzOffsetMinutes: new Date().getTimezoneOffset(),
+    }),
+  });
+  const text = await resp.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  if (!resp.ok) {
+    const err = new Error(json?.error || `HTTP ${resp.status}`);
+    err.code = json?.code || '';
+    err.status = resp.status;
+    throw err;
+  }
+  return json;
+}
+
+export async function syncServerSnapshot({
+  riotName,
+  riotTag,
+  region = 'eu',
+  dailyGoal = 25,
+  stopLossLimit = 30,
+  targetRankId = 21,
+  slug = '',
+  isPublic = false,
+  challengeStartDate = '',
+  userApiKey = '',
+}) {
+  const res = await postVerifiedEndpoint(
+    '/api/sync-snapshot',
+    {
+      riotName,
+      riotTag,
+      region,
+      dailyGoal,
+      stopLossLimit,
+      targetRankId,
+      slug,
+      isPublic,
+      challengeStartDate,
+    },
+    userApiKey
+  );
+  return res?.snapshot || null;
+}
+
+export async function fetchPendingVerification() {
+  const res = await postVerifiedEndpoint('/api/verify-riot', { action: 'status' });
+  return res?.challenge || null;
+}
+
+export async function startRiotVerification({ riotName, riotTag, region = 'eu', userApiKey = '' }) {
+  const res = await postVerifiedEndpoint(
+    '/api/verify-riot',
+    { action: 'start', riotName, riotTag, region },
+    userApiKey
+  );
+  return res?.challenge || null;
+}
+
+export async function checkRiotVerification({
+  dailyGoal = 25,
+  stopLossLimit = 30,
+  targetRankId = 21,
+  slug = '',
+  challengeStartDate = '',
+  userApiKey = '',
+} = {}) {
+  return postVerifiedEndpoint(
+    '/api/verify-riot',
+    { action: 'check', dailyGoal, stopLossLimit, targetRankId, slug, challengeStartDate },
+    userApiKey
+  );
+}
+
+export async function updatePublicProfilePrefs({ slug, isPublic }) {
+  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  const { data, error } = await supabase.rpc('update_public_profile_prefs', {
+    p_slug: String(slug || '').trim().toLowerCase(),
+    p_is_public: Boolean(isPublic),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function revokeRiotVerification() {
+  if (!supabase) return false;
+  const { error } = await supabase.rpc('revoke_riot_verification');
+  if (error) throw error;
+  return true;
 }
 
 export async function fetchMySquadsWithMembers(userId) {

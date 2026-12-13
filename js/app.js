@@ -25,9 +25,11 @@ import {
 import { renderWeeklySummary } from './weekly.js';
 import { buildShareCard, downloadShareBlob } from './shareCard.js';
 import {
+  checkRiotVerification,
   createSquad,
   fetchMySnapshot,
   fetchMySquadsWithMembers,
+  fetchPendingVerification,
   fetchPublicSnapshotBySlug,
   getCloudConfig,
   getCloudSyncStatus,
@@ -37,6 +39,7 @@ import {
   leaveSquad,
   pullCloudState,
   pushCloudState,
+  revokeRiotVerification,
   searchPublicSnapshots,
   sendPasswordResetEmail,
   signInWithMagicLink,
@@ -44,18 +47,18 @@ import {
   signInWithPassword,
   signOutCloud,
   signUpWithPassword,
+  startRiotVerification,
   subscribeAuthState,
   subscribeSyncStatus,
+  syncServerSnapshot,
   updateCloudPassword,
-  upsertPublicSnapshot,
+  updatePublicProfilePrefs,
 } from './cloud.js';
 import {
-  buildPublicSnapshotPayload,
   computeTiltStatus,
   createProfile,
   deleteProfile,
   getActiveProfile,
-  getDefaultPublicSlug,
   getTodayKey,
   loadRootState,
   registerCloudSaveHook,
@@ -113,6 +116,11 @@ let publicSearchQuery = '';
 let publicSearchResults = [];
 let publicSearchLoading = false;
 let publicSearchHasRun = false;
+let pendingVerification = null;
+let verifyBusy = false;
+let verifyMessage = '';
+let lastServerSnapshotSyncAt = 0;
+let lastServerSnapshotIdentity = '';
 
 function activeProfile() {
   return getActiveProfile(rootState);
@@ -411,16 +419,66 @@ async function copyTextWithToast(text, successMsg) {
   }
 }
 
-async function syncPublicSnapshotInBackground({ ensureCreated = false } = {}) {
+function splitVerifiedRiotId(riotId) {
+  const s = String(riotId || '').trim();
+  const idx = s.lastIndexOf('#');
+  if (idx <= 0) return { riotName: '', riotTag: '' };
+  return { riotName: s.slice(0, idx).trim(), riotTag: s.slice(idx + 1).trim() };
+}
+
+function formatVerifyError(err, isTr) {
+  const code = String(err?.code || '').toUpperCase();
+  const msg = String(err?.message || '').toUpperCase();
+  if (code.includes('PUUID_ALREADY_CLAIMED') || msg.includes('PUUID_ALREADY_CLAIMED')) {
+    return isTr
+      ? 'Bu Valorant hesabı başka bir KP // PROTOCOL kullanıcısı tarafından zaten doğrulanmış.'
+      : 'This Valorant account is already verified by another KP // PROTOCOL user.';
+  }
+  if (code.includes('CHALLENGE_EXPIRED') || msg.includes('CHALLENGE_EXPIRED')) {
+    return isTr
+      ? 'Doğrulama süresi doldu. Tekrar kart isteyip yeniden dene.'
+      : 'Verification challenge expired. Request a new card and try again.';
+  }
+  if (code.includes('VERIFICATION_REQUIRED') || msg.includes('VERIFICATION_REQUIRED')) {
+    return isTr
+      ? 'Herkese açık profil açmak ve İlk 10 listesine girmek için önce Oyuncu Kartı doğrulamasını tamamlamalısın.'
+      : 'Complete Player Card ownership verification before enabling your public profile.';
+  }
+  if (code.includes('RATE_LIMITED') || err?.status === 429) {
+    return isTr
+      ? 'API istek limiti doldu. ~1 dakika bekleyip tekrar dene veya kendi API anahtarını ekle.'
+      : 'API rate limit reached. Wait ~1 minute or add your own HenrikDev API key.';
+  }
+  return err?.message || (isTr ? 'Doğrulama işlemi başarısız oldu.' : 'Verification failed.');
+}
+
+async function revokeVerificationOnIdentitySwitch() {
+  if (!getCloudUser()) return;
+  if (!myPublicSnapshot?.is_verified && !pendingVerification) return;
+  pendingVerification = null;
+  verifyMessage = '';
+  if (myPublicSnapshot) {
+    myPublicSnapshot = {
+      ...myPublicSnapshot,
+      is_verified: false,
+      is_public: false,
+      verified_puuid: null,
+      verified_riot_id: '',
+    };
+  }
+  lastServerSnapshotSyncAt = 0;
+  try {
+    await revokeRiotVerification();
+  } catch (err) {
+    console.warn('Doğrulama iptal edilemedi:', err?.message || err);
+  }
+}
+
+async function syncPublicSnapshotInBackground({ ensureCreated = false, force = false } = {}) {
   const user = getCloudUser();
-  if (!user?.id) return null;
+  if (!user?.id || !getCloudConfig().hasBackendApi) return null;
   const profile = activeProfile();
-  const idSuffix =
-    String(user.id || '')
-      .replace(/[^a-z0-9]/gi, '')
-      .slice(0, 4)
-      .toLowerCase() || '001';
-  const preferredSlug = getDefaultPublicSlug(profile, user);
+  const s = profile?.settings || {};
 
   try {
     if (!myPublicSnapshot) {
@@ -428,41 +486,52 @@ async function syncPublicSnapshotInBackground({ ensureCreated = false } = {}) {
     }
     if (!myPublicSnapshot && !ensureCreated) return null;
 
-    let chosenSlug = myPublicSnapshot?.slug || preferredSlug;
-    // Upgrade legacy auto-generated *_<idSuffix> slug cleanly to Riot ID slug when Riot ID is set
-    if (
-      myPublicSnapshot?.slug &&
-      myPublicSnapshot.slug.endsWith(`_${idSuffix}`) &&
-      profile?.settings?.riotName &&
-      profile?.settings?.riotTag
-    ) {
-      chosenSlug = preferredSlug;
+    let riotName = (s.riotName || '').trim();
+    let riotTag = (s.riotTag || '').trim();
+    let region = s.region || 'eu';
+
+    if (myPublicSnapshot?.is_verified && myPublicSnapshot?.verified_riot_id) {
+      const parsed = splitVerifiedRiotId(myPublicSnapshot.verified_riot_id);
+      if (parsed.riotName && parsed.riotTag) {
+        riotName = parsed.riotName;
+        riotTag = parsed.riotTag;
+        region = myPublicSnapshot.verified_region || region;
+      }
     }
 
-    const payload = buildPublicSnapshotPayload(profile, user, {
-      slug: chosenSlug,
-      isPublic: Boolean(myPublicSnapshot?.is_public),
+    if (!riotName || !riotTag) return null;
+
+    const identityKey = `${riotName.toLowerCase()}#${riotTag.toLowerCase()}@${region.toLowerCase()}`;
+    const nowMs = Date.now();
+    if (
+      !force &&
+      lastServerSnapshotIdentity === identityKey &&
+      nowMs - lastServerSnapshotSyncAt < 45_000
+    ) {
+      return myPublicSnapshot;
+    }
+
+    const saved = await syncServerSnapshot({
+      riotName,
+      riotTag,
+      region,
+      dailyGoal: Number(s.dailyGoal) || 25,
+      stopLossLimit: Number(s.stopLossLimit) || 30,
+      targetRankId: Number(s.targetRankId) || 21,
+      slug: myPublicSnapshot?.slug || '',
+      isPublic: Boolean(myPublicSnapshot?.is_verified && myPublicSnapshot?.is_public),
+      challengeStartDate: s.challengeStartDate || '',
+      userApiKey: s.apiKey || rootState.sharedApiKey || '',
     });
 
-    try {
-      const saved = await upsertPublicSnapshot(payload);
+    if (saved) {
       myPublicSnapshot = saved;
-      return saved;
-    } catch (upErr) {
-      const errMsg = String(upErr?.message || upErr?.code || '').toLowerCase();
-      if (errMsg.includes('duplicate') || errMsg.includes('unique') || errMsg.includes('23505')) {
-        const fallbackPayload = {
-          ...payload,
-          slug: sanitizePublicSlug(`${preferredSlug}-${idSuffix}`, idSuffix),
-        };
-        const retried = await upsertPublicSnapshot(fallbackPayload);
-        myPublicSnapshot = retried;
-        return retried;
-      }
-      throw upErr;
+      lastServerSnapshotSyncAt = Date.now();
+      lastServerSnapshotIdentity = identityKey;
     }
+    return saved;
   } catch (err) {
-    console.warn('Snapshot güncelleme atlandı:', err?.message || err);
+    console.warn('Sunucu snapshot güncellemesi atlandı:', err?.message || err);
     return null;
   }
 }
@@ -485,6 +554,15 @@ async function loadSquadAndSnapshotData({ refreshSnapshot = true } = {}) {
       mySquads = await fetchMySquadsWithMembers(user.id);
     } else {
       mySquads = squads;
+    }
+    if (!myPublicSnapshot?.is_verified && getCloudConfig().hasBackendApi) {
+      try {
+        pendingVerification = await fetchPendingVerification();
+      } catch {
+        pendingVerification = null;
+      }
+    } else {
+      pendingVerification = null;
     }
     if (!mySquads.some((s) => s.id === activeSquadId)) {
       activeSquadId = mySquads[0]?.id || null;
@@ -692,6 +770,9 @@ function renderAll() {
       searchResults: publicSearchResults,
       searchLoading: publicSearchLoading,
       searchHasRun: publicSearchHasRun,
+      pendingVerification,
+      verifyBusy,
+      verifyMessage,
     });
   }
 }
@@ -1135,6 +1216,7 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
       forceCloudReconcile = true;
       if (puuidMismatch) {
         profile.settings.challengeStartDate = getTodayKey();
+        revokeVerificationOnIdentitySwitch();
       }
       if (wasIncremental) {
         result = await syncFromHenrikApi({
@@ -1465,6 +1547,7 @@ function bindEvents() {
 
       if (hadDiffIdentity) {
         profile.matches = [];
+        revokeVerificationOnIdentitySwitch();
       }
       profile.settings.riotName = rName;
       profile.settings.riotTag = rTag;
@@ -2139,6 +2222,11 @@ function bindEvents() {
       myPublicSnapshot = null;
       mySquads = [];
       activeSquadId = null;
+      pendingVerification = null;
+      verifyBusy = false;
+      verifyMessage = '';
+      lastServerSnapshotSyncAt = 0;
+      lastServerSnapshotIdentity = '';
       renderAll();
       showToast(isTr ? 'Bulut oturumundan çıkış yapıldı.' : 'Signed out of Supabase Cloud.', 'info');
     } catch (err) {
@@ -2152,6 +2240,90 @@ function bindEvents() {
     viewSquadEl.addEventListener('click', async (e) => {
       if (e.target.closest('[data-open-auth-modal]')) {
         openAuthModal();
+        return;
+      }
+
+      if (e.target.closest('#btnStartRiotVerify')) {
+        const user = getCloudUser();
+        const isTr = getLang() === 'tr';
+        if (!user) {
+          openAuthModal();
+          return;
+        }
+        const profile = activeProfile();
+        const s = profile.settings || {};
+        if (!s.riotName || !s.riotTag) {
+          openSettingsModal();
+          showToast(t('verifyNeedRiotId'), 'warn');
+          return;
+        }
+        verifyBusy = true;
+        verifyMessage = '';
+        renderAll();
+        try {
+          pendingVerification = await startRiotVerification({
+            riotName: s.riotName,
+            riotTag: s.riotTag,
+            region: s.region || 'eu',
+            userApiKey: s.apiKey || rootState.sharedApiKey || '',
+          });
+          showToast(t('verifyStartedToast'), 'info');
+        } catch (err) {
+          const msg = formatVerifyError(err, isTr);
+          verifyMessage = msg;
+          showToast(msg, 'error');
+        } finally {
+          verifyBusy = false;
+          renderAll();
+        }
+        return;
+      }
+
+      if (e.target.closest('#btnCheckRiotVerify')) {
+        const user = getCloudUser();
+        const isTr = getLang() === 'tr';
+        if (!user) {
+          openAuthModal();
+          return;
+        }
+        const profile = activeProfile();
+        const s = profile.settings || {};
+        verifyBusy = true;
+        verifyMessage = '';
+        renderAll();
+        try {
+          const checkRes = await checkRiotVerification({
+            dailyGoal: Number(s.dailyGoal) || 25,
+            stopLossLimit: Number(s.stopLossLimit) || 30,
+            targetRankId: Number(s.targetRankId) || 21,
+            slug: myPublicSnapshot?.slug || '',
+            challengeStartDate: s.challengeStartDate || '',
+            userApiKey: s.apiKey || rootState.sharedApiKey || '',
+          });
+          if (checkRes?.verified) {
+            pendingVerification = null;
+            verifyMessage = '';
+            if (checkRes.snapshot) {
+              myPublicSnapshot = checkRes.snapshot;
+              lastServerSnapshotSyncAt = Date.now();
+            }
+            showToast(t('verifySuccessToast'), 'success');
+            if (!publicSearchQuery) runPublicProfileSearch('');
+          } else {
+            verifyMessage = t('verifyNotMatchedYet');
+            showToast(t('verifyNotMatchedYet'), 'warn');
+          }
+        } catch (err) {
+          const msg = formatVerifyError(err, isTr);
+          verifyMessage = msg;
+          if (String(err?.code || '').includes('CHALLENGE_EXPIRED')) {
+            pendingVerification = null;
+          }
+          showToast(msg, 'error');
+        } finally {
+          verifyBusy = false;
+          renderAll();
+        }
         return;
       }
 
@@ -2232,9 +2404,12 @@ function bindEvents() {
         const btn = document.getElementById('btnSavePublicProfile');
         if (btn) btn.disabled = true;
         try {
-          const payload = buildPublicSnapshotPayload(activeProfile(), user, { slug, isPublic });
-          myPublicSnapshot = await upsertPublicSnapshot(payload);
+          if (!myPublicSnapshot) {
+            await syncPublicSnapshotInBackground({ ensureCreated: true, force: true });
+          }
+          myPublicSnapshot = await updatePublicProfilePrefs({ slug, isPublic });
           renderAll();
+          if (isPublic && !publicSearchQuery) runPublicProfileSearch('');
           showToast(
             isPublic
               ? isTr
@@ -2247,7 +2422,9 @@ function bindEvents() {
           );
         } catch (err) {
           const msg = String(err?.message || '');
-          if (msg.toLowerCase().includes('duplicate') || msg.toLowerCase().includes('unique')) {
+          if (msg.toUpperCase().includes('VERIFICATION_REQUIRED')) {
+            showToast(formatVerifyError({ code: 'VERIFICATION_REQUIRED' }, isTr), 'warn');
+          } else if (msg.toLowerCase().includes('duplicate') || msg.toLowerCase().includes('unique')) {
             showToast(
               isTr ? 'Bu kullanıcı adı başka biri tarafından kullanılıyor. Farklı bir isim dene.' : 'That handle is already taken. Try another.',
               'error'
@@ -2470,6 +2647,7 @@ function bindEvents() {
     if (riotIdentityChanged) {
       profile.settings.puuid = null;
       profile.settings.lastSyncAt = null;
+      revokeVerificationOnIdentitySwitch();
       if (hadPreviousAccount) {
         profile.matches = [];
         profile.settings.currentKp = 0;
@@ -2669,6 +2847,11 @@ async function init() {
       myPublicSnapshot = null;
       mySquads = [];
       activeSquadId = null;
+      pendingVerification = null;
+      verifyBusy = false;
+      verifyMessage = '';
+      lastServerSnapshotSyncAt = 0;
+      lastServerSnapshotIdentity = '';
     }
     renderAll();
   });

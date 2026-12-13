@@ -4217,6 +4217,10 @@ body {
   font-size: 30px;
   font-weight: 800;
   line-height: 1.05;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .pub-hero-chips {
@@ -4424,6 +4428,10 @@ body {
 }
 
 .pub-search-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
   font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
@@ -5030,4 +5038,150 @@ body {
     width: 28px !important;
     height: 28px !important;
   }
+}
+
+/* ==================== RIOT OWNERSHIP VERIFICATION & BADGES ==================== */
+.verify-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: rgba(11, 18, 25, 0.58);
+}
+
+.verify-box.is-verified {
+  border-color: rgba(0, 229, 160, 0.34);
+  background: rgba(0, 229, 160, 0.06);
+}
+
+.verify-box.is-pending {
+  border-color: rgba(56, 189, 248, 0.36);
+  background: rgba(56, 189, 248, 0.06);
+}
+
+.verify-box.is-unverified {
+  border-color: rgba(255, 184, 0, 0.32);
+  background: rgba(255, 184, 0, 0.05);
+}
+
+.verify-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.verify-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.verify-status-pill svg {
+  width: 13px;
+  height: 13px;
+}
+
+.verify-status-pill.is-verified {
+  background: rgba(0, 229, 160, 0.16);
+  color: var(--emerald);
+}
+
+.verify-status-pill.is-pending {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7DD3FC;
+}
+
+.verify-status-pill.is-unverified {
+  background: rgba(255, 184, 0, 0.16);
+  color: var(--amber);
+}
+
+.verify-card-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(15, 25, 35, 0.72);
+  border: 1px solid var(--border);
+}
+
+.verify-card-img {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  flex-shrink: 0;
+}
+
+.verify-card-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+
+.verify-inline-msg {
+  font-size: 12px;
+  color: #FCA5A5;
+  background: rgba(255, 70, 85, 0.1);
+  border: 1px solid rgba(255, 70, 85, 0.3);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.verify-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.public-toggle-row.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.verified-check-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(0, 229, 160, 0.18);
+  border: 1px solid rgba(0, 229, 160, 0.45);
+  color: var(--emerald);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.verified-check-badge.is-lg {
+  width: auto;
+  height: auto;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  gap: 4px;
+}
+
+.unverified-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(152, 168, 189, 0.14);
+  color: var(--text-muted);
 }
