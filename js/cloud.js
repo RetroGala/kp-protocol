@@ -776,6 +776,7 @@ async function postVerifiedEndpoint(endpoint, body = {}, userApiKey = '') {
     const err = new Error(json?.error || `HTTP ${resp.status}`);
     err.code = json?.code || '';
     err.status = resp.status;
+    err.retryAfter = json?.retryAfter || null;
     throw err;
   }
   return json;
