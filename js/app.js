@@ -9,7 +9,7 @@ import {
 } from './constants.js';
 import { loadValorantAssets } from './assets.js';
 import { initMagneticCursor } from './cursor.js';
-import { openIntroShowcase, shouldAutoOpenIntro } from './introShowcase.js';
+import { openIntroShowcase } from './introShowcase.js';
 import {
   enrichMissingMatchesById,
   sendDiscordImage,
@@ -3855,28 +3855,6 @@ async function init() {
       formatAuthError({ code: oauthErrorCode, message: oauthErrorDesc }, getLang() === 'tr'),
       'error'
     );
-  } else if (
-    !initialSlug &&
-    !initialJoin &&
-    shouldAutoOpenIntro({ user: getCloudUser(), profile: activeProfile() })
-  ) {
-    openIntroShowcase({
-      forceManual: false,
-      onStartClick: () => {
-        const p = activeProfile();
-        if (p?.settings?.riotName && p?.settings?.riotTag) {
-          openSettingsModal();
-          return;
-        }
-        switchView('calendar');
-        renderAll();
-        const input = document.getElementById('quickRiotName');
-        if (input) {
-          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          setTimeout(() => input.focus(), 220);
-        }
-      },
-    });
   }
 }
 
