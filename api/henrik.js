@@ -3,9 +3,9 @@
 // with endpoint allowlisting, per-IP sliding-window throttling, and Edge CDN cache headers.
 
 const ALLOWED_SHARED_PATH_RE =
-  /^\/valorant\/(v1\/account|v2\/mmr|v1\/mmr-history|v1\/stored-mmr-history|v2\/stored-mmr-history|v1\/stored-matches|v3\/matches|v2\/match|v4\/match)\//;
+  /^\/valorant\/(v1\/account|v2\/mmr|v1\/mmr-history|v1\/stored-mmr-history|v2\/stored-mmr-history|v1\/by-puuid\/stored-mmr-history|v2\/by-puuid\/stored-mmr-history|v1\/stored-matches|v1\/by-puuid\/stored-matches|v3\/matches|v4\/matches|v4\/by-puuid\/matches|v2\/match|v4\/match)\//;
 const IMMUTABLE_MATCH_RE = /^\/valorant\/v[24]\/match\//;
-const ARCHIVE_PATH_RE = /^\/valorant\/v[12]\/stored-/;
+const ARCHIVE_PATH_RE = /^\/valorant\/v[12]\/(?:by-puuid\/)?stored-/;
 
 const SHARED_RATE_WINDOW_MS = 60_000;
 const SHARED_RATE_MAX_REQ = 45;

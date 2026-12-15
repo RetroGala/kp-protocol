@@ -17,6 +17,7 @@ import { openIntroShowcase } from './introShowcase.js';
 import {
   enrichMissingMatchesById,
   formatApiValidationMessage,
+  isRecentDateKey,
   sendDiscordImage,
   sendDiscordWebhook,
   syncFromHenrikApi,
@@ -988,6 +989,7 @@ function renderAll() {
       scope: analyticsScope,
       selectedSeason,
       autoResumeState,
+      hasPersonalApi: hasPersonalApiKey(profile),
     });
   } else if (currentView === 'squad' && squadSection) {
     renderSquadView({
@@ -1652,6 +1654,12 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
       profile.settings.lastSyncAt = null;
     }
 
+    for (const m of profile.matches) {
+      if (m.matchId && m.detailUnavailable && isRecentDateKey(m.date, 2)) {
+        m.detailUnavailable = false;
+      }
+    }
+
     const existingKnownMatchIds = profile.matches
       .filter((m) => m.source === 'api' && m.matchId)
       .map((m) => m.matchId);
@@ -1765,7 +1773,9 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
       } else if (existing.source === 'api') {
         if (result.puuid && !existing.puuid) existing.puuid = result.puuid;
         if (applyDetailsToMatch(existing, m)) enrichedCount += 1;
-        if (m.detailUnavailable) existing.detailUnavailable = true;
+        if (m.detailUnavailable && !isRecentDateKey(existing.date, 2)) {
+          existing.detailUnavailable = true;
+        }
       }
     }
 
@@ -1776,7 +1786,7 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
           enrichedCount += 1;
         }
       }
-      if (result.unavailableIds?.has(m.matchId)) {
+      if (result.unavailableIds?.has(m.matchId) && !isRecentDateKey(m.date, 2)) {
         m.detailUnavailable = true;
       }
     }
@@ -1886,6 +1896,12 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
     return;
   }
 
+  for (const m of profile.matches) {
+    if (m.matchId && m.detailUnavailable && isRecentDateKey(m.date, 2)) {
+      m.detailUnavailable = false;
+    }
+  }
+
   const missingMatches = profile.matches.filter(isApiMatchIncomplete);
   if (missingMatches.length === 0) {
     if (!isAuto) {
@@ -1929,7 +1945,7 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
         if (applyDetailsToMatch(m, res.detailsByMatchId.get(m.matchId))) {
           updatedCount += 1;
         }
-      } else if (res.unavailableIds.has(m.matchId) && !m.detailUnavailable) {
+      } else if (res.unavailableIds.has(m.matchId) && !m.detailUnavailable && !isRecentDateKey(m.date, 2)) {
         m.detailUnavailable = true;
         unavailableCount += 1;
       }
@@ -2588,8 +2604,7 @@ function bindEvents() {
     renderStatusBanner(activeProfile(), dismissedBannerLevel);
   });
 
-  // Personal API Key Guidance Banner actions
-  document.getElementById('btnBannerEnterApiKey')?.addEventListener('click', () => {
+  function openApiKeySettings() {
     openSettingsModal();
     const secHenrik = document.getElementById('secHenrikDetails');
     if (secHenrik) secHenrik.open = true;
@@ -2599,6 +2614,14 @@ function bindEvents() {
     if (keyEl) {
       keyEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setTimeout(() => keyEl.focus(), 120);
+    }
+  }
+
+  // Personal API Key Guidance Banner & Map/Agent gate actions
+  document.getElementById('btnBannerEnterApiKey')?.addEventListener('click', openApiKeySettings);
+  document.getElementById('viewAnalytics')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-api-settings]')) {
+      openApiKeySettings();
     }
   });
 

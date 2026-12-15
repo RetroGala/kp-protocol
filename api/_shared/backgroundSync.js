@@ -183,7 +183,7 @@ function extractMatchDetailsMap(matchesPayload, puuid, riotName, riotTag) {
         : '';
 
     let score = '';
-    const myTeam = String(me?.team || '').toLowerCase();
+    const myTeam = String(me?.team_id || me?.team || '').toLowerCase();
     if (myTeam && m?.teams) {
       if (Array.isArray(m.teams)) {
         const mine = m.teams.find((t) => String(t?.team_id || '').toLowerCase() === myTeam);
@@ -408,20 +408,59 @@ async function processSingleAccount(acc) {
 
     const liveHist = Array.isArray(liveHistResp?.data) ? liveHistResp.data : [];
     const existingIds = new Set(Array.isArray(acc.existing_match_ids) ? acc.existing_match_ids : []);
-    const hasNewMatch = liveHist.some((raw) => {
-      const mid = raw?.match_id || raw?.matches_id || null;
-      return Boolean(mid && !existingIds.has(mid));
-    });
+    const newMatchIds = liveHist
+      .map((raw) => raw?.match_id || raw?.matches_id || null)
+      .filter((mid) => Boolean(mid && !existingIds.has(mid)));
+    const hasNewMatch = newMatchIds.length > 0;
 
-    // Fetch v3 match details only when at least one brand-new match appeared (saves 33% HenrikDev quota on idle 3m ticks)
-    const v3MatchesResp = hasNewMatch
-      ? await fetchHenrikPersonalOnly(
+    const recentPersisted = Array.isArray(acc.recent_matches) ? acc.recent_matches : [];
+    const incompleteRecent = recentPersisted.filter(
+      (m) =>
+        m?.match_id &&
+        (!m.agent || m.agent === 'Bilinmiyor' || m.agent === 'Unknown' || !m.score || !m.kda)
+    );
+
+    // Fetch v4/v3 match details whenever a brand-new match appeared OR recent persisted matches still lack details
+    let recentMatchesResp = null;
+    if (hasNewMatch || incompleteRecent.length > 0) {
+      if (puuid) {
+        recentMatchesResp = await fetchHenrikPersonalOnly(
+          `/valorant/v4/by-puuid/matches/${regEnc}/pc/${encodeURIComponent(puuid)}?mode=competitive&size=10`,
+          personalKey
+        ).catch(() => null);
+      }
+      if (!Array.isArray(recentMatchesResp?.data) || recentMatchesResp.data.length === 0) {
+        recentMatchesResp = await fetchHenrikPersonalOnly(
           `/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`,
           personalKey
-        ).catch(() => null)
-      : null;
+        ).catch(() => null);
+      }
+    }
 
-    const detailsMap = extractMatchDetailsMap(v3MatchesResp, puuid, riotName, riotTag);
+    const detailsMap = extractMatchDetailsMap(recentMatchesResp, puuid, riotName, riotTag);
+
+    // Up to 2 direct v2/match lookups for newly indexed or previously incomplete matches still missing agent
+    const directCandidates = [];
+    for (const mid of [...newMatchIds, ...incompleteRecent.map((m) => m.match_id)]) {
+      if (!mid || directCandidates.includes(mid)) continue;
+      const d = detailsMap.get(mid);
+      if (!d || !d.agent) directCandidates.push(mid);
+      if (directCandidates.length >= 2) break;
+    }
+    for (const mid of directCandidates) {
+      const singleResp = await fetchHenrikPersonalOnly(
+        `/valorant/v2/match/${encodeURIComponent(mid)}`,
+        personalKey
+      ).catch(() => null);
+      if (singleResp?.data) {
+        const singleMap = extractMatchDetailsMap({ data: [singleResp.data] }, puuid, riotName, riotTag);
+        for (const [k, v] of singleMap.entries()) {
+          if (!detailsMap.has(k) || !detailsMap.get(k)?.agent) {
+            detailsMap.set(k, v);
+          }
+        }
+      }
+    }
 
     const newMatches = [];
     for (const raw of liveHist) {
@@ -454,6 +493,32 @@ async function processSingleAccount(acc) {
         detail_not_found: false,
       });
     }
+
+    const detailPatches = [];
+    for (const rm of incompleteRecent) {
+      const det = detailsMap.get(rm.match_id);
+      if (!det) continue;
+      const missingAgent = !rm.agent || rm.agent === 'Bilinmiyor' || rm.agent === 'Unknown';
+      const missingMap = !rm.map || rm.map === 'Bilinmiyor' || rm.map === 'Unknown';
+      const needsPatch =
+        (missingAgent && det.agent) ||
+        (missingMap && det.map) ||
+        (!rm.score && det.score) ||
+        (!rm.kda && det.kda);
+      if (needsPatch) {
+        detailPatches.push({
+          id: rm.id || `henrik_${rm.match_id}`,
+          match_id: rm.match_id,
+          map: det.map || '',
+          agent: det.agent || '',
+          score: det.score || '',
+          kda: det.kda || '',
+          season: det.season || '',
+          detail_not_found: false,
+        });
+      }
+    }
+    const matchesToUpsert = [...newMatches, ...detailPatches];
 
     const latestMatchId = liveHist[0]?.match_id || liveHist[0]?.matches_id || null;
 
@@ -594,7 +659,7 @@ async function processSingleAccount(acc) {
     const applyRes = await callServerRpc('bg_apply_account_sync', {
       p_user_id: userId,
       p_account_id: accountId,
-      p_new_matches: newMatches,
+      p_new_matches: matchesToUpsert,
       p_settings_patch: settingsPatch,
       p_riot_puuid: puuid || null,
       p_latest_match_id: latestMatchId,
