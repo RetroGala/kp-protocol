@@ -63,6 +63,21 @@ const DICT = {
     kpiRemainingKp: '{kp} KP Kaldı',
     kpiTodayFoot: 'Bugün: {count} maç ({w}G - {l}M)',
     kpiStopLossTip: 'Gün içi net KP bu sınırın altına inerse Tilt Koruması uyarısı verilir',
+    kpiTodayMetaTip: 'Günlük hedef: +{goal} KP • Stop-Loss: -{limit} KP',
+    kpiMonthTotalTip: '{month} toplamı: {n} maç ({wl})',
+    plannerCurRankTip: 'Mevcut Rank: {rank} ({kp} KP)',
+    plannerProgressTip: 'Hedef rank yolunda %{pct} ilerleme',
+    plannerTargetPickTip: 'Hedef rankını değiştirmek için tıkla',
+    plannerKpNeededTip: 'Hedef ranka ulaşmak için gereken net KP: +{kp} KP',
+    plannerGoalEtaTip: 'Günde +{goal} KP hedefinle tahmini {days} aktif gün',
+    plannerPace30Short: '30g: ~{days}g',
+    plannerPace30NegShort: '30g: {avg}/g',
+    plannerPace30Tip: 'Son 30 gün tempon ({avg} KP/gün) ile tahmini {days} aktif gün',
+    plannerPace30NegTip: 'Son 30 gün ortalaman {avg} KP/gün — hedefe yaklaşmak için önce artıya geç',
+    dayRuleSummaryTip: 'Günlük hedef: +{goal} KP • Stop-Loss: -{limit} KP • İlerleme: %{pct}',
+    challengeDaysTip: 'Sonraki hedef: {next}. gün ({left} gün kaldı) • {goals} gün hedef tuttu',
+    challengeDaysAllDoneTip: 'Tüm 1 yıllık milatlar tamamlandı • {goals} gün hedef tuttu',
+    challengeBadgesTip: '9 rozetten {unlocked} tanesi açıldı • Mevcut seri: {streak} gün',
     kpiStreakTitle: 'Disiplin Serisi',
     kpiBestStreak: 'En İyi: {n} gün',
     kpiStreakUnit: 'Stop-Loss bozmadan',
@@ -627,6 +642,21 @@ const DICT = {
     kpiRemainingKp: '{kp} KP Left',
     kpiTodayFoot: 'Today: {count} matches ({w}W - {l}L)',
     kpiStopLossTip: 'Triggers Tilt Guard warning if daily net KP drops below this threshold',
+    kpiTodayMetaTip: 'Daily goal: +{goal} KP • Stop-Loss: -{limit} KP',
+    kpiMonthTotalTip: '{month} total: {n} matches ({wl})',
+    plannerCurRankTip: 'Current Rank: {rank} ({kp} KP)',
+    plannerProgressTip: '{pct}% progress toward your target rank',
+    plannerTargetPickTip: 'Click to change your target rank',
+    plannerKpNeededTip: 'Net KP needed to reach target rank: +{kp} KP',
+    plannerGoalEtaTip: 'Estimated {days} active days at your +{goal} KP daily goal',
+    plannerPace30Short: '30d: ~{days}d',
+    plannerPace30NegShort: '30d: {avg}/d',
+    plannerPace30Tip: 'Based on your 30-day pace ({avg} KP/day): ~{days} active days',
+    plannerPace30NegTip: 'Last 30-day average is {avg} KP/day — climb back into positive first',
+    dayRuleSummaryTip: 'Daily goal: +{goal} KP • Stop-Loss: -{limit} KP • Progress: {pct}%',
+    challengeDaysTip: 'Next milestone: Day {next} ({left} days left) • {goals} daily goals hit',
+    challengeDaysAllDoneTip: 'All 1-year milestones completed • {goals} daily goals hit',
+    challengeBadgesTip: '{unlocked} of 9 badges unlocked • Current streak: {streak} days',
     kpiStreakTitle: 'Discipline Streak',
     kpiBestStreak: 'Best: {n} days',
     kpiStreakUnit: 'no Stop-Loss tilt',
@@ -1190,5 +1220,9 @@ export function applyStaticTranslations() {
 
   document.querySelectorAll('[data-i18n-title]').forEach((el) => {
     el.setAttribute('title', t(el.dataset.i18nTitle));
+  });
+
+  document.querySelectorAll('[data-i18n-tip]').forEach((el) => {
+    el.setAttribute('data-tip', t(el.dataset.i18nTip));
   });
 }
