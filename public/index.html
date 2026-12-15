@@ -64,6 +64,12 @@
       </nav>
 
       <div class="topbar-actions">
+        <button id="btnSync" class="btn btn-primary topbar-sync-btn" title="HenrikDev API ile son dereceli maçları çek">
+          <span class="sync-live-dot" id="autoSyncDot" hidden title="Arka plan otomatik kontrol aktif"></span>
+          <span class="icon-slot" data-icon="sync"></span>
+          <span class="btn-label" data-i18n="btnSync">API Senkronize</span>
+        </button>
+
         <div class="profile-menu-wrap" id="profileMenuWrap">
           <button type="button" id="profileMenuBtn" class="profile-pill-btn" aria-haspopup="true" aria-expanded="false" title="Account Profile (Main / Alt)">
             <span class="profile-pill-dot" id="profilePillDot"></span>
@@ -73,26 +79,25 @@
           <div id="profilePopover" class="profile-popover" hidden></div>
         </div>
 
-        <button type="button" id="btnCloudAuth" class="cloud-pill-btn cloud-avatar-btn" title="Bulut Giriş" aria-label="Bulut Giriş">
-          <span class="cloud-avatar-inner">
-            <span class="icon-slot cloud-avatar-icon" data-icon="avatarEmpty"></span>
-          </span>
-          <span class="cloud-status-dot" id="cloudStatusDot"></span>
-        </button>
+        <span class="topbar-divider" aria-hidden="true"></span>
 
-        <button id="btnLangToggle" type="button" class="lang-toggle" title="Language / Dil (EN ↔ TR)" aria-label="Switch Language (English / Türkçe)">
-          <span class="icon-slot lang-globe" data-icon="globe"></span>
-          <span class="lang-code" id="langToggleLabel">EN</span>
-        </button>
+        <div class="topbar-utility-group">
+          <button id="btnLangToggle" type="button" class="lang-toggle" title="Language / Dil (EN ↔ TR)" aria-label="Switch Language (English / Türkçe)">
+            <span class="icon-slot lang-globe" data-icon="globe"></span>
+            <span class="lang-code" id="langToggleLabel">EN</span>
+          </button>
 
-        <button id="btnSync" class="btn btn-primary" title="HenrikDev API ile son dereceli maçları çek">
-          <span class="sync-live-dot" id="autoSyncDot" hidden title="Arka plan otomatik kontrol aktif"></span>
-          <span class="icon-slot" data-icon="sync"></span>
-          <span class="btn-label" data-i18n="btnSync">API Senkronize</span>
-        </button>
-        <button id="btnSettings" class="btn btn-icon" data-i18n-title="btnSettingsTitle" title="Ayarlar &amp; Riot API Bağlantısı" aria-label="Ayarlar">
-          <span class="icon-slot" data-icon="settings"></span>
-        </button>
+          <button id="btnSettings" class="btn btn-icon topbar-circle-btn" data-i18n-title="btnSettingsTitle" title="Ayarlar &amp; Riot API Bağlantısı" aria-label="Ayarlar">
+            <span class="icon-slot" data-icon="settings"></span>
+          </button>
+
+          <button type="button" id="btnCloudAuth" class="cloud-pill-btn cloud-avatar-btn" title="Bulut Giriş" aria-label="Bulut Giriş">
+            <span class="cloud-avatar-inner">
+              <span class="icon-slot cloud-avatar-icon" data-icon="avatarEmpty"></span>
+            </span>
+            <span class="cloud-status-dot" id="cloudStatusDot"></span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
