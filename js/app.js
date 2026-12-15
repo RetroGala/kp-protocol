@@ -25,6 +25,7 @@ import {
 } from './api.js';
 import {
   applyStaticTranslations,
+  getKpUnit,
   getLang,
   getRankLabel,
   getTagLabel,
@@ -1173,7 +1174,7 @@ function openMatchModal({ editMatch = null } = {}) {
   if (lockedBanner) {
     lockedBanner.hidden = false;
     const kpTxt = editMatch.kp > 0 ? `+${editMatch.kp}` : `${editMatch.kp}`;
-    const metaSummary = `${editMatch.map || '—'} • ${editMatch.agent || '—'} • ${kpTxt} KP`;
+    const metaSummary = `${editMatch.map || '—'} • ${editMatch.agent || '—'} • ${kpTxt} ${getKpUnit()}`;
     lockedBanner.textContent = `${t('apiMatchLockedBanner')} (${metaSummary})`;
   }
 
@@ -1346,17 +1347,18 @@ function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } =
     ? `${sum.count} Matches (${sum.wins}W - ${sum.losses}L)`
     : `${sum.count} Maç (${sum.wins}G - ${sum.losses}M)`;
 
+  const unit = isEn ? 'RR' : 'KP';
   const fields = [
     { name: isEn ? 'Player' : 'Oyuncu', value: player, inline: true },
-    { name: 'Rank', value: `${getRankLabel(rank)} (${profile.settings.currentKp} KP)`, inline: true },
-    { name: isEn ? 'Today Net KP' : 'Bugün Net KP', value: `${netStr} / +${todayRule.dailyGoal} KP`, inline: true },
+    { name: 'Rank', value: `${getRankLabel(rank)} (${profile.settings.currentKp} ${unit})`, inline: true },
+    { name: isEn ? 'Today Net RR' : 'Bugün Net KP', value: `${netStr} / +${todayRule.dailyGoal} ${unit}`, inline: true },
     { name: isEn ? 'Matches' : 'Maçlar', value: matchCountLabel, inline: true },
   ];
 
   if (latestMatch) {
     const mKp = Number(latestMatch.kp) || 0;
     const isWin = mKp >= 0;
-    const parts = [`${mKp > 0 ? `+${mKp}` : mKp} KP`];
+    const parts = [`${mKp > 0 ? `+${mKp}` : mKp} ${unit}`];
     if (latestMatch.map) parts.push(latestMatch.map);
     if (latestMatch.agent) parts.push(latestMatch.agent);
     if (latestMatch.score) parts.push(latestMatch.score);
@@ -1368,7 +1370,7 @@ function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } =
     });
     return {
       title: isEn
-        ? `${isWin ? '🟢' : '🔴'} Match Logged (${mKp > 0 ? `+${mKp}` : mKp} KP)`
+        ? `${isWin ? '🟢' : '🔴'} Match Logged (${mKp > 0 ? `+${mKp}` : mKp} RR)`
         : `${isWin ? '🟢' : '🔴'} Yeni Maç İşlendi (${mKp > 0 ? `+${mKp}` : mKp} KP)`,
       color: isWin ? 0x00e5a0 : 0xff4655,
       fields,
@@ -1380,14 +1382,14 @@ function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } =
   return {
     title: goalReached
       ? isEn
-        ? `✅ Daily +${todayRule.dailyGoal} KP Goal Reached!`
+        ? `✅ Daily +${todayRule.dailyGoal} RR Goal Reached!`
         : `✅ Günlük +${todayRule.dailyGoal} KP Hedefi Tamamlandı!`
       : stopLossHit
         ? isEn
-          ? `🛑 Tilt Guard Triggered (-${todayRule.stopLossLimit} KP Stop-Loss)`
+          ? `🛑 Tilt Guard Triggered (-${todayRule.stopLossLimit} RR Stop-Loss)`
           : `🛑 Mental Koruması Tetiklendi (-${todayRule.stopLossLimit} KP Stop-Loss)`
         : isEn
-          ? `📊 Daily Valorant KP Summary (${todayKey})`
+          ? `📊 Daily Valorant RR Summary (${todayKey})`
           : `📊 Günlük Valorant KP Özeti (${todayKey})`,
     color: goalReached ? 0x00e5a0 : stopLossHit || sum.netKp < 0 ? 0xff4655 : 0xffb800,
     fields,
@@ -1419,11 +1421,11 @@ async function checkMilestonesAndNotify(
       profile.settings.lastNotifiedGoalDate = todayKey;
       new Notification(
         isEn
-          ? `KP // PROTOCOL — +${todayRule.dailyGoal} KP Goal Reached!`
+          ? `KP // PROTOCOL — +${todayRule.dailyGoal} RR Goal Reached!`
           : `KP // PROTOCOL — +${todayRule.dailyGoal} KP Hedefi Tamam!`,
         {
           body: isEn
-            ? `You hit your daily goal with net +${sum.netKp} KP today.`
+            ? `You hit your daily goal with net +${sum.netKp} RR today.`
             : `Bugün net +${sum.netKp} KP ile hedefine ulaştın.`,
         }
       );
@@ -1439,7 +1441,7 @@ async function checkMilestonesAndNotify(
           : 'KP // PROTOCOL — Mental Koruması (Stop-Loss)',
         {
           body: isEn
-            ? `Today's net KP dropped to ${sum.netKp}. Take a break before queueing again.`
+            ? `Today's net RR dropped to ${sum.netKp}. Take a break before queueing again.`
             : `Bugün ${sum.netKp} KP seviyesine indin. Mola vermen önerilir.`,
         }
       );
@@ -1870,7 +1872,7 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
               : `Synced! ${parts.join(', ')} (${result.totalFetched} matches checked in archive).`
             : isTr
               ? `Güncel! Mevcut rank/KP yenilendi (Arşivde ${result.totalFetched} maç kontrol edildi).`
-              : `Up to date! Rank & KP refreshed (${result.totalFetched} matches checked in archive).`;
+              : `Up to date! Rank & RR refreshed (${result.totalFetched} matches checked in archive).`;
       }
 
       showToast(summaryMsg, 'success');
@@ -2432,7 +2434,7 @@ function bindEvents() {
     } catch (err) {
       const isTr = getLang() === 'tr';
       showToast(
-        err.message || (isTr ? 'KP Performans Kartı oluşturulamadı.' : 'Could not build KP Card.'),
+        err.message || (isTr ? 'KP Performans Kartı oluşturulamadı.' : 'Could not build RR Card.'),
         'error'
       );
     }
@@ -3265,7 +3267,7 @@ function bindEvents() {
         embed: buildDiscordEmbed(profile),
       });
       showToast(
-        isTr ? 'Günlük KP özeti Discord\'a gönderildi!' : 'Daily KP summary sent to Discord!',
+        isTr ? 'Günlük KP özeti Discord\'a gönderildi!' : 'Daily RR summary sent to Discord!',
         'success'
       );
     } catch (err) {
@@ -3315,7 +3317,7 @@ function bindEvents() {
         {
           body: isTr
             ? `Bildirimler aktif! Günlük hedefin +${goal} KP, stop-loss limitin -${stopLoss} KP.`
-            : `Notifications are active! Daily goal: +${goal} KP, stop-loss limit: -${stopLoss} KP.`,
+            : `Notifications are active! Daily goal: +${goal} RR, stop-loss limit: -${stopLoss} RR.`,
           tag: 'kp-protocol-demo-notification',
         }
       );

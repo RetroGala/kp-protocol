@@ -1,6 +1,6 @@
 // Weekly summary panel: this week vs last week, daily KP bars, goal reminder and tilt/break insights.
 
-import { t, getDaysShort } from './i18n.js';
+import { t, getDaysShort, getKpUnit } from './i18n.js';
 
 function key(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -91,7 +91,8 @@ export function renderWeeklySummary(profile) {
       const label = names[i] || '';
       const valText = d.count === 0 ? '—' : sign(d.net);
       const valCls = d.count === 0 ? '' : d.net > 0 ? 'pos' : d.net < 0 ? 'neg' : '';
-      const titleAttr = `title="${d.key}: ${sign(d.net)} KP"`;
+      const unit = getKpUnit();
+      const titleAttr = `title="${d.key}: ${sign(d.net)} ${unit}"`;
       const posBar =
         d.count > 0 && !isNeg
           ? `<div class="ws-bar ${cls}" style="height:${h}%" ${titleAttr}></div>`
@@ -108,15 +109,16 @@ export function renderWeeklySummary(profile) {
       ? ''
       : `<ul class="ws-notes"><li>${t('wsTiltAfter', { kp: sign(s.tiltAvg), n: s.tiltSamples })}</li></ul>`;
 
+  const unit = getKpUnit();
   el.innerHTML = `
     <div class="ws-head">
       <h3 class="ws-title">${t('wsTitle')}</h3>
     </div>
     <div class="ws-grid">
-      <div class="ws-stat"><span class="ws-label">${t('wsWeekKp')}</span><strong class="${w.net >= 0 ? 'pos' : 'neg'}">${sign(w.net)} KP</strong></div>
+      <div class="ws-stat"><span class="ws-label">${t('wsWeekKp')}</span><strong class="${w.net >= 0 ? 'pos' : 'neg'}">${sign(w.net)} ${unit}</strong></div>
       <div class="ws-stat"><span class="ws-label">${t('wsGoalDays')}</span><strong>${w.goalDays} / 7</strong></div>
       <div class="ws-stat"><span class="ws-label">${t('wsMatches')}</span><strong>${w.count}${w.winrate === null ? '' : ` • %${w.winrate}`}</strong></div>
-      <div class="ws-stat"><span class="ws-label">${t('wsVsLast')}</span><strong class="${s.deltaKp >= 0 ? 'pos' : 'neg'}">${sign(s.deltaKp)} KP</strong></div>
+      <div class="ws-stat"><span class="ws-label">${t('wsVsLast')}</span><strong class="${s.deltaKp >= 0 ? 'pos' : 'neg'}">${sign(s.deltaKp)} ${unit}</strong></div>
     </div>
     <div class="ws-bars">${bars}</div>
     ${tilt}`;

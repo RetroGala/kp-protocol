@@ -2,7 +2,7 @@
 // and returns it as a Blob so the UI can preview, download or send it to Discord.
 
 import { getRankById } from './constants.js';
-import { getLang, getMonthName, getRankLabel, t } from './i18n.js';
+import { getKpUnit, getLang, getMonthName, getRankLabel, t } from './i18n.js';
 import {
   computeMapAndAgentStats,
   computeMonthSummary,
@@ -158,7 +158,7 @@ export async function buildShareCard({
   const kpiCards = [
     {
       label: t('shareNetKp'),
-      value: `${netVal > 0 ? `+${netVal}` : netVal} KP`,
+      value: `${netVal > 0 ? `+${netVal}` : netVal} ${getKpUnit()}`,
       sub: t('shareMatches', {
         n: scopedMatches.length,
         w: scopeWins,
@@ -231,7 +231,7 @@ export async function buildShareCard({
   ctx.fillStyle = '#ECE8E1';
   ctx.font = '700 20px "Barlow Condensed", sans-serif';
   ctx.fillText(
-    `${getMonthName(viewMonth).toUpperCase()} ${viewYear} — DAILY KP`,
+    `${getMonthName(viewMonth).toUpperCase()} ${viewYear} — ${getLang() === 'en' ? 'DAILY RR' : 'GÜNLÜK KP'}`,
     chartX + 22,
     chartY + 34
   );
@@ -282,7 +282,7 @@ export async function buildShareCard({
         ? `${stats.bestMap.wins}W - ${stats.bestMap.losses}L • ${stats.bestMap.winrate}%`
         : t('noData'),
       kp: stats.bestMap
-        ? `${stats.bestMap.netKp > 0 ? `+${stats.bestMap.netKp}` : stats.bestMap.netKp} KP`
+        ? `${stats.bestMap.netKp > 0 ? `+${stats.bestMap.netKp}` : stats.bestMap.netKp} ${getKpUnit()}`
         : '',
       kpColor: stats.bestMap && stats.bestMap.netKp >= 0 ? '#00E5A0' : '#FF4655',
     },
@@ -293,7 +293,7 @@ export async function buildShareCard({
         ? `${stats.bestAgent.roleLabel} • ${stats.bestAgent.winrate}%`
         : t('noData'),
       kp: stats.bestAgent
-        ? `${stats.bestAgent.netKp > 0 ? `+${stats.bestAgent.netKp}` : stats.bestAgent.netKp} KP`
+        ? `${stats.bestAgent.netKp > 0 ? `+${stats.bestAgent.netKp}` : stats.bestAgent.netKp} ${getKpUnit()}`
         : '',
       kpColor: stats.bestAgent && stats.bestAgent.netKp >= 0 ? '#00E5A0' : '#FF4655',
     },
@@ -333,10 +333,10 @@ export async function buildShareCard({
   ctx.textAlign = 'left';
   ctx.fillStyle = '#66788E';
   ctx.font = '600 13px Inter, sans-serif';
-  ctx.fillText('KP // PROTOCOL • VALORANT DAILY KP & RANK TRACKER', 64, height - 46);
+  ctx.fillText(`KP // PROTOCOL • VALORANT DAILY ${getKpUnit()} & RANK TRACKER`, 64, height - 46);
 
   ctx.textAlign = 'right';
-  ctx.fillText(`${getRankLabel(rank)} (${settings.currentKp} KP)`, width - 64, height - 46);
+  ctx.fillText(`${getRankLabel(rank)} (${settings.currentKp} ${getKpUnit()})`, width - 64, height - 46);
 
   const blob = await new Promise((resolve, reject) => {
     canvas.toBlob(

@@ -13,6 +13,7 @@ import { ICONS } from './icons.js';
 import {
   getDayFull,
   getDaysShort,
+  getKpUnit,
   getLang,
   getMonthName,
   getRankLabel,
@@ -101,7 +102,7 @@ function buildProfileRowHtml(p, rootState) {
   const showRiotSub = riotStr && riotStr.toLowerCase() !== (p.label || '').toLowerCase();
 
   const subParts = [
-    `${getRankLabel(rank)} (${p.settings?.currentKp ?? 0} KP)`,
+    `${getRankLabel(rank)} (${p.settings?.currentKp ?? 0} ${getKpUnit()})`,
     t('matchesShort', { n: (p.matches || []).length }),
   ];
   if (showRiotSub) subParts.unshift(riotStr);
@@ -287,7 +288,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
           </div>
           <div class="hero-rank-line">
             <span class="hero-rank-name" style="color:${rank.color};">${escapeHtml(getRankLabel(rank))}</span>
-            <span class="hero-rank-kp${kpToNextRank !== null ? ' has-tip tip-bottom' : ''}"${kpToNextRank !== null ? ` data-tip="${escapeHtml(t('kpiNextRank', { kp: kpToNextRank }))}"` : ''}>${settings.currentKp}${rank.id < 24 ? '/100' : ''} KP</span>
+            <span class="hero-rank-kp${kpToNextRank !== null ? ' has-tip tip-bottom' : ''}"${kpToNextRank !== null ? ` data-tip="${escapeHtml(t('kpiNextRank', { kp: kpToNextRank }))}"` : ''}>${settings.currentKp}${rank.id < 24 ? '/100' : ''} ${getKpUnit()}</span>
           </div>
           <div class="progress-track hero-rank-track">
             <div class="progress-fill rank" style="width:${rankPct}%;--rank-color:${rank.color};"></div>
@@ -312,7 +313,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
           </div>
           <div class="hero-mission-nums">
             <span class="hero-big ${today.netKp > 0 ? 'text-green' : today.netKp < 0 ? 'text-red' : ''}">${fmtSigned(today.netKp)}</span>
-            <span class="hero-sub has-tip tip-bottom" data-tip="${escapeHtml(today.goalReached ? t('kpiGoalDone') : t('kpiRemainingKp', { kp: today.remainingKp }))}">/ +${todayRule.dailyGoal} KP</span>
+            <span class="hero-sub has-tip tip-bottom" data-tip="${escapeHtml(today.goalReached ? t('kpiGoalDone') : t('kpiRemainingKp', { kp: today.remainingKp }))}">/ +${todayRule.dailyGoal} ${getKpUnit()}</span>
             ${
               streaks.currentStreak > 0
                 ? `<span class="hero-streak-pill has-tip tip-bottom" data-tip="${escapeHtml(t('heroStreakTip', { best: streaks.bestStreak }))}"><span class="icon-slot" style="width:12px;height:12px;">${ICONS.flame}</span>${t('heroStreakPill', { n: streaks.currentStreak })}</span>`
@@ -331,7 +332,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
         </div>
         <div class="hero-mission-nums">
           <span class="hero-big has-tip tip-bottom ${monthSum.netKp > 0 ? 'text-green' : monthSum.netKp < 0 ? 'text-red' : ''}" data-tip="${escapeHtml(t('kpiMonthTotalTip', { month: monthName, n: monthSum.totalMatches, wl: wlShort(monthSum.wins, monthSum.losses, monthSum.draws) }))}">${fmtSigned(monthSum.netKp)}</span>
-          <span class="hero-sub">KP</span>
+          <span class="hero-sub">${getKpUnit()}</span>
         </div>
         ${monthFootHtml}
       </div>
@@ -527,7 +528,7 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
                       </div>
                     </div>
                     <div class="career-right">
-                      <span class="match-kp-badge ${kpClass}">${fmtSigned(m.kp)} KP</span>
+                      <span class="match-kp-badge ${kpClass}">${fmtSigned(m.kp)} ${getKpUnit()}</span>
                       <div class="match-actions">
                         <button type="button" class="icon-action" data-edit-match="${escapeHtml(m.id)}" title="${escapeHtml(t('apiTagNoteTitle'))}">${ICONS.edit}</button>
                       </div>
@@ -549,7 +550,7 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
       <div class="day-summary-row">
         <div>
           <span class="day-net-kp ${netClass}">${fmtSigned(sum.netKp)}</span>
-          <span class="text-muted has-tip" style="font-size:13px; margin-left:4px;" data-tip="${escapeHtml(t('dayRuleSummaryTip', { goal: dailyGoal, limit: stopLossLimit, pct: sum.progressPct }))}">/ +${dailyGoal} KP</span>
+          <span class="text-muted has-tip" style="font-size:13px; margin-left:4px;" data-tip="${escapeHtml(t('dayRuleSummaryTip', { goal: dailyGoal, limit: stopLossLimit, pct: sum.progressPct }))}">/ +${dailyGoal} ${getKpUnit()}</span>
         </div>
         ${pillHtml}
       </div>
@@ -634,7 +635,7 @@ export function renderTargetRankPlanner(profile) {
 
     etaHtml = `
       <div class="target-strip-eta">
-        <span class="planner-chip has-tip" data-tip="${escapeHtml(t('plannerKpNeededTip', { kp: plan.kpNeeded }))}">+${plan.kpNeeded} KP</span>
+        <span class="planner-chip has-tip" data-tip="${escapeHtml(t('plannerKpNeededTip', { kp: plan.kpNeeded }))}">+${plan.kpNeeded} ${getKpUnit()}</span>
         <span class="planner-chip highlight has-tip" data-tip="${escapeHtml(
           t('plannerGoalEtaTip', {
             goal: profile.settings.dailyGoal,
@@ -732,7 +733,7 @@ function renderInsightsSection(profile, scopedMatches) {
           <div class="progress-track">
             <div class="progress-fill ${s.netKp >= 0 ? 'green' : 'red'}" style="width:${barW}%;"></div>
           </div>
-          <div class="time-slot-kp ${kpClass}">${s.matches > 0 ? `${fmtSigned(s.netKp)} KP` : '—'}</div>
+          <div class="time-slot-kp ${kpClass}">${s.matches > 0 ? `${fmtSigned(s.netKp)} ${getKpUnit()}` : '—'}</div>
         </div>
       `;
     })
@@ -870,7 +871,7 @@ export function renderAnalytics(
                   <span>${escapeHtml(t('seasonLabel'))}: ${escapeHtml(s)}</span>
                   ${isActive ? `<span class="profile-active-badge">${t('activeBadge')}</span>` : ''}
                 </div>
-                <span class="profile-row-sub">${escapeHtml(t('matchesShort', { n: sMatches.length }))} • ${fmtSigned(netKp)} KP • %${wr} WR</span>
+                <span class="profile-row-sub">${escapeHtml(t('matchesShort', { n: sMatches.length }))} • ${fmtSigned(netKp)} ${getKpUnit()} • %${wr} WR</span>
               </div>
             </div>
           </div>
@@ -956,7 +957,7 @@ export function renderAnalytics(
         }</div>
       </div>
       <div class="highlight-kp ${stats.bestMap && stats.bestMap.netKp >= 0 ? 'text-green' : 'text-red'}">
-        ${stats.bestMap ? `${fmtSigned(stats.bestMap.netKp)} KP` : ''}
+        ${stats.bestMap ? `${fmtSigned(stats.bestMap.netKp)} ${getKpUnit()}` : ''}
       </div>
     </article>
 
@@ -978,7 +979,7 @@ export function renderAnalytics(
         </div>
       </div>
       <div class="highlight-kp ${stats.bestAgent && stats.bestAgent.netKp >= 0 ? 'text-green' : 'text-red'}">
-        ${stats.bestAgent ? `${fmtSigned(stats.bestAgent.netKp)} KP` : ''}
+        ${stats.bestAgent ? `${fmtSigned(stats.bestAgent.netKp)} ${getKpUnit()}` : ''}
       </div>
     </article>
 
@@ -993,7 +994,7 @@ export function renderAnalytics(
         }</div>
       </div>
       <div class="highlight-kp ${stats.worstMap && stats.worstMap.netKp < 0 ? 'text-red' : 'text-amber'}">
-        ${stats.worstMap ? `${fmtSigned(stats.worstMap.netKp)} KP` : ''}
+        ${stats.worstMap ? `${fmtSigned(stats.worstMap.netKp)} ${getKpUnit()}` : ''}
       </div>
     </article>
   `;
@@ -1056,7 +1057,7 @@ export function renderAnalytics(
       })}">
         <span class="role-dot" style="background:${r.color};"></span>
         <span>${escapeHtml(r.label)}</span>
-        <strong class="${r.netKp >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(r.netKp)} KP</strong>
+        <strong class="${r.netKp >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(r.netKp)} ${getKpUnit()}</strong>
         <span class="text-muted">(%${r.winrate})</span>
       </span>
     `
@@ -1150,7 +1151,7 @@ function renderSessionFatigue(matches) {
                     <span class="fatigue-count">${escapeHtml(t('matchesShort', { n: b.matches }))}</span>
                   </div>
                   <div class="fatigue-avg-row">
-                    <strong class="fatigue-avg ${avgCls}">${avgTxt} KP</strong>
+                    <strong class="fatigue-avg ${avgCls}">${avgTxt} ${getKpUnit()}</strong>
                     <span class="fatigue-avg-sub">${escapeHtml(t('fatigueAvgLabel'))}</span>
                   </div>
                   <div class="fatigue-bar-track">
@@ -1158,7 +1159,7 @@ function renderSessionFatigue(matches) {
                   </div>
                   <div class="fatigue-meta">
                     <span>${escapeHtml(t('winRateLabel'))}: <strong>${wrTxt}</strong></span>
-                    <span class="${b.netKp >= 0 ? 'text-green' : 'text-red'}">${hasMatches ? `${fmtSigned(b.netKp)} KP` : '—'}</span>
+                    <span class="${b.netKp >= 0 ? 'text-green' : 'text-red'}">${hasMatches ? `${fmtSigned(b.netKp)} ${getKpUnit()}` : '—'}</span>
                   </div>
                 </article>
               `;
