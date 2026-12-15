@@ -768,19 +768,31 @@ export function computeMapAndAgentStats(matches) {
               ? Math.round(((item.kills + item.assists) / item.deaths) * 100) / 100
               : Math.round((item.kills + item.assists) * 100) / 100
             : null;
+        const winrate =
+          item.wins + item.losses > 0
+            ? Math.round((item.wins / (item.wins + item.losses)) * 100)
+            : 0;
+        const avgKp = item.matches > 0 ? Math.round((item.netKp / item.matches) * 10) / 10 : 0;
+        const conf = item.matches / (item.matches + 8);
+        const kdBonus = kdRatio !== null ? (kdRatio - 1.0) * 8 : 0;
+        const perfScore = Math.round(conf * (avgKp + (winrate - 50) * 0.15 + kdBonus) * 100) / 100;
         return {
           ...item,
-          winrate:
-            item.wins + item.losses > 0
-              ? Math.round((item.wins / (item.wins + item.losses)) * 100)
-              : 0,
-          avgKp: item.matches > 0 ? Math.round((item.netKp / item.matches) * 10) / 10 : 0,
+          winrate,
+          avgKp,
           kdaText,
           kdRatio,
           kdaRatio,
+          perfScore,
         };
       })
-      .sort((a, b) => b.netKp - a.netKp || b.winrate - a.winrate || b.matches - a.matches);
+      .sort(
+        (a, b) =>
+          b.perfScore - a.perfScore ||
+          b.netKp - a.netKp ||
+          b.winrate - a.winrate ||
+          b.matches - a.matches
+      );
 
   const maps = finalize(Array.from(mapAcc.values()));
   const agents = finalize(Array.from(agentAcc.values()));
@@ -792,19 +804,10 @@ export function computeMapAndAgentStats(matches) {
     (m) => !m.agent || m.agent === 'Bilinmiyor' || !m.map || m.map === 'Bilinmiyor'
   ).length;
 
-  const pickEligible = (list) => {
-    const m3 = list.filter((x) => x.matches >= 3);
-    if (m3.length > 0) return m3;
-    const m2 = list.filter((x) => x.matches >= 2);
-    if (m2.length > 0) return m2;
-    return list;
-  };
-
   const pickBest = (list) => {
     const pos = list.filter((x) => x.netKp > 0);
     const base = pos.length > 0 ? pos : list;
-    const pool = pickEligible(base);
-    return pool.length ? pool[0] : null;
+    return base.length ? base[0] : null;
   };
 
   const bestMap = pickBest(knownMaps);
@@ -815,13 +818,20 @@ export function computeMapAndAgentStats(matches) {
     const others = knownMaps.filter((x) => x.name !== bestMap?.name);
     const neg = others.filter((x) => x.netKp < 0);
     const base = neg.length > 0 ? neg : others;
-    const pool = pickEligible(base);
-    if (pool.length > 0) {
-      worstMap = [...pool].sort(
-        (a, b) => a.netKp - b.netKp || a.winrate - b.winrate || b.matches - a.matches
+    if (base.length > 0) {
+      worstMap = [...base].sort(
+        (a, b) => a.perfScore - b.perfScore || a.netKp - b.netKp || b.matches - a.matches
       )[0];
     }
   }
+
+  const mainCandidatesPos = knownAgents.filter((a) => a.matches >= 5 && a.netKp >= 0);
+  const mainCandidatesAll = knownAgents.filter((a) => a.matches >= 5);
+  const mainPool = mainCandidatesPos.length > 0 ? mainCandidatesPos : mainCandidatesAll;
+  const mainAgent =
+    mainPool.length > 0
+      ? [...mainPool].sort((a, b) => b.matches - a.matches || b.netKp - a.netKp)[0]
+      : null;
 
   return {
     maps,
@@ -834,6 +844,7 @@ export function computeMapAndAgentStats(matches) {
     bestMap,
     worstMap,
     bestAgent,
+    mainAgent,
     unknownCount,
   };
 }

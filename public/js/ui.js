@@ -1122,12 +1122,19 @@ export function renderAnalytics(
       <div class="stat-table">
         ${stats.knownAgents
           .map((a) => {
+            const isMain = Boolean(stats.mainAgent && stats.mainAgent.name === a.name);
             return `
           <div class="stat-row">
             <div class="stat-name-col stat-visual-col">
               ${renderAgentAvatar(a.name, a.roleColor || '#66788E', 32)}
               <div>
-                <span class="stat-name">${escapeHtml(a.name)}</span>
+                <div class="agent-name-line">
+                  <span class="stat-name">${escapeHtml(a.name)}</span>${
+                    isMain
+                      ? `<span class="agent-main-badge has-tip" data-tip="${escapeHtml(t('mainAgentTip', { n: a.matches }))}">Main</span>`
+                      : ''
+                  }
+                </div>
                 <span class="stat-sub" style="color:${a.roleColor};">${escapeHtml(a.roleLabel)} • ${a.matches}${
                   a.kdaText
                     ? ` • <span class="has-tip" data-tip="${escapeHtml(t('avgKdaTip', { kda: a.kdaText, kd: a.kdRatio }))}">${escapeHtml(a.kdaText)}</span>`

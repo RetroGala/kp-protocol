@@ -909,11 +909,9 @@ function renderAll() {
       ? 'KP // PROTOCOL — Valorant Günlük KP Takipçisi'
       : 'KP // PROTOCOL — Valorant Daily RR Tracker';
 
-  const langBtn = document.getElementById('btnLangToggle');
-  if (langBtn) {
-    langBtn.querySelectorAll('[data-lang-opt]').forEach((seg) => {
-      seg.classList.toggle('is-active', seg.dataset.langOpt === activeLang);
-    });
+  const langLabel = document.getElementById('langToggleLabel');
+  if (langLabel) {
+    langLabel.textContent = activeLang.toUpperCase();
   }
   applyStaticTranslations();
   renderCloudStatusUi();
@@ -2252,19 +2250,8 @@ function bindEvents() {
   });
 
   // Language Toggle (EN <-> TR)
-  document.getElementById('btnLangToggle').addEventListener('click', (e) => {
-    const clickedOpt = e.target.closest?.('[data-lang-opt]')?.dataset?.langOpt;
-    const cur = getLang();
-    const next =
-      clickedOpt === 'en' || clickedOpt === 'tr'
-        ? clickedOpt === cur
-          ? cur === 'tr'
-            ? 'en'
-            : 'tr'
-          : clickedOpt
-        : cur === 'tr'
-          ? 'en'
-          : 'tr';
+  document.getElementById('btnLangToggle').addEventListener('click', () => {
+    const next = getLang() === 'tr' ? 'en' : 'tr';
     rootState.lang = next;
     setLang(next);
     populateSelects();
