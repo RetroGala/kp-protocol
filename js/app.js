@@ -359,8 +359,8 @@ function renderCloudStatusUi() {
   const sync = getCloudSyncStatus();
   const isTr = getLang() === 'tr';
 
+  const cloudBtn = document.getElementById('btnCloudAuth');
   const dot = document.getElementById('cloudStatusDot');
-  const labelEl = document.getElementById('cloudPillLabel');
   if (dot) {
     dot.className = 'cloud-status-dot';
     if (user) {
@@ -369,16 +369,27 @@ function renderCloudStatusUi() {
       else dot.classList.add('is-synced');
     }
   }
-  if (labelEl) {
+  if (cloudBtn) {
+    cloudBtn.classList.toggle('is-signed-in', Boolean(user));
     if (user) {
       const displayName =
         user.user_metadata?.full_name ||
         user.user_metadata?.name ||
         (user.email || '').split('@')[0];
-      labelEl.textContent = displayName ? String(displayName).slice(0, 14) : t('cloudSyncedLabel');
+      const label = displayName ? `${displayName} — ${t('cloudSyncedLabel')}` : t('cloudSyncedLabel');
+      cloudBtn.title = label;
+      cloudBtn.setAttribute('aria-label', label);
     } else {
-      labelEl.textContent = t('btnCloudSignIn');
+      const signInLabel = t('btnCloudSignIn');
+      cloudBtn.title = signInLabel;
+      cloudBtn.setAttribute('aria-label', signInLabel);
     }
+  }
+
+  const settingsDeleteBtn = document.getElementById('btnDeleteCloudAccountSettings');
+  if (settingsDeleteBtn) {
+    settingsDeleteBtn.disabled = !Boolean(user);
+    settingsDeleteBtn.title = user ? '' : t('btnDeleteCloudNeedSignIn');
   }
 
   const signedOutView = document.getElementById('authSignedOutView');
@@ -1294,10 +1305,19 @@ function openSettingsModal() {
     resyncBtn.title = hasIdentity ? '' : t('btnResyncNeedRiot');
   }
 
-  const hasServerKey = getCloudConfig().hasServerHenrikKey;
+  document.querySelectorAll('#settingsModal details.settings-section').forEach((d) => {
+    d.open = false;
+  });
   const byokDetails = document.getElementById('byokApiDetails');
   if (byokDetails) {
-    byokDetails.open = !hasServerKey;
+    byokDetails.open = false;
+  }
+
+  const settingsDeleteBtn = document.getElementById('btnDeleteCloudAccountSettings');
+  if (settingsDeleteBtn) {
+    const signedIn = Boolean(getCloudUser());
+    settingsDeleteBtn.disabled = !signedIn;
+    settingsDeleteBtn.title = signedIn ? '' : t('btnDeleteCloudNeedSignIn');
   }
 
   document.getElementById('settingsModal').hidden = false;
@@ -1364,7 +1384,7 @@ function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } =
       : stopLossHit
         ? isEn
           ? `🛑 Tilt Guard Triggered (-${todayRule.stopLossLimit} KP Stop-Loss)`
-          : `🛑 Tilt Koruması Tetiklendi (-${todayRule.stopLossLimit} KP Stop-Loss)`
+          : `🛑 Mental Koruması Tetiklendi (-${todayRule.stopLossLimit} KP Stop-Loss)`
         : isEn
           ? `📊 Daily Valorant KP Summary (${todayKey})`
           : `📊 Günlük Valorant KP Özeti (${todayKey})`,
@@ -1415,7 +1435,7 @@ async function checkMilestonesAndNotify(
       new Notification(
         isEn
           ? 'KP // PROTOCOL — Tilt Guard (Stop-Loss)'
-          : 'KP // PROTOCOL — Tilt Koruması (Stop-Loss)',
+          : 'KP // PROTOCOL — Mental Koruması (Stop-Loss)',
         {
           body: isEn
             ? `Today's net KP dropped to ${sum.netKp}. Take a break before queueing again.`
@@ -2571,6 +2591,8 @@ function bindEvents() {
   // Personal API Key Guidance Banner actions
   document.getElementById('btnBannerEnterApiKey')?.addEventListener('click', () => {
     openSettingsModal();
+    const secHenrik = document.getElementById('secHenrikDetails');
+    if (secHenrik) secHenrik.open = true;
     const detailsEl = document.getElementById('byokApiDetails');
     if (detailsEl) detailsEl.open = true;
     const keyEl = document.getElementById('setApiKey');
@@ -2798,7 +2820,7 @@ function bindEvents() {
     }
   });
 
-  document.getElementById('btnDeleteCloudAccount')?.addEventListener('click', async () => {
+  async function handleDeleteCloudAccount(triggerBtn) {
     const user = getCloudUser();
     if (!user) return;
     const isTr = getLang() === 'tr';
@@ -2820,8 +2842,7 @@ function bindEvents() {
       return;
     }
 
-    const btn = document.getElementById('btnDeleteCloudAccount');
-    if (btn) btn.disabled = true;
+    if (triggerBtn) triggerBtn.disabled = true;
     try {
       await deleteCloudAccount();
       lastSyncedUserId = null;
@@ -2833,14 +2854,22 @@ function bindEvents() {
       verifyMessage = '';
       lastServerSnapshotSyncAt = 0;
       lastServerSnapshotIdentity = '';
+      closeModal('settingsModal');
       renderAll();
       document.getElementById('authModal').hidden = false;
       showToast(t('deleteCloudAccountSuccess'), 'success');
     } catch (err) {
       showToast(err?.message || (isTr ? 'Bulut hesabı silinemedi.' : 'Failed to delete cloud account.'), 'error');
     } finally {
-      if (btn) btn.disabled = false;
+      if (triggerBtn) triggerBtn.disabled = !Boolean(getCloudUser());
     }
+  }
+
+  document.getElementById('btnDeleteCloudAccount')?.addEventListener('click', (e) => {
+    handleDeleteCloudAccount(e.currentTarget);
+  });
+  document.getElementById('btnDeleteCloudAccountSettings')?.addEventListener('click', (e) => {
+    handleDeleteCloudAccount(e.currentTarget);
   });
 
   document.getElementById('linkedProvidersList')?.addEventListener('click', async (e) => {

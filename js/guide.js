@@ -9,7 +9,7 @@ function copyForLang(isTr, hasRiot) {
       heroBadge: '30 GÜNLÜK +25 KP PROTOKOLÜ • REHBER',
       heroTitle: 'Tracker.gg sadece geçmişi gösterir — KP // PROTOCOL seni her gün hedefine taşır.',
       heroSub:
-        'Valorant derecelide tilt olup eksiye düşmeni engelleyen günlük +25 KP disiplini, Stop-Loss koruması, hedef rank geri sayımı ve site kapalıyken bile çalışan 3 dakikalık Discord bildirim sistemi.',
+        'Valorant derecelide mentalinin bozulup eksiye düşmeni engelleyen günlük +25 KP disiplini, Stop-Loss koruması, hedef rank geri sayımı ve site kapalıyken bile çalışan 2 dakikalık Discord bildirim sistemi.',
       ctaWatchIntro: '30g Tanıtımı İzle',
       ctaStartNow: hasRiot ? 'Ayarları & API’yi Yönet' : 'Hemen Riot ID Bağla',
       ctaGoCal: 'Takvime Git',
@@ -29,7 +29,7 @@ function copyForLang(isTr, hasRiot) {
           tone: 'amber',
           icon: 'flame',
           title: 'Günlük +25 KP Hedefi & Stop-Loss',
-          desc: 'Her gün net +25 KP hedefini tutturduğunda takvimde yeşil gün ve seri yazılır. Stop-Loss (-30 KP) sınırına inersen sistem tilt olmadan masadan kalkman için uyarır.',
+          desc: 'Her gün net +25 KP hedefini tutturduğunda takvimde yeşil gün ve seri yazılır. Stop-Loss (-30 KP) sınırına inersen sistem mentalin kırılmadan masadan kalkman için uyarır.',
         },
         {
           num: '03',
@@ -58,7 +58,7 @@ function copyForLang(isTr, hasRiot) {
           bullets: [
             'Yeşil (+25 KP hedefi tamam), Amber (+KP), Kırmızı (eksi / Stop-Loss)',
             'Harita arka planlı maç kartları, K/D/A ve anlık KP değişimi',
-            'Duo, Solo, Odaklı veya Tilt gibi tek tık etiketler ve maç notu',
+            'Duo, Solo, Odaklı veya Mental Kırık gibi tek tık etiketler ve maç notu',
           ],
           action: 'go-calendar',
           cta: 'Takvimi Aç',
@@ -171,7 +171,7 @@ function copyForLang(isTr, hasRiot) {
             { ok: true, text: 'Bulut hesabındaki tüm özellikler (kalıcı geçmiş + Ekip)' },
             { ok: true, text: 'Kişisel hızlı API kotası — bekleme / limit sürtünmesi yok' },
             { ok: true, text: '2 dakikada bir otomatik arka plan maç kontrolü' },
-            { ok: true, text: 'Site kapalıyken bile her maç / hedef / Tilt’te Discord raporu' },
+            { ok: true, text: 'Site kapalıyken bile her maç / hedef / Mental Koruması’nda Discord raporu' },
           ],
           action: 'open-settings',
           cta: 'API Anahtarı & Discord Ekle',
