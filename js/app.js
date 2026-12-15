@@ -258,63 +258,6 @@ function updateNotificationControlState() {
   }
 }
 
-function updateAutoSyncControlState() {
-  const keyInput = document.getElementById('setApiKey');
-  const autoSelect = document.getElementById('setAutoSync');
-  const hint = document.getElementById('autoSyncByokHint');
-  const statusEl = document.getElementById('cloudAutoSyncStatus');
-  if (!autoSelect) return;
-  const wasDisabled = autoSelect.disabled;
-  const hasKey = Boolean(keyInput?.value.trim());
-  autoSelect.disabled = !hasKey;
-  if (!hasKey) {
-    autoSelect.value = '0';
-  } else if (wasDisabled && autoSelect.value === '0') {
-    autoSelect.value = '3';
-  }
-  if (hint) hint.hidden = hasKey;
-  syncCustomSelect('setAutoSync');
-
-  if (!statusEl) return;
-  const mins = hasKey ? Number(autoSelect.value) || 0 : 0;
-  if (!hasKey || mins <= 0) {
-    statusEl.hidden = true;
-    statusEl.textContent = '';
-    return;
-  }
-
-  const cloudUser = getCloudUser();
-  if (!cloudUser) {
-    statusEl.hidden = false;
-    statusEl.className = 'cloud-autosync-status is-warn';
-    statusEl.textContent = t('bgSyncNeedCloud');
-    return;
-  }
-
-  const meta = activeProfile()?.bgSyncMeta || {};
-  statusEl.hidden = false;
-  if (meta.lastBgSyncStatus === 'error' || meta.lastBgSyncStatus === 'rate_limited') {
-    statusEl.className = 'cloud-autosync-status is-error';
-    statusEl.textContent = t('bgSyncServerErr').replace(
-      '{err}',
-      meta.lastBgSyncError || meta.lastBgSyncStatus
-    );
-  } else if (meta.lastBgSyncAt) {
-    const dt = new Date(meta.lastBgSyncAt);
-    const when = Number.isNaN(dt.getTime())
-      ? ''
-      : dt.toLocaleString(getLang() === 'en' ? 'en-US' : 'tr-TR', {
-          dateStyle: 'short',
-          timeStyle: 'short',
-        });
-    statusEl.className = 'cloud-autosync-status is-active';
-    statusEl.textContent = t('bgSyncServerLast').replace('{time}', when);
-  } else {
-    statusEl.className = 'cloud-autosync-status is-active';
-    statusEl.textContent = t('bgSyncServerActive');
-  }
-}
-
 // ==================== CLOUD AUTH UI ====================
 function formatAuthError(err, isTr) {
   const code = String(err?.code || '').toLowerCase();
@@ -986,7 +929,7 @@ function renderAll() {
 
   const autoDot = document.getElementById('autoSyncDot');
   if (autoDot) {
-    autoDot.hidden = !(hasPersonalApiKey(profile) && Number(profile.settings.autoSyncMinutes) > 0);
+    autoDot.hidden = !hasPersonalApiKey(profile);
   }
 
   renderProfileMenu(rootState);
@@ -1100,7 +1043,6 @@ function persistAndRender() {
 const CUSTOM_SELECT_CONFIGS = {
   setRegion: { kind: 'region', align: 'right', rounded: false },
   quickRegion: { kind: 'region', align: 'left', rounded: true },
-  setAutoSync: { kind: 'autosync', align: 'left', rounded: false },
 };
 
 function formatCustomOptionHtml(kind, val, rawLabel) {
@@ -1365,21 +1307,6 @@ function openSettingsModal() {
   document.getElementById('setRegion').value = s.region || 'eu';
   document.getElementById('setApiKey').value = s.apiKey || rootState.sharedApiKey || '';
 
-  const hasPersonalKey = hasPersonalApiKey(profile);
-  const savedAuto = Number(s.autoSyncMinutes) || 0;
-  const normalizedAuto = !hasPersonalKey
-    ? 0
-    : savedAuto === 3 || savedAuto === 5 || savedAuto === 10
-      ? savedAuto
-      : savedAuto > 0
-        ? 3
-        : 0;
-  const autoSelectEl = document.getElementById('setAutoSync');
-  if (autoSelectEl) {
-    autoSelectEl.disabled = !hasPersonalKey;
-    autoSelectEl.value = String(normalizedAuto);
-  }
-  updateAutoSyncControlState();
   document.getElementById('setNotifications').checked = Boolean(s.notificationsEnabled);
   updateNotificationControlState();
   setSettingsApiVerifyFeedback('', '');
@@ -2090,7 +2017,7 @@ function setupBackgroundSyncTimer() {
   }
   const profile = activeProfile();
   const canAutoSync = hasPersonalApiKey(profile);
-  const mins = canAutoSync ? Number(profile.settings.autoSyncMinutes) || 0 : 0;
+  const mins = canAutoSync ? 2 : 0;
   if (mins > 0) {
     backgroundSyncTimer = setInterval(() => {
       handleApiSync({ silent: true });
@@ -3553,7 +3480,6 @@ function bindEvents() {
   });
 
   document.getElementById('setApiKey')?.addEventListener('input', () => {
-    updateAutoSyncControlState();
     setSettingsApiVerifyFeedback('', '');
   });
   document.getElementById('btnSettingsPasteApiKey')?.addEventListener('click', async () => {
@@ -3565,7 +3491,6 @@ function bindEvents() {
         const clip = (await navigator.clipboard.readText()).trim();
         if (clip) {
           keyInput.value = clip;
-          updateAutoSyncControlState();
           setSettingsApiVerifyFeedback(
             'busy',
             isTr
@@ -3591,7 +3516,6 @@ function bindEvents() {
     if (!keyInput) return;
     const raw = keyInput.value.trim();
     keyInput.value = raw;
-    updateAutoSyncControlState();
     if (verifyBtn) verifyBtn.disabled = true;
     setSettingsApiVerifyFeedback(
       'busy',
@@ -3606,15 +3530,8 @@ function bindEvents() {
       return;
     }
     lastVerifiedApiKey = res.trimmed;
-    const autoEl = document.getElementById('setAutoSync');
-    if (autoEl && (autoEl.disabled || autoEl.value === '0')) {
-      autoEl.disabled = false;
-      autoEl.value = '3';
-    }
-    updateAutoSyncControlState();
     setSettingsApiVerifyFeedback('ok', formatApiValidationMessage(res, isTr));
   });
-  document.getElementById('setAutoSync')?.addEventListener('change', updateAutoSyncControlState);
   document.getElementById('setDiscordWebhook')?.addEventListener('input', updateDiscordControlState);
   document.getElementById('setDiscordWebhook')?.addEventListener('change', updateDiscordControlState);
 
@@ -3740,13 +3657,7 @@ function bindEvents() {
 
     profile.settings.apiKey = apiKey;
     rootState.sharedApiKey = apiKey;
-
-    const chosenAuto = Number(document.getElementById('setAutoSync').value) || 0;
-    profile.settings.autoSyncMinutes = apiKey
-      ? justConnectedValidKey && chosenAuto === 0
-        ? 3
-        : chosenAuto
-      : 0;
+    profile.settings.autoSyncMinutes = apiKey ? 2 : 0;
     const notifGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
     profile.settings.notificationsEnabled =
       notifGranted && document.getElementById('setNotifications').checked;

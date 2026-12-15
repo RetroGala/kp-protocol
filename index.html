@@ -150,7 +150,7 @@
     <section id="byokNoticeBanner" class="byok-notice-banner" hidden aria-label="Kişisel API Anahtarı Uyarısı">
       <div class="byok-notice-main">
         <span class="icon-slot byok-notice-icon" data-icon="sync"></span>
-        <span class="byok-notice-desc" data-i18n="byokBannerShort">3 dk otomatik senkronizasyon için ücretsiz HenrikDev API anahtarını ekleyebilirsin.</span>
+        <span class="byok-notice-desc" data-i18n="byokBannerShort">2 dk otomatik senkronizasyon için ücretsiz HenrikDev API anahtarını ekleyebilirsin.</span>
       </div>
       <div class="byok-notice-actions">
         <button type="button" id="btnBannerEnterApiKey" class="btn btn-xs btn-secondary">
@@ -417,9 +417,9 @@
             </div>
           </div>
           <details id="byokApiDetails" class="byok-details">
-            <summary class="byok-summary" data-i18n="henrikByokSummary">Kendi Ücretsiz Anahtarını Bağla (3 dk Otomatik Senkronizasyon)</summary>
+            <summary class="byok-summary" data-i18n="henrikByokSummary">Kendi Ücretsiz Anahtarını Bağla (2 dk Otomatik Senkronizasyon)</summary>
             <p class="settings-info" data-i18n="henrikInfo" data-i18n-html="true">
-              Kendi anahtarını eklediğinde maçların <strong>3 dakikada bir otomatik güncellenir</strong> ve paylaşımlı limitlere takılmazsın.
+              Kendi anahtarını eklediğinde maçların <strong>2 dakikada bir otomatik güncellenir</strong> ve paylaşımlı limitlere takılmazsın.
               <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ~30 saniyede ücretsiz alınır.
             </p>
             <div class="api-shortcuts-row">
@@ -469,24 +469,11 @@
 
         <div class="settings-section">
           <h4 class="settings-heading" data-i18n="secAutomation">Otomasyon, Bildirimler &amp; Discord Webhook</h4>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label" for="setAutoSync" data-i18n="lblAutoSync">Arka Plan Otomatik Kontrol</label>
-              <select id="setAutoSync" class="input">
-                <option value="0" data-i18n="optSyncOff">Kapalı (Yalnızca manuel)</option>
-                <option value="3" data-i18n="optSync3">Her 3 dakikada bir (Önerilen)</option>
-                <option value="5" data-i18n="optSync5">Her 5 dakikada bir</option>
-                <option value="10" data-i18n="optSync10">Her 10 dakikada bir</option>
-              </select>
-              <span id="autoSyncByokHint" class="form-hint form-hint-warn" data-i18n="hintAutoSyncByok" hidden>Kişisel HenrikDev API anahtarı girilmeden bu özellik devre dışıdır. Ücretsiz anahtarını eklediğinde 3 dk aralıkla açılır.</span>
-              <div id="cloudAutoSyncStatus" class="cloud-autosync-status" hidden></div>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
-              <input type="url" id="setDiscordWebhook" class="input" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
-              <span class="form-hint" data-i18n="hintDiscordPrivacy">Güvenlik: Webhook yalnızca seçtiğin tek kanala mesaj gönderir; sohbetini okuyamaz ve Discord hesabına erişemez. Bulutta AES-256-GCM ile şifreli saklanır.</span>
-              <span id="discordWebhookGateHint" class="form-hint form-hint-warn" hidden></span>
-            </div>
+          <div class="form-group">
+            <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
+            <input type="url" id="setDiscordWebhook" class="input" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
+            <span class="form-hint" data-i18n="hintDiscordPrivacy">Güvenlik: Webhook yalnızca seçtiğin tek kanala mesaj gönderir; sohbetini okuyamaz ve Discord hesabına erişemez. Bulutta AES-256-GCM ile şifreli saklanır.</span>
+            <span id="discordWebhookGateHint" class="form-hint form-hint-warn" hidden></span>
           </div>
 
           <label id="lblNotificationsRow" class="checkbox-row">
