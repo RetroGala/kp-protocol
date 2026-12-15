@@ -7343,7 +7343,8 @@ body {
   .pub-search-row,
   .icon-action,
   .byok-summary,
-  .modal-close {
+  .modal-close,
+  .lang-toggle {
     cursor: var(--cursor-dot-pointer);
   }
 
@@ -7925,7 +7926,7 @@ body {
   border: 1px solid rgba(56, 189, 248, 0.44);
   background: linear-gradient(160deg, rgba(16, 33, 49, 0.94), rgba(11, 22, 34, 0.96));
   color: var(--text-primary);
-  cursor: pointer;
+  cursor: var(--cursor-dot-pointer, pointer);
   flex-shrink: 0;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 14px rgba(56, 189, 248, 0.16);
   transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
