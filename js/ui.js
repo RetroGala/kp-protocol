@@ -216,7 +216,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
   const todayMatches = matches.filter((m) => m.date === todayKey);
   const today = summarizeDay(todayMatches, settings.dailyGoal, settings.stopLossLimit);
 
-  const streaks = computeStreaks(matches, settings.dailyGoal);
+  const streaks = computeStreaks(matches, settings.dailyGoal, settings.stopLossLimit);
   const monthSum = computeMonthSummary(matches, viewYear, viewMonth, settings);
   const monthName = getMonthName(viewMonth);
 
@@ -307,7 +307,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
             <span class="hero-sub">/ +${settings.dailyGoal} KP</span>
             ${
               streaks.currentStreak > 0
-                ? `<span class="hero-streak-pill" title="${t('kpiBestStreak', { n: streaks.bestStreak })}"><span class="icon-slot" style="width:12px;height:12px;">${ICONS.flame}</span>${t('heroStreakPill', { n: streaks.currentStreak })}</span>`
+                ? `<span class="hero-streak-pill" title="${t('heroStreakTip', { best: streaks.bestStreak })}"><span class="icon-slot" style="width:12px;height:12px;">${ICONS.flame}</span>${t('heroStreakPill', { n: streaks.currentStreak })}</span>`
                 : ''
             }
           </div>
