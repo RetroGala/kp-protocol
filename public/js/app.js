@@ -11,11 +11,8 @@ import { loadValorantAssets } from './assets.js';
 import { initMagneticCursor } from './cursor.js';
 import { openIntroShowcase } from './introShowcase.js';
 import {
-  formatApiValidationMessage,
-  openApiKeyWizard,
-} from './apiKeyWizard.js';
-import {
   enrichMissingMatchesById,
+  formatApiValidationMessage,
   sendDiscordImage,
   sendDiscordWebhook,
   syncFromHenrikApi,
@@ -152,38 +149,6 @@ function setSettingsApiVerifyFeedback(kind = '', msg = '') {
   el.hidden = false;
   el.className = `api-verify-msg is-${kind}`;
   el.innerHTML = `<span class="icon-slot">${icon}</span><span>${msg}</span>`;
-}
-
-function openApiKeyWizardForActiveProfile() {
-  const profile = activeProfile();
-  const curKey = (profile?.settings?.apiKey || rootState.sharedApiKey || '').trim();
-  const region = profile?.settings?.region || 'eu';
-  openApiKeyWizard({
-    currentKey: curKey,
-    region,
-    onVerified: (validKey) => {
-      const p = activeProfile();
-      lastVerifiedApiKey = validKey;
-      p.settings.apiKey = validKey;
-      rootState.sharedApiKey = validKey;
-      if (!p.settings.autoSyncMinutes || Number(p.settings.autoSyncMinutes) === 0) {
-        p.settings.autoSyncMinutes = 3;
-      }
-      const keyInput = document.getElementById('setApiKey');
-      if (keyInput) keyInput.value = validKey;
-      const autoEl = document.getElementById('setAutoSync');
-      if (autoEl) autoEl.value = String(p.settings.autoSyncMinutes || 3);
-      updateAutoSyncControlState();
-      setSettingsApiVerifyFeedback('ok', formatApiValidationMessage({ ok: true, code: 'VALID' }, getLang() === 'tr'));
-      byokBannerDismissed = true;
-      persistAndRender();
-      setupBackgroundSyncTimer();
-      showToast(formatApiValidationMessage({ ok: true, code: 'VALID' }, getLang() === 'tr'), 'success');
-      if (p.settings.riotName && p.settings.riotTag) {
-        handleApiSync({ silent: true });
-      }
-    },
-  });
 }
 
 function activeProfile() {
@@ -2234,11 +2199,14 @@ function bindEvents() {
     dismissedBannerLevel = null;
     persistAndRender();
 
-    openApiKeyWizardForActiveProfile();
+    openSettingsModal();
+    const detailsEl = document.getElementById('byokApiDetails');
+    if (detailsEl) detailsEl.open = true;
+    document.getElementById('setApiKey')?.focus();
     showToast(
       isTr
-        ? `${rName}#${rTag} kaydedildi! 30 saniyelik rehberle ücretsiz HenrikDev anahtarını bağlayabilirsin.`
-        : `${rName}#${rTag} saved! Connect your free HenrikDev key in 30 seconds to auto-sync.`,
+        ? `${rName}#${rTag} kaydedildi! Maçları otomatik çekmek için ücretsiz HenrikDev anahtarını ekleyebilirsin.`
+        : `${rName}#${rTag} saved! Add your free HenrikDev key to sync matches automatically.`,
       'info'
     );
   });
@@ -2613,10 +2581,6 @@ function bindEvents() {
   });
 
   // Personal API Key Guidance Banner actions
-  document.getElementById('btnBannerOpenWizard')?.addEventListener('click', () => {
-    openApiKeyWizardForActiveProfile();
-  });
-
   document.getElementById('btnBannerEnterApiKey')?.addEventListener('click', () => {
     openSettingsModal();
     const detailsEl = document.getElementById('byokApiDetails');
@@ -2766,7 +2730,7 @@ function bindEvents() {
   });
 
   document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
-    if (backdrop.id === 'introShowcaseModal' || backdrop.id === 'apiKeyWizardModal') return;
+    if (backdrop.id === 'introShowcaseModal') return;
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) backdrop.hidden = true;
     });
@@ -2774,10 +2738,7 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (
-        !document.getElementById('apiKeyWizardModal')?.hidden ||
-        !document.getElementById('introShowcaseModal')?.hidden
-      ) {
+      if (!document.getElementById('introShowcaseModal')?.hidden) {
         return;
       }
       const popoverOpen =
@@ -3432,8 +3393,6 @@ function bindEvents() {
         switchView('squad');
       } else if (action === 'open-settings') {
         openSettingsModal();
-      } else if (action === 'open-api-wizard') {
-        openApiKeyWizardForActiveProfile();
       } else if (action === 'open-cloud') {
         openAuthModal();
       }
@@ -3617,9 +3576,6 @@ function bindEvents() {
   document.getElementById('setApiKey')?.addEventListener('input', () => {
     updateAutoSyncControlState();
     setSettingsApiVerifyFeedback('', '');
-  });
-  document.getElementById('btnOpenApiWizardFromSettings')?.addEventListener('click', () => {
-    openApiKeyWizardForActiveProfile();
   });
   document.getElementById('btnSettingsPasteApiKey')?.addEventListener('click', async () => {
     const keyInput = document.getElementById('setApiKey');
