@@ -311,8 +311,8 @@ export async function computeAndBuildServerSnapshot({
     ? Math.max(-720, Math.min(840, Number(tzOffsetMinutes)))
     : -180;
 
-  const goal = Math.max(5, Math.min(200, Number(dailyGoal) || 25));
-  const stopLoss = Math.max(10, Math.min(200, Math.abs(Number(stopLossLimit) || 30)));
+  const goal = Math.max(20, Math.min(200, Math.round(Number(dailyGoal) || 25)));
+  const stopLoss = Math.max(10, Math.min(30, Math.round(Math.abs(Number(stopLossLimit) || 30))));
   const tgtRank = Math.max(3, Math.min(27, Number(targetRankId) || 21));
 
   const nameEnc = encodeURIComponent(cleanName);

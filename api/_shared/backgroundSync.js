@@ -461,8 +461,8 @@ async function processSingleAccount(acc) {
     const todayLosses = combinedToday.filter((m) => m.result === 'loss').length;
     const todayCount = combinedToday.length;
 
-    const dailyGoal = Math.max(5, Math.min(200, Number(settings.dailyGoal) || 25));
-    const stopLossLimit = Math.max(10, Math.min(200, Math.abs(Number(settings.stopLossLimit) || 30)));
+    const dailyGoal = Math.max(20, Math.min(200, Math.round(Number(settings.dailyGoal) || 25)));
+    const stopLossLimit = Math.max(10, Math.min(30, Math.round(Math.abs(Number(settings.stopLossLimit) || 30))));
     const newTodayMatches = newMatches.filter((m) => m.date_key === todayKey);
 
     const settingsPatch = {

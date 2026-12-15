@@ -126,6 +126,13 @@ export const DAYS_FULL_EN = [
   'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
 ];
 
+export const PROTOCOL_LIMITS = {
+  DAILY_GOAL_MIN: 20,
+  DAILY_GOAL_MAX: 200,
+  STOP_LOSS_MIN: 10,
+  STOP_LOSS_MAX: 30,
+};
+
 export const DEFAULT_SETTINGS = {
   dailyGoal: 25,
   stopLossLimit: 30,
@@ -152,6 +159,24 @@ export const DEFAULT_SETTINGS = {
   lastDiscordMatchId: null,
   challengeStartDate: null,
 };
+
+export function clampDailyGoal(value, fallback = DEFAULT_SETTINGS.dailyGoal) {
+  const num = Number(value);
+  const base = Number.isFinite(num) && num > 0 ? Math.round(num) : fallback;
+  return Math.max(
+    PROTOCOL_LIMITS.DAILY_GOAL_MIN,
+    Math.min(PROTOCOL_LIMITS.DAILY_GOAL_MAX, base)
+  );
+}
+
+export function clampStopLossLimit(value, fallback = DEFAULT_SETTINGS.stopLossLimit) {
+  const num = Number(value);
+  const base = Number.isFinite(num) && num !== 0 ? Math.round(Math.abs(num)) : fallback;
+  return Math.max(
+    PROTOCOL_LIMITS.STOP_LOSS_MIN,
+    Math.min(PROTOCOL_LIMITS.STOP_LOSS_MAX, base)
+  );
+}
 
 export function getRankById(id) {
   return RANKS.find((r) => r.id === Number(id)) || RANKS[16];

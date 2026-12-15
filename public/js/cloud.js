@@ -1,7 +1,7 @@
 // Supabase Cloud Auth + PostgreSQL Sync helper module.
 // Uses pinned @supabase/supabase-js ESM build and gracefully degrades when offline/unconfigured.
 
-import { DEFAULT_SETTINGS } from './constants.js';
+import { DEFAULT_SETTINGS, clampDailyGoal, clampStopLossLimit } from './constants.js';
 import { getLang } from './i18n.js';
 
 const trEn = (tr, en) => (getLang() === 'tr' ? tr : en);
@@ -483,6 +483,8 @@ export async function pullCloudState(userId) {
 
     const mergedSettings = {
       ...accountSettings,
+      dailyGoal: clampDailyGoal(accountSettings.dailyGoal),
+      stopLossLimit: clampStopLossLimit(accountSettings.stopLossLimit),
       riotName: acc.riot_name || acc.settings?.riotName || '',
       riotTag: acc.riot_tag || acc.settings?.riotTag || '',
       region: acc.region || acc.settings?.region || 'eu',
@@ -886,8 +888,8 @@ export async function syncServerSnapshot({
       riotName,
       riotTag,
       region,
-      dailyGoal,
-      stopLossLimit,
+      dailyGoal: clampDailyGoal(dailyGoal),
+      stopLossLimit: clampStopLossLimit(stopLossLimit),
       targetRankId,
       slug,
       isPublic,
@@ -931,8 +933,8 @@ export async function checkRiotVerification({
     '/api/verify-riot',
     {
       action: 'check',
-      dailyGoal,
-      stopLossLimit,
+      dailyGoal: clampDailyGoal(dailyGoal),
+      stopLossLimit: clampStopLossLimit(stopLossLimit),
       targetRankId,
       slug,
       challengeStartDate,
@@ -959,8 +961,8 @@ export async function resetVerifiedChallenge({
       riotName,
       riotTag,
       region,
-      dailyGoal,
-      stopLossLimit,
+      dailyGoal: clampDailyGoal(dailyGoal),
+      stopLossLimit: clampStopLossLimit(stopLossLimit),
       targetRankId,
       isPublic: Boolean(isPublic),
     },

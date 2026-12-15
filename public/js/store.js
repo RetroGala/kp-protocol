@@ -1,7 +1,14 @@
 // LocalStorage v2 multi-profile store + KPI, Streak, Tilt Guard, Target Rank Planner,
 // Map/Agent analytics, and Time-of-Day / Weekday / Tag Insights engine.
 
-import { DEFAULT_SETTINGS, MATCH_TAGS, RANKS, getAgentRole } from './constants.js';
+import {
+  DEFAULT_SETTINGS,
+  MATCH_TAGS,
+  RANKS,
+  clampDailyGoal,
+  clampStopLossLimit,
+  getAgentRole,
+} from './constants.js';
 import { createDemoMatches, formatDateKey } from './demoData.js';
 import { getRoleLabel, t } from './i18n.js';
 
@@ -33,6 +40,8 @@ export function getTodayKey() {
 function makeProfile(id, label, { settings = {}, matches = [], isDemoMode = false } = {}) {
   const profileSettings = { ...DEFAULT_SETTINGS, ...settings };
   delete profileSettings.rsoVerified;
+  profileSettings.dailyGoal = clampDailyGoal(profileSettings.dailyGoal);
+  profileSettings.stopLossLimit = clampStopLossLimit(profileSettings.stopLossLimit);
   if (!profileSettings.challengeStartDate) {
     profileSettings.challengeStartDate = getTodayKey();
   }
@@ -57,6 +66,11 @@ export function loadRootState() {
         const hadMissingChallengeDate = parsed.profiles.some(
           (p) => !p?.settings?.challengeStartDate
         );
+        const hadOutOfBoundsLimits = parsed.profiles.some(
+          (p) =>
+            Number(p?.settings?.dailyGoal) !== clampDailyGoal(p?.settings?.dailyGoal) ||
+            Number(p?.settings?.stopLossLimit) !== clampStopLossLimit(p?.settings?.stopLossLimit)
+        );
         const profiles = parsed.profiles.map((p, idx) =>
           makeProfile(p.id || `prof_${idx + 1}`, p.label || `Hesap ${idx + 1}`, {
             settings: {
@@ -78,7 +92,9 @@ export function loadRootState() {
           activeProfileId: activeId,
           profiles,
         };
-        if (hadRsoState || hadMissingChallengeDate) saveRootState(state, { skipCloudSync: true });
+        if (hadRsoState || hadMissingChallengeDate || hadOutOfBoundsLimits) {
+          saveRootState(state, { skipCloudSync: true });
+        }
         return state;
       }
 
@@ -346,7 +362,8 @@ export function summarizeDay(matches, dailyGoal, stopLossLimit) {
 
 export function computeStreaks(matches, dailyGoal = 25, stopLossLimit = 30) {
   const byDate = groupMatchesByDate(matches);
-  const stopThreshold = -Math.abs(Number(stopLossLimit) || 30);
+  const goal = clampDailyGoal(dailyGoal);
+  const stopThreshold = -clampStopLossLimit(stopLossLimit);
   const sortedDates = Array.from(byDate.keys()).sort();
 
   let currentStreak = 0;
@@ -363,7 +380,7 @@ export function computeStreaks(matches, dailyGoal = 25, stopLossLimit = 30) {
     totalPlayedDays += 1;
     const netKp = list.reduce((s, m) => s + (Number(m.kp) || 0), 0);
 
-    if (netKp >= dailyGoal) totalGoalDays += 1;
+    if (netKp >= goal) totalGoalDays += 1;
     if (netKp > 0) totalPositiveDays += 1;
 
     if (netKp > stopThreshold) {
@@ -393,7 +410,9 @@ export function computeTiltStatus(matches, settings) {
     .filter((m) => m.date === todayKey)
     .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 
-  const summary = summarizeDay(todayMatches, settings.dailyGoal, settings.stopLossLimit);
+  const goal = clampDailyGoal(settings?.dailyGoal);
+  const stopLoss = clampStopLossLimit(settings?.stopLossLimit);
+  const summary = summarizeDay(todayMatches, goal, stopLoss);
 
   let consecutiveLosses = 0;
   for (let i = todayMatches.length - 1; i >= 0; i--) {
@@ -401,7 +420,7 @@ export function computeTiltStatus(matches, settings) {
     else break;
   }
 
-  const stopLossThreshold = -Math.abs(Number(settings.stopLossLimit) || 30);
+  const stopLossThreshold = -stopLoss;
 
   if (summary.count > 0 && summary.netKp <= stopLossThreshold) {
     return {
@@ -708,7 +727,7 @@ export function computeTargetRankPlan(settings, matches) {
   const rawTargetId = Number(settings.targetRankId) || 21;
   const targetId = Math.max(curId, rawTargetId);
   const curKp = Math.max(0, Number(settings.currentKp) || 0);
-  const dailyGoal = Math.max(1, Number(settings.dailyGoal) || 25);
+  const dailyGoal = clampDailyGoal(settings.dailyGoal);
 
   const currentRank = RANKS.find((r) => r.id === curId) || RANKS[16];
   const targetRank = RANKS.find((r) => r.id === rawTargetId) || RANKS[18];
@@ -1021,8 +1040,8 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
     : (matches || []).filter((m) => m && m.source !== 'demo')
   ).filter((m) => m?.date && m.date >= startDate);
 
-  const dailyGoal = Math.max(1, Number(settings?.dailyGoal) || 25);
-  const stopLossLimit = Math.max(10, Math.abs(Number(settings?.stopLossLimit) || 30));
+  const dailyGoal = clampDailyGoal(settings?.dailyGoal);
+  const stopLossLimit = clampStopLossLimit(settings?.stopLossLimit);
   const streaks = computeStreaks(list, dailyGoal, stopLossLimit);
 
   // Track peak cumulative net KP climb since challenge start date
@@ -1115,8 +1134,8 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
 export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic = false } = {}) {
   const s = profile?.settings || {};
   const realMatches = (profile?.matches || []).filter((m) => m && m.source !== 'demo');
-  const dailyGoal = Math.max(1, Number(s.dailyGoal) || 25);
-  const stopLossLimit = Math.max(10, Math.abs(Number(s.stopLossLimit) || 30));
+  const dailyGoal = clampDailyGoal(s.dailyGoal);
+  const stopLossLimit = clampStopLossLimit(s.stopLossLimit);
   const byDate = groupMatchesByDate(realMatches);
 
   const now = new Date();

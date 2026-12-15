@@ -5,6 +5,8 @@ import {
   MATCH_TAGS,
   RANKS,
   REGIONS,
+  clampDailyGoal,
+  clampStopLossLimit,
   getRankById,
 } from './constants.js';
 import { loadValorantAssets } from './assets.js';
@@ -777,8 +779,8 @@ async function syncPublicSnapshotInBackground({ ensureCreated = false, force = f
       riotName,
       riotTag,
       region,
-      dailyGoal: Number(s.dailyGoal) || 25,
-      stopLossLimit: Number(s.stopLossLimit) || 30,
+      dailyGoal: clampDailyGoal(s.dailyGoal),
+      stopLossLimit: clampStopLossLimit(s.stopLossLimit),
       targetRankId: Number(s.targetRankId) || 21,
       slug: myPublicSnapshot?.slug || '',
       isPublic: Boolean(myPublicSnapshot?.is_verified && myPublicSnapshot?.is_public),
@@ -1365,8 +1367,8 @@ function handleDeleteProfileById(profileId) {
 function openSettingsModal() {
   const profile = activeProfile();
   const s = profile.settings;
-  document.getElementById('setDailyGoal').value = s.dailyGoal;
-  document.getElementById('setStopLoss').value = s.stopLossLimit;
+  document.getElementById('setDailyGoal').value = clampDailyGoal(s.dailyGoal);
+  document.getElementById('setStopLoss').value = clampStopLossLimit(s.stopLossLimit);
   renderSettingsRankCards(profile, s.targetRankId || 21);
   closeRankPopovers();
   document.getElementById('setProfileName').value = profile.label || '';
@@ -2193,10 +2195,7 @@ function bindEvents() {
     const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
     const canUseServerKey = getCloudConfig().hasServerHenrikKey;
     const nextRegion = document.getElementById('quickRegion')?.value || 'eu';
-    const nextGoal = Math.max(
-      5,
-      Number(document.getElementById('quickDailyGoal')?.value) || 25
-    );
+    const nextGoal = clampDailyGoal(document.getElementById('quickDailyGoal')?.value);
 
     if (apiKey || canUseServerKey) {
       const prevSettings = { ...profile.settings };
@@ -2502,7 +2501,7 @@ function bindEvents() {
     cancelAutoResume();
     const prof = createProfile(rootState, label, { withDemo: false });
     prof.settings.currentKp = 0;
-    prof.settings.dailyGoal = Math.max(5, Number(document.getElementById('newProfGoal').value) || 25);
+    prof.settings.dailyGoal = clampDailyGoal(document.getElementById('newProfGoal').value);
     prof.settings.riotName = rName;
     prof.settings.riotTag = rTag;
 
@@ -3231,8 +3230,8 @@ function bindEvents() {
         renderAll();
         try {
           const checkRes = await checkRiotVerification({
-            dailyGoal: Number(s.dailyGoal) || 25,
-            stopLossLimit: Number(s.stopLossLimit) || 30,
+            dailyGoal: clampDailyGoal(s.dailyGoal),
+            stopLossLimit: clampStopLossLimit(s.stopLossLimit),
             targetRankId: Number(s.targetRankId) || 21,
             challengeStartDate: s.challengeStartDate || '',
             resetChallenge,
@@ -3287,8 +3286,8 @@ function bindEvents() {
             riotName: s.riotName || '',
             riotTag: s.riotTag || '',
             region: s.region || 'eu',
-            dailyGoal: Number(s.dailyGoal) || 25,
-            stopLossLimit: Number(s.stopLossLimit) || 30,
+            dailyGoal: clampDailyGoal(s.dailyGoal),
+            stopLossLimit: clampStopLossLimit(s.stopLossLimit),
             targetRankId: Number(s.targetRankId) || 21,
             isPublic: Boolean(myPublicSnapshot?.is_public),
             userApiKey: s.apiKey || rootState.sharedApiKey || '',
@@ -3823,8 +3822,8 @@ function bindEvents() {
     const profLabel = document.getElementById('setProfileName').value.trim();
     if (profLabel) profile.label = profLabel;
 
-    profile.settings.dailyGoal = Math.max(5, Number(document.getElementById('setDailyGoal').value) || 25);
-    profile.settings.stopLossLimit = Math.max(10, Math.abs(Number(document.getElementById('setStopLoss').value) || 30));
+    profile.settings.dailyGoal = clampDailyGoal(document.getElementById('setDailyGoal').value);
+    profile.settings.stopLossLimit = clampStopLossLimit(document.getElementById('setStopLoss').value);
     profile.settings.targetRankId = Number(document.getElementById('setTargetRankValue')?.value) || profile.settings.targetRankId || 21;
     profile.settings.riotName = nextName;
     profile.settings.riotTag = nextTag;
