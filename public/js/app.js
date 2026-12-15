@@ -68,6 +68,7 @@ import {
   computeTiltStatus,
   createProfile,
   deleteProfile,
+  filterMatchesToRecentSeasons,
   getActiveProfile,
   getTodayKey,
   loadRootState,
@@ -103,7 +104,6 @@ let currentView = 'calendar';
 let viewYear = now.getFullYear();
 let viewMonth = now.getMonth();
 let selectedDate = getTodayKey();
-let analyticsScope = 'month';
 let selectedSeason = 'all';
 let dismissedBannerLevel = null;
 const BYOK_BANNER_DISMISSED_KEY = 'kp_byok_banner_dismissed_v1';
@@ -986,7 +986,6 @@ function renderAll() {
   } else if (currentView === 'analytics') {
     renderWeeklySummary(profile);
     renderAnalytics(profile, viewYear, viewMonth, {
-      scope: analyticsScope,
       selectedSeason,
       autoResumeState,
       hasPersonalApi: hasPersonalApiKey(profile),
@@ -1660,10 +1659,11 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
       }
     }
 
+    const recentPool = filterMatchesToRecentSeasons(profile.matches, 2).filteredMatches;
     const existingKnownMatchIds = profile.matches
       .filter((m) => m.source === 'api' && m.matchId)
       .map((m) => m.matchId);
-    const existingMissingMatchIds = profile.matches
+    const existingMissingMatchIds = recentPool
       .filter(isApiMatchIncomplete)
       .map((m) => m.matchId);
     const unavailableMatchIds = profile.matches
@@ -1902,7 +1902,8 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
     }
   }
 
-  const missingMatches = profile.matches
+  const recentPool = filterMatchesToRecentSeasons(profile.matches, 2).filteredMatches;
+  const missingMatches = recentPool
     .filter(isApiMatchIncomplete)
     .sort(
       (a, b) =>
@@ -2456,7 +2457,6 @@ function bindEvents() {
         profile: activeProfile(),
         viewYear,
         viewMonth,
-        scope: analyticsScope,
         selectedSeason,
       });
       if (sharePreviewUrl) URL.revokeObjectURL(sharePreviewUrl);
@@ -2685,30 +2685,6 @@ function bindEvents() {
     viewMonth = dt.getMonth();
     selectedDate = getTodayKey();
     renderAll();
-  });
-
-  const switchToMonthScope = (delta) => {
-    if (analyticsScope !== 'month' || selectedSeason !== 'all') {
-      analyticsScope = 'month';
-      selectedSeason = 'all';
-      document.querySelectorAll('[data-scope]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.scope === 'month');
-      });
-    }
-    shiftMonth(delta);
-  };
-  document.getElementById('btnAnalyticsPrevMonth').addEventListener('click', () => switchToMonthScope(-1));
-  document.getElementById('btnAnalyticsNextMonth').addEventListener('click', () => switchToMonthScope(1));
-
-  document.querySelectorAll('[data-scope]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      analyticsScope = btn.dataset.scope;
-      selectedSeason = 'all';
-      document.querySelectorAll('[data-scope]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.scope === analyticsScope);
-      });
-      renderAll();
-    });
   });
 
   const anaSubTabs = document.getElementById('analyticsSubTabs');

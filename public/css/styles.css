@@ -3599,6 +3599,39 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 /* ==================== SLEEK SEASON PILL & POPOVER ==================== */
+.analytics-season-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.season-info-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 25, 35, 0.72);
+  color: var(--text-muted);
+  font-family: Georgia, serif;
+  font-size: 11px;
+  font-weight: 700;
+  font-style: italic;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.season-info-badge:hover,
+.season-info-badge:focus-visible {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: var(--cyan);
+  background: rgba(56, 189, 248, 0.12);
+  outline: none;
+}
+
 .season-menu-wrap {
   position: relative;
 }
@@ -6438,18 +6471,15 @@ body {
 
   /* Analytics, Charts & Stat Tables */
   .analytics-header-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-  }
-  .analytics-header-bar .month-nav {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .analytics-right-controls {
-    width: 100%;
+    flex-direction: row;
+    align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
+    gap: 8px;
+  }
+  .analytics-right-controls {
+    width: auto;
+    justify-content: flex-end;
     gap: 8px;
   }
   .analytics-subtabs {
