@@ -770,3 +770,38 @@ export async function sendDiscordImage({ webhookUrl, blob, filename, content = '
     throw new Error(`Discord Webhook hatası (${res.status})`);
   }
 }
+
+/**
+ * Validates a personal HenrikDev API key locally (format/prefix/whitespace)
+ * and against a lightweight authenticated HenrikDev endpoint (/valorant/v1/status).
+ */
+export async function validateHenrikApiKey(rawKey, { region = 'eu' } = {}) {
+  const trimmed = String(rawKey || '').trim();
+  if (!trimmed) {
+    return { ok: false, code: 'EMPTY', trimmed: '' };
+  }
+  if (/\s/.test(trimmed)) {
+    return { ok: false, code: 'WHITESPACE', trimmed };
+  }
+  if (!/^HDEV-[A-Za-z0-9-]{20,}$/.test(trimmed)) {
+    return { ok: false, code: 'FORMAT', trimmed };
+  }
+
+  const safeRegion = encodeURIComponent((region || 'eu').trim() || 'eu');
+  try {
+    await henrikFetch(`/valorant/v1/status/${safeRegion}`, trimmed, {
+      allowServerKey: false,
+    });
+    return { ok: true, code: 'VALID', trimmed };
+  } catch (err) {
+    if (err instanceof HenrikHttpError) {
+      if (err.status === 401 || err.status === 403) {
+        return { ok: false, code: 'UNAUTHORIZED', trimmed };
+      }
+      if (err.status === 429) {
+        return { ok: true, code: 'RATE_LIMITED', trimmed };
+      }
+    }
+    return { ok: false, code: 'NETWORK', trimmed, message: err?.message || '' };
+  }
+}

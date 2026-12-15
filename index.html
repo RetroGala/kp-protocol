@@ -181,13 +181,13 @@
         </div>
       </div>
       <div class="byok-notice-actions">
-        <a id="btnBannerGetApiKey" href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
-          <span class="icon-slot" data-icon="externalLink"></span>
-          <span data-i18n="byokBannerBtnGet">Ücretsiz API Al</span>
-        </a>
+        <button type="button" id="btnBannerOpenWizard" class="btn btn-sm btn-api-shortcut">
+          <span class="icon-slot" data-icon="sparkles"></span>
+          <span data-i18n="byokBannerBtnGet">30sn Rehberle Bağla</span>
+        </button>
         <button type="button" id="btnBannerEnterApiKey" class="btn btn-sm btn-secondary">
           <span class="icon-slot" data-icon="settings"></span>
-          <span data-i18n="byokBannerBtnEnter">Anahtarımı Gir</span>
+          <span data-i18n="byokBannerBtnEnter">Ayarlarda Gir</span>
         </button>
         <button type="button" id="btnDismissByokBanner" class="btn btn-icon-sm btn-ghost" aria-label="Kapat">
           <span class="icon-slot" data-icon="close"></span>
@@ -470,27 +470,52 @@
             </div>
           </div>
           <details id="byokApiDetails" class="byok-details" open>
-            <summary class="byok-summary" data-i18n="henrikByokSummary">Kendi API Anahtarını Kullan (İsteğe Bağlı / Gelişmiş)</summary>
+            <summary class="byok-summary" data-i18n="henrikByokSummary">Kendi Ücretsiz Anahtarını Bağla (3 dk Otomatik Senkronizasyon)</summary>
             <p class="settings-info" data-i18n="henrikInfo" data-i18n-html="true">
-              Valorant dereceli maçlarını ve anlık KP durumunu otomatik çekmek için
-              <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ücretsiz bir API anahtarı alabilirsin. Anahtar yalnızca kendi tarayıcında saklanır.
+              Kendi anahtarını eklediğinde maçların <strong>3 dakikada bir otomatik güncellenir</strong> ve paylaşımlı limitlere takılmazsın.
+              <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ~30 saniyede ücretsiz alınır.
             </p>
+            <div class="api-stickpoints-box">
+              <span class="icon-slot" data-icon="warning"></span>
+              <div class="api-stickpoints-copy" data-i18n="apiStickPointsHtml" data-i18n-html="true">
+                <strong>Dikkat Edilecek 3 Nokta:</strong> (1) Panele girerken Discord ile giriş yap ve HenrikDev Discord sunucusunda bulun • (2) Seçeneklerden ücretsiz <strong>"Basic"</strong> anahtarı oluştur • (3) <code>HDEV-</code> ile başlayan kodu kopyala.
+              </div>
+            </div>
             <div class="api-shortcuts-row">
+              <button type="button" id="btnOpenApiWizardFromSettings" class="btn btn-sm btn-primary">
+                <span class="icon-slot" data-icon="sparkles"></span>
+                <span data-i18n="btnOpenApiWizard">30sn Görsel Rehber</span>
+              </button>
+              <a href="https://discord.com/invite/X3GaVkX2YN" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
+                <span class="icon-slot" data-icon="discord"></span>
+                <span data-i18n="btnDiscordServer">Discord Sunucusu</span>
+              </a>
               <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
                 <span class="icon-slot" data-icon="externalLink"></span>
-                <span data-i18n="btnGetApiKey">HenrikDev API Anahtarı Al</span>
-              </a>
-              <a href="https://discord.com/invite/X3GaVkX2YN" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
-                <span class="icon-slot" data-icon="externalLink"></span>
-                <span data-i18n="btnDiscordKey">Discord (#get-a-key)</span>
+                <span data-i18n="btnGetApiKey">HenrikDev Panelini Aç</span>
               </a>
               <a href="https://docs.henrikdev.xyz" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">
                 <span data-i18n="btnApiDocs">Dokümantasyon</span>
               </a>
             </div>
             <div class="form-group">
-              <label class="form-label" for="setApiKey" data-i18n="lblApiKey">HenrikDev API Anahtarı</label>
-              <input type="password" id="setApiKey" class="input" placeholder="HDEV-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" />
+              <label class="form-label" for="setApiKey" data-i18n="lblApiKey">HenrikDev Anahtarın (HDEV-...)</label>
+              <div class="api-input-group">
+                <input type="password" id="setApiKey" class="input" placeholder="HDEV-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false" />
+                <button type="button" id="btnSettingsPasteApiKey" class="btn btn-sm btn-secondary">
+                  <span class="icon-slot" data-icon="copy"></span>
+                  <span data-i18n="btnPasteKey">Yapıştır</span>
+                </button>
+                <button type="button" id="btnSettingsVerifyApiKey" class="btn btn-sm btn-api-shortcut">
+                  <span class="icon-slot" data-icon="check"></span>
+                  <span data-i18n="btnVerifyKey">Doğrula</span>
+                </button>
+              </div>
+              <div class="api-trust-note">
+                <span class="icon-slot" data-icon="shield"></span>
+                <span data-i18n="apiTrustNote">Bu anahtar yalnızca herkese açık maç geçmişini okumaya yarar; Riot şifreni veya hesap bilgilerini içermez.</span>
+              </div>
+              <p id="settingsApiVerifyMsg" class="api-verify-msg" hidden></p>
             </div>
           </details>
           <div id="settingsCloudRow" class="settings-cloud-row">
@@ -779,6 +804,9 @@
 
   <!-- MODAL: 30-Day Climb Cinematic Intro Showcase -->
   <div id="introShowcaseModal" class="modal-backdrop intro-backdrop" hidden></div>
+
+  <!-- MODAL: 3-Step Visual HenrikDev API Key Wizard -->
+  <div id="apiKeyWizardModal" class="modal-backdrop apiwiz-backdrop" hidden></div>
 
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>

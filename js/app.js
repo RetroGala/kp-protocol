@@ -11,10 +11,15 @@ import { loadValorantAssets } from './assets.js';
 import { initMagneticCursor } from './cursor.js';
 import { openIntroShowcase } from './introShowcase.js';
 import {
+  formatApiValidationMessage,
+  openApiKeyWizard,
+} from './apiKeyWizard.js';
+import {
   enrichMissingMatchesById,
   sendDiscordImage,
   sendDiscordWebhook,
   syncFromHenrikApi,
+  validateHenrikApiKey,
 } from './api.js';
 import {
   applyStaticTranslations,
@@ -131,6 +136,55 @@ let verifyBusy = false;
 let verifyMessage = '';
 let lastServerSnapshotSyncAt = 0;
 let lastServerSnapshotIdentity = '';
+let lastVerifiedApiKey = '';
+
+function setSettingsApiVerifyFeedback(kind = '', msg = '') {
+  const el = document.getElementById('settingsApiVerifyMsg');
+  if (!el) return;
+  if (!msg) {
+    el.hidden = true;
+    el.textContent = '';
+    el.className = 'api-verify-msg';
+    return;
+  }
+  const icon =
+    kind === 'ok' ? ICONS.check : kind === 'err' ? ICONS.warning : ICONS.sync;
+  el.hidden = false;
+  el.className = `api-verify-msg is-${kind}`;
+  el.innerHTML = `<span class="icon-slot">${icon}</span><span>${msg}</span>`;
+}
+
+function openApiKeyWizardForActiveProfile() {
+  const profile = activeProfile();
+  const curKey = (profile?.settings?.apiKey || rootState.sharedApiKey || '').trim();
+  const region = profile?.settings?.region || 'eu';
+  openApiKeyWizard({
+    currentKey: curKey,
+    region,
+    onVerified: (validKey) => {
+      const p = activeProfile();
+      lastVerifiedApiKey = validKey;
+      p.settings.apiKey = validKey;
+      rootState.sharedApiKey = validKey;
+      if (!p.settings.autoSyncMinutes || Number(p.settings.autoSyncMinutes) === 0) {
+        p.settings.autoSyncMinutes = 3;
+      }
+      const keyInput = document.getElementById('setApiKey');
+      if (keyInput) keyInput.value = validKey;
+      const autoEl = document.getElementById('setAutoSync');
+      if (autoEl) autoEl.value = String(p.settings.autoSyncMinutes || 3);
+      updateAutoSyncControlState();
+      setSettingsApiVerifyFeedback('ok', formatApiValidationMessage({ ok: true, code: 'VALID' }, getLang() === 'tr'));
+      byokBannerDismissed = true;
+      persistAndRender();
+      setupBackgroundSyncTimer();
+      showToast(formatApiValidationMessage({ ok: true, code: 'VALID' }, getLang() === 'tr'), 'success');
+      if (p.settings.riotName && p.settings.riotTag) {
+        handleApiSync({ silent: true });
+      }
+    },
+  });
+}
 
 function activeProfile() {
   return getActiveProfile(rootState);
@@ -1356,6 +1410,7 @@ function openSettingsModal() {
   updateAutoSyncControlState();
   document.getElementById('setNotifications').checked = Boolean(s.notificationsEnabled);
   updateNotificationControlState();
+  setSettingsApiVerifyFeedback('', '');
   document.getElementById('setDiscordWebhook').value = s.discordWebhookUrl || '';
   document.getElementById('setDiscordAutoGoal').checked = Boolean(s.discordAutoSendOnGoal);
   const autoMatchEl = document.getElementById('setDiscordAutoMatch');
@@ -2179,14 +2234,11 @@ function bindEvents() {
     dismissedBannerLevel = null;
     persistAndRender();
 
-    openSettingsModal();
-    const detailsEl = document.getElementById('byokApiDetails');
-    if (detailsEl) detailsEl.open = true;
-    document.getElementById('setApiKey')?.focus();
+    openApiKeyWizardForActiveProfile();
     showToast(
       isTr
-        ? `${rName}#${rTag} kaydedildi! Maçları otomatik çekmek için ücretsiz HenrikDev API anahtarını ekle.`
-        : `${rName}#${rTag} saved! Add your free HenrikDev API key to sync matches automatically.`,
+        ? `${rName}#${rTag} kaydedildi! 30 saniyelik rehberle ücretsiz HenrikDev anahtarını bağlayabilirsin.`
+        : `${rName}#${rTag} saved! Connect your free HenrikDev key in 30 seconds to auto-sync.`,
       'info'
     );
   });
@@ -2561,6 +2613,10 @@ function bindEvents() {
   });
 
   // Personal API Key Guidance Banner actions
+  document.getElementById('btnBannerOpenWizard')?.addEventListener('click', () => {
+    openApiKeyWizardForActiveProfile();
+  });
+
   document.getElementById('btnBannerEnterApiKey')?.addEventListener('click', () => {
     openSettingsModal();
     const detailsEl = document.getElementById('byokApiDetails');
@@ -2710,7 +2766,7 @@ function bindEvents() {
   });
 
   document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
-    if (backdrop.id === 'introShowcaseModal') return;
+    if (backdrop.id === 'introShowcaseModal' || backdrop.id === 'apiKeyWizardModal') return;
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) backdrop.hidden = true;
     });
@@ -2718,6 +2774,12 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (
+        !document.getElementById('apiKeyWizardModal')?.hidden ||
+        !document.getElementById('introShowcaseModal')?.hidden
+      ) {
+        return;
+      }
       const popoverOpen =
         !document.getElementById('setTargetRankPopover')?.hidden ||
         !document.getElementById('inlineTargetRankPopover')?.hidden ||
@@ -3370,6 +3432,8 @@ function bindEvents() {
         switchView('squad');
       } else if (action === 'open-settings') {
         openSettingsModal();
+      } else if (action === 'open-api-wizard') {
+        openApiKeyWizardForActiveProfile();
       } else if (action === 'open-cloud') {
         openAuthModal();
       }
@@ -3550,13 +3614,77 @@ function bindEvents() {
     }
   });
 
-  document.getElementById('setApiKey')?.addEventListener('input', updateAutoSyncControlState);
+  document.getElementById('setApiKey')?.addEventListener('input', () => {
+    updateAutoSyncControlState();
+    setSettingsApiVerifyFeedback('', '');
+  });
+  document.getElementById('btnOpenApiWizardFromSettings')?.addEventListener('click', () => {
+    openApiKeyWizardForActiveProfile();
+  });
+  document.getElementById('btnSettingsPasteApiKey')?.addEventListener('click', async () => {
+    const keyInput = document.getElementById('setApiKey');
+    const isTr = getLang() === 'tr';
+    if (!keyInput) return;
+    if (navigator.clipboard?.readText) {
+      try {
+        const clip = (await navigator.clipboard.readText()).trim();
+        if (clip) {
+          keyInput.value = clip;
+          updateAutoSyncControlState();
+          setSettingsApiVerifyFeedback(
+            'busy',
+            isTr
+              ? 'Panodan yapıştırıldı! Şimdi "Doğrula"ya veya "Ayarları Kaydet"e bas.'
+              : 'Pasted from clipboard! Click "Verify" or "Save Settings".'
+          );
+          return;
+        }
+      } catch {
+        // Permission denied -> manual paste fallback
+      }
+    }
+    keyInput.focus();
+    setSettingsApiVerifyFeedback(
+      'busy',
+      isTr ? 'Kutuya sağ tıkla veya Ctrl+V ile yapıştır.' : 'Right-click or press Ctrl+V to paste.'
+    );
+  });
+  document.getElementById('btnSettingsVerifyApiKey')?.addEventListener('click', async () => {
+    const keyInput = document.getElementById('setApiKey');
+    const verifyBtn = document.getElementById('btnSettingsVerifyApiKey');
+    const isTr = getLang() === 'tr';
+    if (!keyInput) return;
+    const raw = keyInput.value.trim();
+    keyInput.value = raw;
+    updateAutoSyncControlState();
+    if (verifyBtn) verifyBtn.disabled = true;
+    setSettingsApiVerifyFeedback(
+      'busy',
+      isTr ? 'HenrikDev üzerinden anahtar kontrol ediliyor...' : 'Checking key with HenrikDev...'
+    );
+    const region = document.getElementById('setRegion')?.value || activeProfile().settings.region || 'eu';
+    const res = await validateHenrikApiKey(raw, { region });
+    if (verifyBtn) verifyBtn.disabled = false;
+    if (!res.ok) {
+      setSettingsApiVerifyFeedback('err', formatApiValidationMessage(res, isTr));
+      keyInput.focus();
+      return;
+    }
+    lastVerifiedApiKey = res.trimmed;
+    const autoEl = document.getElementById('setAutoSync');
+    if (autoEl && (autoEl.disabled || autoEl.value === '0')) {
+      autoEl.disabled = false;
+      autoEl.value = '3';
+    }
+    updateAutoSyncControlState();
+    setSettingsApiVerifyFeedback('ok', formatApiValidationMessage(res, isTr));
+  });
   document.getElementById('setAutoSync')?.addEventListener('change', updateAutoSyncControlState);
   document.getElementById('setDiscordWebhook')?.addEventListener('input', updateDiscordControlState);
   document.getElementById('setDiscordWebhook')?.addEventListener('change', updateDiscordControlState);
 
   // Settings form submit
-  document.getElementById('settingsForm').addEventListener('submit', (e) => {
+  document.getElementById('settingsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const isTr = getLang() === 'tr';
     const profile = activeProfile();
@@ -3591,6 +3719,35 @@ function bindEvents() {
     }
 
     const nextRegion = document.getElementById('setRegion').value;
+    const keyInput = document.getElementById('setApiKey');
+    const apiKey = keyInput.value.trim();
+    keyInput.value = apiKey;
+    const savedKey = (profile.settings.apiKey || rootState.sharedApiKey || '').trim();
+    let justConnectedValidKey = false;
+
+    if (apiKey && apiKey !== savedKey && apiKey !== lastVerifiedApiKey) {
+      const submitBtn = document.querySelector('#settingsForm button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      setSettingsApiVerifyFeedback(
+        'busy',
+        isTr ? 'Anahtar doğrulanıyor...' : 'Verifying key...'
+      );
+      const res = await validateHenrikApiKey(apiKey, { region: nextRegion });
+      if (submitBtn) submitBtn.disabled = false;
+      if (!res.ok) {
+        const detailsEl = document.getElementById('byokApiDetails');
+        if (detailsEl) detailsEl.open = true;
+        const msg = formatApiValidationMessage(res, isTr);
+        setSettingsApiVerifyFeedback('err', msg);
+        showToast(msg, 'error');
+        keyInput.focus();
+        return;
+      }
+      lastVerifiedApiKey = res.trimmed;
+      justConnectedValidKey = true;
+      setSettingsApiVerifyFeedback('ok', formatApiValidationMessage(res, isTr));
+    }
+
     const prevName = (profile.settings.riotName || '').trim().toLowerCase();
     const prevTag = (profile.settings.riotTag || '').trim().toLowerCase();
     const prevRegion = (profile.settings.region || 'eu').trim().toLowerCase();
@@ -3623,12 +3780,14 @@ function bindEvents() {
     profile.settings.riotTag = nextTag;
     profile.settings.region = nextRegion;
 
-    const apiKey = document.getElementById('setApiKey').value.trim();
     profile.settings.apiKey = apiKey;
     rootState.sharedApiKey = apiKey;
 
+    const chosenAuto = Number(document.getElementById('setAutoSync').value) || 0;
     profile.settings.autoSyncMinutes = apiKey
-      ? Number(document.getElementById('setAutoSync').value) || 0
+      ? justConnectedValidKey && chosenAuto === 0
+        ? 3
+        : chosenAuto
       : 0;
     const notifGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
     profile.settings.notificationsEnabled =
@@ -3657,6 +3816,11 @@ function bindEvents() {
         'info'
       );
       handleApiSync({ silent: false });
+    } else if (justConnectedValidKey) {
+      showToast(
+        formatApiValidationMessage({ ok: true, code: 'VALID' }, isTr),
+        'success'
+      );
     } else {
       showToast(isTr ? 'Ayarlar kaydedildi.' : 'Settings saved.', 'success');
     }

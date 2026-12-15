@@ -1,8 +1,8 @@
 // KP // PROTOCOL service worker: offline app shell (cache-first), API calls always go to the network.
-const CACHE = 'kp-protocol-v56';
+const CACHE = 'kp-protocol-v57';
 const SHELL = [
   './', './index.html', './manifest.json', './favicon.svg', './css/styles.css',
-  './js/app.js', './js/assets.js', './js/cursor.js', './js/ui.js', './js/store.js', './js/api.js', './js/charts.js', './js/cloud.js',
+  './js/app.js', './js/assets.js', './js/cursor.js', './js/ui.js', './js/store.js', './js/api.js', './js/apiKeyWizard.js', './js/charts.js', './js/cloud.js',
   './js/constants.js', './js/demoData.js', './js/guide.js', './js/i18n.js', './js/icons.js', './js/introShowcase.js', './js/shareCard.js', './js/squad.js', './js/weekly.js',
   './icons/icon-192.png', './icons/icon-512.png',
 ];
