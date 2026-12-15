@@ -558,16 +558,6 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
       </div>
       <div class="kpi-foot">
         <span class="has-tip" data-tip="${wlTip(sum.wins, sum.losses, sum.draws)}">${wlShort(sum.wins, sum.losses, sum.draws)}</span>
-        ${
-          dayIncompleteCount > 0
-            ? autoResumeState
-              ? `<div style="display:flex;gap:6px;align-items:center;">
-                   <span class="text-amber" data-countdown-label>${autoResumeState.secondsLeft}s...</span>
-                   <button type="button" class="btn btn-xs btn-danger-outline" data-cancel-enrich>${t('btnStop')}</button>
-                 </div>`
-              : `<button type="button" class="btn btn-xs btn-api-shortcut" data-enrich-missing>${t('btnFetchMissingDay', { n: dayIncompleteCount })}</button>`
-            : ''
-        }
       </div>
     </div>`
       : '';
@@ -946,46 +936,8 @@ export function renderAnalytics(
 
   const missingBannerEl = document.getElementById('analyticsMissingBanner');
   if (missingBannerEl) {
-    const incompleteCount = scopedMatches.filter(isMatchIncomplete).length;
-    if (incompleteCount > 0) {
-      missingBannerEl.hidden = false;
-      if (autoResumeState) {
-        const reasonNote =
-          autoResumeState.reason === 'rate_limit'
-            ? t('autoReasonLimit')
-            : t('autoReasonCooldown');
-        missingBannerEl.innerHTML = `
-          <div class="missing-banner-text">
-            <span class="demo-pill" style="background:rgba(56,189,248,0.22);color:#7DD3FC;">${t('autoBadge')}</span>
-            <span data-countdown-banner-text>${t('autoText', {
-              reason: reasonNote,
-              sec: autoResumeState.secondsLeft,
-              n: incompleteCount,
-            })}</span>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <button type="button" class="btn btn-sm btn-api-shortcut" data-enrich-missing>${t('btnResumeNow')}</button>
-            <button type="button" class="btn btn-sm btn-danger-outline" data-cancel-enrich>${t('btnStop')}</button>
-          </div>
-        `;
-      } else {
-        missingBannerEl.innerHTML = `
-          <div class="missing-banner-text">
-            <span>${t('missingText', { n: incompleteCount })}</span>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm btn-api-shortcut" data-enrich-missing>
-              <span class="icon-slot" style="width:15px;height:15px;">${ICONS.sync}</span>
-              <span>${t('btnEnrichMissing')}</span>
-            </button>
-            <button type="button" class="btn btn-sm btn-ghost" data-dismiss-missing>${t('btnDismissMissing')}</button>
-          </div>
-        `;
-      }
-    } else {
-      missingBannerEl.hidden = true;
-      missingBannerEl.innerHTML = '';
-    }
+    missingBannerEl.hidden = true;
+    missingBannerEl.innerHTML = '';
   }
 
   const unknownReason = t('unknownReason');

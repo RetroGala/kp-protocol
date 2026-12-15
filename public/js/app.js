@@ -118,6 +118,7 @@ let selectedMatchTags = new Set();
 
 let autoResumeTimer = null;
 let autoResumeState = null;
+let isAutoEnrichRunning = false;
 let backgroundSyncTimer = null;
 let lastSyncedUserId = null;
 let analyticsSubTab = 'overview';
@@ -920,6 +921,7 @@ function renderAll() {
   if (autoDot) {
     autoDot.hidden = !hasPersonalApiKey(profile);
   }
+  updateSyncWarnBadge();
 
   renderProfileMenu(rootState);
 
@@ -1529,31 +1531,50 @@ function isApiMatchIncomplete(m) {
   );
 }
 
+function getRecentIncompleteCount(profile = activeProfile()) {
+  if (!profile || !Array.isArray(profile.matches)) return 0;
+  const recentPool = filterMatchesToRecentSeasons(profile.matches, 2).filteredMatches;
+  return recentPool.filter(isApiMatchIncomplete).length;
+}
+
+function updateSyncWarnBadge() {
+  const badge = document.getElementById('syncWarnBadge');
+  const btn = document.getElementById('btnSync');
+  if (!badge || !btn) return;
+
+  if (isAutoEnrichRunning) {
+    const remaining = Math.max(1, getRecentIncompleteCount());
+    const tip = t('syncWarnEnriching', { n: remaining });
+    badge.hidden = false;
+    badge.title = tip;
+    btn.title = tip;
+    return;
+  }
+
+  if (autoResumeState && autoResumeState.remainingCount > 0) {
+    const { secondsLeft, remainingCount, reason } = autoResumeState;
+    const tip =
+      reason === 'rate_limit'
+        ? t('syncWarnRateLimit', { sec: secondsLeft, n: remainingCount })
+        : t('syncWarnCooldown', { sec: secondsLeft, n: remainingCount });
+    badge.hidden = false;
+    badge.title = tip;
+    btn.title = tip;
+    return;
+  }
+
+  badge.hidden = true;
+  badge.removeAttribute('title');
+  btn.title = t('btnSyncTitle');
+}
+
 function cancelAutoResume() {
   if (autoResumeTimer) {
     clearInterval(autoResumeTimer);
     autoResumeTimer = null;
   }
   autoResumeState = null;
-}
-
-function updateCountdownDom() {
-  if (!autoResumeState) return;
-  const { secondsLeft, remainingCount, reason } = autoResumeState;
-  const dayLabel = document.querySelector('[data-countdown-label]');
-  if (dayLabel) {
-    dayLabel.textContent = `${secondsLeft}s...`;
-  }
-  const bannerText = document.querySelector('[data-countdown-banner-text]');
-  if (bannerText) {
-    const reasonNote =
-      reason === 'rate_limit' ? t('autoReasonLimit') : t('autoReasonCooldown');
-    bannerText.innerHTML = t('autoText', {
-      reason: reasonNote,
-      sec: secondsLeft,
-      n: remainingCount,
-    });
-  }
+  updateSyncWarnBadge();
 }
 
 function scheduleAutoResume(seconds, remainingCount, reason = 'rate_limit') {
@@ -1561,11 +1582,11 @@ function scheduleAutoResume(seconds, remainingCount, reason = 'rate_limit') {
   if (remainingCount <= 0) return;
 
   autoResumeState = {
-    secondsLeft: Math.max(5, Math.round(seconds || 60)),
+    secondsLeft: Math.max(3, Math.round(seconds || 60)),
     remainingCount,
     reason,
   };
-  renderAll();
+  updateSyncWarnBadge();
 
   autoResumeTimer = setInterval(() => {
     if (!autoResumeState) {
@@ -1575,12 +1596,20 @@ function scheduleAutoResume(seconds, remainingCount, reason = 'rate_limit') {
     autoResumeState.secondsLeft -= 1;
     if (autoResumeState.secondsLeft <= 0) {
       cancelAutoResume();
-      renderAll();
       handleEnrichMissing(null, { isAuto: true });
       return;
     }
-    updateCountdownDom();
+    updateSyncWarnBadge();
   }, 1000);
+}
+
+function maybeScheduleAutoEnrich(profile = activeProfile(), { delaySec = 4 } = {}) {
+  if (!hasPersonalApiKey(profile)) return;
+  if (autoResumeState || isAutoEnrichRunning) return;
+  const missingCount = getRecentIncompleteCount(profile);
+  if (missingCount > 0) {
+    scheduleAutoResume(delaySec, missingCount, 'batch_cooldown');
+  }
 }
 
 function applyDetailsToMatch(existing, det) {
@@ -1806,7 +1835,12 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
     }
 
     const isTr = getLang() === 'tr';
-    const stillMissing = profile.matches.filter(isApiMatchIncomplete).length;
+    const stillMissing = getRecentIncompleteCount(profile);
+    if (stillMissing > 0 && hasPersonalApiKey(profile)) {
+      const waitSec = result.rateLimited ? result.retryAfterSeconds || 60 : 12;
+      const reason = result.rateLimited ? 'rate_limit' : 'batch_cooldown';
+      scheduleAutoResume(waitSec, stillMissing, reason);
+    }
     if (!silent) {
       const parts = [];
       if (addedCount > 0) {
@@ -1839,15 +1873,7 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
               : `Up to date! Rank & KP refreshed (${result.totalFetched} matches checked in archive).`;
       }
 
-      if (stillMissing > 0 && result.rateLimited) {
-        const waitSec = result.retryAfterSeconds || 60;
-        summaryMsg += isTr
-          ? ` API limiti nedeniyle ${waitSec} sn sonra kalan ${stillMissing} maç otomatik tamamlanacak.`
-          : ` Due to API rate limit, ${stillMissing} remaining match details will auto-resume in ${waitSec}s.`;
-        scheduleAutoResume(waitSec, stillMissing, 'rate_limit');
-      }
-
-      showToast(summaryMsg, result.rateLimited ? 'warn' : 'success');
+      showToast(summaryMsg, 'success');
     } else if (addedCount > 0) {
       showToast(
         isTr
@@ -1869,28 +1895,19 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
   }
 }
 
-async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
+async function handleEnrichMissing(triggerBtn = null, { isAuto = true } = {}) {
   cancelAutoResume();
-  const isTr = getLang() === 'tr';
+  if (isAutoEnrichRunning) return;
+  if (document.getElementById('btnSync')?.disabled) {
+    const pending = getRecentIncompleteCount();
+    if (pending > 0) scheduleAutoResume(10, pending, 'batch_cooldown');
+    return;
+  }
+
   const profile = activeProfile();
   const { riotName, riotTag, region, puuid } = profile.settings;
   const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
-  const canUseServerKey = getCloudConfig().hasServerHenrikKey;
-
-  if (!riotName || !riotTag || (!apiKey && !canUseServerKey)) {
-    if (!isAuto) {
-      openSettingsModal();
-      showToast(
-        canUseServerKey
-          ? isTr
-            ? 'Eksik detayları çekmek için önce Riot ID ve #TAG bilgini gir.'
-            : 'Enter your Riot ID and #TAG to fetch match details.'
-          : isTr
-            ? 'Eksik detayları çekmek için önce Riot ID ve HenrikDev API anahtarını gir.'
-            : 'Enter your Riot ID and HenrikDev API key to fetch match details.',
-        'warn'
-      );
-    }
+  if (!riotName || !riotTag || !apiKey) {
     return;
   }
 
@@ -1909,20 +1926,12 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
         (b.time || '').localeCompare(a.time || '')
     );
   if (missingMatches.length === 0) {
-    if (!isAuto) {
-      showToast(
-        isTr ? 'Tüm API maçlarının detayları zaten dolu!' : 'All API match details are already filled!',
-        'success'
-      );
-    }
+    updateSyncWarnBadge();
     return;
   }
 
-  const origHtml = triggerBtn ? triggerBtn.innerHTML : '';
-  if (triggerBtn) {
-    triggerBtn.disabled = true;
-    triggerBtn.classList.add('btn-syncing');
-  }
+  isAutoEnrichRunning = true;
+  updateSyncWarnBadge();
 
   try {
     const res = await enrichMissingMatchesById({
@@ -1932,18 +1941,14 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
       riotTag,
       puuid: puuid || null,
       apiKey,
-      allowServerKey: canUseServerKey,
-      maxLookups: !apiKey && canUseServerKey ? 3 : 12,
+      allowServerKey: false,
+      maxLookups: 12,
       delayMs: 350,
-      onProgress: (msg) => {
-        if (triggerBtn) triggerBtn.textContent = msg;
-      },
     });
 
     if (res.puuid) profile.settings.puuid = res.puuid;
 
     let updatedCount = 0;
-    let unavailableCount = 0;
     for (const m of profile.matches) {
       if (!m.matchId) continue;
       if (res.detailsByMatchId.has(m.matchId)) {
@@ -1952,66 +1957,27 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
         }
       } else if (res.unavailableIds.has(m.matchId) && !m.detailUnavailable && !isRecentDateKey(m.date, 2)) {
         m.detailUnavailable = true;
-        unavailableCount += 1;
       }
     }
 
-    persistAndRender();
+    if (updatedCount > 0 || res.unavailableIds.size > 0) {
+      persistAndRender();
+    }
 
-    const stillMissing = profile.matches.filter(isApiMatchIncomplete).length;
+    const stillMissing = getRecentIncompleteCount(profile);
     if (stillMissing > 0) {
-      const waitSec = res.rateLimited ? res.retryAfterSeconds || 60 : 20;
+      const waitSec = res.rateLimited ? res.retryAfterSeconds || 60 : 15;
       const reason = res.rateLimited ? 'rate_limit' : 'batch_cooldown';
-      const prefix =
-        updatedCount > 0
-          ? isTr
-            ? `${updatedCount} maç tamamlandı. `
-            : `${updatedCount} match${updatedCount > 1 ? 'es' : ''} updated. `
-          : '';
-      const limitMsg = res.rateLimited
-        ? isTr
-          ? `API limiti (429) doldu; ${waitSec} sn sonra kalan ${stillMissing} maç otomatik devam edecek.`
-          : `API rate limit (429) reached; ${stillMissing} remaining matches will auto-resume in ${waitSec}s.`
-        : isTr
-          ? `Güvenli hız için ${waitSec} sn sonra kalan ${stillMissing} maç otomatik tamamlanacak.`
-          : `${stillMissing} remaining matches will auto-resume in ${waitSec}s for rate safety.`;
-      showToast(`${prefix}${limitMsg}`, res.rateLimited ? 'warn' : 'info');
       scheduleAutoResume(waitSec, stillMissing, reason);
-    } else if (updatedCount > 0) {
-      showToast(
-        isTr
-          ? `${updatedCount} maçın eksik detayları tamamlandı!`
-          : `Updated missing details for ${updatedCount} match${updatedCount > 1 ? 'es' : ''}!`,
-        'success'
-      );
-    } else if (unavailableCount > 0) {
-      showToast(
-        isTr
-          ? `${unavailableCount} eski maç HenrikDev arşivinde bulunamadı (404); tekrar sorulmamak üzere işaretlendi.`
-          : `${unavailableCount} older match(es) unavailable in HenrikDev archive (404); marked as skipped.`,
-        'info'
-      );
-    } else if (res.rateLimited) {
-      scheduleAutoResume(res.retryAfterSeconds || 60, missingMatches.length, 'rate_limit');
-      showToast(
-        isTr
-          ? 'HenrikDev API istek limiti doldu (429). Geri sayım bittiğinde otomatik devam edecek.'
-          : 'HenrikDev API rate limit reached (429). Will auto-resume when countdown ends.',
-        'warn'
-      );
     }
   } catch (err) {
-    showToast(
-      err.message ||
-        (isTr ? 'Eksik detaylar çekilirken hata oluştu.' : 'Failed to fetch missing match details.'),
-      'error'
-    );
-  } finally {
-    if (triggerBtn) {
-      triggerBtn.disabled = false;
-      triggerBtn.classList.remove('btn-syncing');
-      triggerBtn.innerHTML = origHtml;
+    const stillMissing = getRecentIncompleteCount(profile);
+    if (stillMissing > 0) {
+      scheduleAutoResume(Number(err?.retryAfter) || 45, stillMissing, 'rate_limit');
     }
+  } finally {
+    isAutoEnrichRunning = false;
+    updateSyncWarnBadge();
   }
 }
 
@@ -2030,6 +1996,8 @@ function setupBackgroundSyncTimer() {
   }
   const autoDot = document.getElementById('autoSyncDot');
   if (autoDot) autoDot.hidden = !(mins > 0);
+  maybeScheduleAutoEnrich(profile, { delaySec: 4 });
+  updateSyncWarnBadge();
 }
 
 // ==================== MONTH NAVIGATION ====================
@@ -2552,43 +2520,6 @@ function bindEvents() {
       shareCardData = null;
     }
   }).observe(document.getElementById('shareModal'), { attributes: true, attributeFilter: ['hidden'] });
-
-  // Backfill / Dismiss / Cancel auto-resume
-  document.addEventListener('click', (e) => {
-    const cancelBtn = e.target.closest('[data-cancel-enrich]');
-    if (cancelBtn) {
-      cancelAutoResume();
-      renderAll();
-      showToast('Otomatik tamamlama durduruldu.', 'info');
-      return;
-    }
-    const dismissBtn = e.target.closest('[data-dismiss-missing]');
-    if (dismissBtn) {
-      const profile = activeProfile();
-      let dismissedCount = 0;
-      for (const m of profile.matches) {
-        if (isApiMatchIncomplete(m)) {
-          m.detailUnavailable = true;
-          dismissedCount += 1;
-        }
-      }
-      if (dismissedCount > 0) {
-        cancelAutoResume();
-        persistAndRender();
-        const isTr = getLang() === 'tr';
-        showToast(
-          isTr
-            ? 'Eksik arşiv maçları yoksayıldı ve buluta kaydedildi.'
-            : 'Missing archived matches dismissed and saved to cloud.',
-          'info'
-        );
-      }
-      return;
-    }
-    const enrichBtn = e.target.closest('[data-enrich-missing]');
-    if (!enrichBtn) return;
-    handleEnrichMissing(enrichBtn);
-  });
 
   // Status banner dismiss
   document.getElementById('statusBanner').addEventListener('click', (e) => {

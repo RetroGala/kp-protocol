@@ -216,6 +216,10 @@ const DICT = {
     autoText: '{reason} <strong>{sec} sn</strong> sonra kalan <strong>{n}</strong> maç otomatik tamamlanacak.',
     btnResumeNow: 'Şimdi Devam Et',
     btnStop: 'Durdur',
+    btnSyncTitle: 'HenrikDev API ile son dereceli maçları çek',
+    syncWarnEnriching: 'Kalan {n} maçın detayı arka planda otomatik tamamlanıyor...',
+    syncWarnRateLimit: 'API limiti nedeniyle kısa mola — {sec} sn sonra kalan {n} maç otomatik tamamlanacak',
+    syncWarnCooldown: 'Kalan {n} maç {sec} sn sonra otomatik tamamlanacak',
 
     // Mental / Goal Banners
     tiltStopTitle: 'MENTAL KORUMASI AKTİF — GÜNLÜK STOP-LOSS LİMİTİ AŞILDI',
@@ -773,6 +777,10 @@ const DICT = {
     autoText: '{reason} Resuming <strong>{n}</strong> remaining matches in <strong>{sec}s</strong>.',
     btnResumeNow: 'Resume Now',
     btnStop: 'Stop',
+    btnSyncTitle: 'Fetch latest ranked matches from HenrikDev API',
+    syncWarnEnriching: 'Auto-completing {n} remaining match details in the background...',
+    syncWarnRateLimit: 'API rate limit pause — {n} remaining matches auto-resuming in {sec}s',
+    syncWarnCooldown: '{n} remaining matches auto-resuming in {sec}s',
 
     tiltStopTitle: 'TILT GUARD ACTIVE — DAILY STOP-LOSS HIT',
     tiltStopMsg: 'You dropped to {net} KP today (Limit: {limit} KP). Stepping away from ranked protects your mental and MMR.',
