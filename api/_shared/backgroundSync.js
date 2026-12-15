@@ -10,6 +10,7 @@ import {
   normalizeServerRuleHistory,
   splitRiotId,
 } from './serverAuth.js';
+import { decryptUserSecret } from './secretCrypto.js';
 
 const DISCORD_PREFIXES = [
   'https://discord.com/api/webhooks/',
@@ -359,7 +360,12 @@ async function processSingleAccount(acc) {
   const userId = acc.user_id;
   const accountId = acc.account_id;
   const lang = acc.lang === 'tr' ? 'tr' : 'en';
-  const personalKey = String(acc.api_key || '').trim();
+  let personalKey = '';
+  try {
+    personalKey = decryptUserSecret(String(acc.api_key || '').trim(), userId, 'apiKey');
+  } catch {
+    personalKey = '';
+  }
   const settings = acc.settings && typeof acc.settings === 'object' ? acc.settings : {};
   const offsetMin = clampTzOffset(acc.tz_offset_minutes);
   const todayKey = getServerLocalTodayKey(offsetMin);
@@ -484,7 +490,16 @@ async function processSingleAccount(acc) {
       (Array.isArray(acc.existing_match_ids) && acc.existing_match_ids.length > 0) ||
       Boolean(acc.last_bg_match_id);
 
-    const webhookUrl = String(settings.discordWebhookUrl || '').trim();
+    let webhookUrl = '';
+    try {
+      webhookUrl = decryptUserSecret(
+        String(settings.discordWebhookUrl || '').trim(),
+        userId,
+        'discordWebhookUrl'
+      );
+    } catch {
+      webhookUrl = '';
+    }
     const allowGoalNotify = Boolean(settings.discordAutoSendOnGoal);
     const allowMatchNotify = Boolean(settings.discordAutoSendOnMatch);
 
