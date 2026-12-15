@@ -1037,8 +1037,6 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
     runningNet += Number(m.kp) || 0;
     if (runningNet > peakNetKp) peakNetKp = runningNet;
   }
-  const roundedPeak = Math.max(0, Math.round(peakNetKp));
-
   const badgeDefs = [
     {
       id: 'streak_3',
@@ -1048,27 +1046,45 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
     },
     {
       id: 'iron_mental',
-      unlocked: streaks.bestStreak >= 5,
-      progress: Math.min(5, streaks.bestStreak),
-      target: 5,
-    },
-    {
-      id: 'streak_7',
-      unlocked: streaks.totalGoalDays >= 7,
-      progress: Math.min(7, streaks.totalGoalDays),
+      unlocked: streaks.bestStreak >= 7,
+      progress: Math.min(7, streaks.bestStreak),
       target: 7,
     },
     {
-      id: 'streak_14',
-      unlocked: streaks.totalPositiveDays >= 23,
-      progress: Math.min(23, streaks.totalPositiveDays),
-      target: 23,
+      id: 'streak_7',
+      unlocked: streaks.totalGoalDays >= 13,
+      progress: Math.min(13, streaks.totalGoalDays),
+      target: 13,
     },
     {
-      id: 'climber_200',
-      unlocked: roundedPeak >= 100,
-      progress: Math.min(100, roundedPeak),
-      target: 100,
+      id: 'streak_14',
+      unlocked: streaks.totalPositiveDays >= 29,
+      progress: Math.min(29, streaks.totalPositiveDays),
+      target: 29,
+    },
+    {
+      id: 'disc_67',
+      unlocked: streaks.totalDisciplinedDays >= 67,
+      progress: Math.min(67, streaks.totalDisciplinedDays),
+      target: 67,
+    },
+    {
+      id: 'disc_127',
+      unlocked: streaks.totalDisciplinedDays >= 127,
+      progress: Math.min(127, streaks.totalDisciplinedDays),
+      target: 127,
+    },
+    {
+      id: 'disc_199',
+      unlocked: streaks.totalDisciplinedDays >= 199,
+      progress: Math.min(199, streaks.totalDisciplinedDays),
+      target: 199,
+    },
+    {
+      id: 'disc_277',
+      unlocked: streaks.totalDisciplinedDays >= 277,
+      progress: Math.min(277, streaks.totalDisciplinedDays),
+      target: 277,
     },
     {
       id: 'goal_30',
@@ -1078,6 +1094,10 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
     },
   ];
 
+  const roadmapNodes = [3, 29, 67, 127, 199, 277, 359];
+  const nextMilestone = roadmapNodes.find((n) => streaks.totalDisciplinedDays < n) || null;
+  const unlockedCount = badgeDefs.filter((b) => b.unlocked).length;
+
   return {
     challengeStartDate: startDate,
     totalDisciplinedDays: streaks.totalDisciplinedDays,
@@ -1086,6 +1106,8 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
     challenge30Pct: Math.min(100, Math.round((streaks.totalDisciplinedDays / 359) * 100)),
     currentStreak: streaks.currentStreak,
     bestStreak: streaks.bestStreak,
+    nextMilestone,
+    unlockedCount,
     badges: badgeDefs,
   };
 }
