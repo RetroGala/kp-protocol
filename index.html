@@ -181,13 +181,13 @@
         </div>
       </div>
       <div class="byok-notice-actions">
-        <button type="button" id="btnBannerOpenWizard" class="btn btn-sm btn-api-shortcut">
-          <span class="icon-slot" data-icon="sparkles"></span>
-          <span data-i18n="byokBannerBtnGet">30sn Rehberle Bağla</span>
-        </button>
+        <a id="btnBannerGetApiKey" href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
+          <span class="icon-slot" data-icon="externalLink"></span>
+          <span data-i18n="byokBannerBtnGet">Ücretsiz API Al</span>
+        </a>
         <button type="button" id="btnBannerEnterApiKey" class="btn btn-sm btn-secondary">
           <span class="icon-slot" data-icon="settings"></span>
-          <span data-i18n="byokBannerBtnEnter">Ayarlarda Gir</span>
+          <span data-i18n="byokBannerBtnEnter">Anahtarımı Gir</span>
         </button>
         <button type="button" id="btnDismissByokBanner" class="btn btn-icon-sm btn-ghost" aria-label="Kapat">
           <span class="icon-slot" data-icon="close"></span>
@@ -482,10 +482,6 @@
               </div>
             </div>
             <div class="api-shortcuts-row">
-              <button type="button" id="btnOpenApiWizardFromSettings" class="btn btn-sm btn-primary">
-                <span class="icon-slot" data-icon="sparkles"></span>
-                <span data-i18n="btnOpenApiWizard">30sn Görsel Rehber</span>
-              </button>
               <a href="https://discord.com/invite/X3GaVkX2YN" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
                 <span class="icon-slot" data-icon="discord"></span>
                 <span data-i18n="btnDiscordServer">Discord Sunucusu</span>
@@ -804,9 +800,6 @@
 
   <!-- MODAL: 30-Day Climb Cinematic Intro Showcase -->
   <div id="introShowcaseModal" class="modal-backdrop intro-backdrop" hidden></div>
-
-  <!-- MODAL: 3-Step Visual HenrikDev API Key Wizard -->
-  <div id="apiKeyWizardModal" class="modal-backdrop apiwiz-backdrop" hidden></div>
 
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>

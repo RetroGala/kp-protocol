@@ -805,3 +805,35 @@ export async function validateHenrikApiKey(rawKey, { region = 'eu' } = {}) {
     return { ok: false, code: 'NETWORK', trimmed, message: err?.message || '' };
   }
 }
+
+export function formatApiValidationMessage(result, isTr = true) {
+  const code = result?.code || 'NETWORK';
+  if (code === 'VALID') {
+    return isTr
+      ? 'Bağlandı! Verilerin artık 3 dakikada bir otomatik senkronize edilecek.'
+      : 'Connected! Your matches will now sync automatically every 3 minutes.';
+  }
+  if (code === 'RATE_LIMITED') {
+    return isTr
+      ? 'Bağlandı! Anahtar doğrulandı (şu an kısa limit beklemesinde), verilerin 3 dakikada bir otomatik senkronize edilecek.'
+      : 'Connected! Key verified (briefly rate-limited), auto-sync every 3 minutes is active.';
+  }
+  if (code === 'EMPTY') {
+    return isTr
+      ? 'Lütfen HenrikDev panelinden kopyaladığın HDEV- anahtarını yapıştır.'
+      : 'Please paste the HDEV- key you copied from the HenrikDev dashboard.';
+  }
+  if (code === 'WHITESPACE' || code === 'FORMAT') {
+    return isTr
+      ? 'Anahtar geçersiz görünüyor — başında HDEV- olduğundan, tamamını kopyaladığından ve boşluk kalmadığından emin ol.'
+      : 'Key looks invalid — make sure it starts with HDEV-, was copied completely, and has no spaces.';
+  }
+  if (code === 'UNAUTHORIZED') {
+    return isTr
+      ? "Anahtar HenrikDev tarafından reddedildi (401/403). Başında HDEV- olduğundan, boşluk kalmadığından ve panelde 'Basic' anahtarının aktif olduğundan emin ol."
+      : "HenrikDev rejected this key (401/403). Verify it starts with HDEV-, has no spaces, and your Basic key is active.";
+  }
+  return isTr
+    ? 'HenrikDev sunucusuna şu an ulaşılamadı. İnternetini kontrol edip tekrar dene.'
+    : 'Could not reach HenrikDev right now. Check your connection and try again.';
+}
