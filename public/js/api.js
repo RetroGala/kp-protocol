@@ -580,13 +580,10 @@ export async function syncFromHenrikApi({
 
   // 2. Fetch Stored MMR History archive (strictly stop once more than MAX_SYNC_SEASONS appear)
   const MAX_SYNC_SEASONS = 2;
-  const liveSeasonSet = new Set(
-    liveHistoryList.map((raw) => getEntrySeason(extractMmrEntry(raw))).filter(Boolean)
-  );
   const stopAfterRecentSeasons = (_chunk, all) => {
-    const seen = new Set(liveSeasonSet);
+    const seen = new Set();
     for (const raw of all) {
-      const s = getEntrySeason(extractMmrEntry(raw));
+      const s = normalizeSeasonShort(extractMmrEntry(raw).season);
       if (s) seen.add(s);
       if (seen.size > MAX_SYNC_SEASONS) return true;
     }
