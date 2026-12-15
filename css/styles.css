@@ -278,12 +278,51 @@ body::-webkit-scrollbar-thumb:hover,
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
-#btnSync {
-  min-width: 118px;
-  justify-content: center;
+.topbar-sync-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.topbar-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(236, 232, 225, 0.13);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+.topbar-utility-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.topbar-circle-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: rgba(26, 41, 56, 0.78);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.topbar-circle-btn:hover {
+  background: var(--bg-hover);
+  border-color: rgba(236, 232, 225, 0.26);
+  color: var(--text-primary);
+  transform: none;
 }
 
 /* ================= BUTTONS ================= */
@@ -2584,6 +2623,12 @@ input[type="number"]::-webkit-inner-spin-button {
   }
   .btn-label {
     display: none;
+  }
+  .topbar-sync-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 50%;
   }
   .container {
     padding: 14px;
@@ -5867,10 +5912,14 @@ body {
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
 
-.profile-pill-btn:hover,
+.profile-pill-btn:hover {
+  border-color: rgba(236, 232, 225, 0.24);
+  background: var(--bg-hover);
+}
+
 .cloud-pill-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px rgba(0, 0, 0, 0.28);
+  transform: none;
+  box-shadow: none;
 }
 
 /* Elevated Glass Panels & Fluid View Transitions */
@@ -6264,6 +6313,12 @@ body {
     gap: 6px;
     flex-wrap: nowrap;
   }
+  .topbar-divider {
+    display: none;
+  }
+  .topbar-utility-group {
+    gap: 5px;
+  }
   .profile-pill-btn {
     height: 32px;
     padding: 4px 8px;
@@ -6280,14 +6335,14 @@ body {
   #btnSync,
   #btnSettings {
     height: 32px;
-    padding: 0 8px;
   }
   #btnSync {
-    min-width: 0;
+    width: 32px;
+    padding: 0;
   }
   #btnSettings {
     width: 32px;
-    padding: 6px;
+    padding: 0;
   }
   .nav-tabs {
     display: grid;
@@ -8257,8 +8312,12 @@ body {
 }
 
 @media (max-width: 720px) {
+  .topbar-circle-btn {
+    width: 32px;
+    height: 32px;
+  }
   .lang-toggle {
-    width: 52px;
+    width: 50px;
     height: 32px;
     padding: 0 6px;
     gap: 4px;
