@@ -356,7 +356,7 @@ function buildBackgroundDiscordEmbed({
 async function processSingleAccount(acc) {
   const userId = acc.user_id;
   const accountId = acc.account_id;
-  const lang = acc.lang === 'en' ? 'en' : 'tr';
+  const lang = acc.lang === 'tr' ? 'tr' : 'en';
   const personalKey = String(acc.api_key || '').trim();
   const settings = acc.settings && typeof acc.settings === 'object' ? acc.settings : {};
   const offsetMin = clampTzOffset(acc.tz_offset_minutes);

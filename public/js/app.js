@@ -572,7 +572,10 @@ async function reconcileCloudOnSignIn(user, { showNotification = true } = {}) {
   } catch (err) {
     console.warn('Supabase reconcile hatası:', err);
     if (showNotification) {
-      showToast(err?.message || 'Supabase senkronizasyon hatası.', 'error');
+      showToast(
+        err?.message || (isTr ? 'Supabase senkronizasyon hatası.' : 'Supabase sync failed.'),
+        'error'
+      );
     }
   } finally {
     renderCloudStatusUi();
@@ -1317,8 +1320,12 @@ function openNewProfileModal() {
 }
 
 function handleDeleteProfileById(profileId) {
+  const isTr = getLang() === 'tr';
   if (rootState.profiles.length <= 1) {
-    showToast('En az bir hesap profili kalmalıdır.', 'warn');
+    showToast(
+      isTr ? 'En az bir hesap profili kalmalıdır.' : 'At least one account profile must remain.',
+      'warn'
+    );
     return;
   }
   const idx = rootState.profiles.findIndex((p) => p.id === profileId);
@@ -1338,8 +1345,11 @@ function handleDeleteProfileById(profileId) {
       openSettingsModal();
     }
 
-    showToast(`"${removed.label}" profili silindi.`, 'info', {
-      actionLabel: 'Geri Al',
+    showToast(
+      isTr ? `"${removed.label}" profili silindi.` : `Deleted profile "${removed.label}".`,
+      'info',
+      {
+        actionLabel: isTr ? 'Geri Al' : 'Undo',
       onAction: () => {
         rootState.profiles.splice(idx, 0, removed);
         rootState.activeProfileId = prevActiveId;
@@ -1717,11 +1727,16 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
 
   if (!riotName || !riotTag || (!apiKey && !canUseServerKey)) {
     if (!silent) {
+      const isTr = getLang() === 'tr';
       openSettingsModal();
       showToast(
         canUseServerKey
-          ? 'Otomatik senkronizasyon için önce Riot ID ve #TAG bilgini gir.'
-          : 'Otomatik senkronizasyon için önce Riot ID ve HenrikDev API anahtarını gir.',
+          ? isTr
+            ? 'Otomatik senkronizasyon için önce Riot ID ve #TAG bilgini gir.'
+            : 'Enter your Riot ID and #TAG before syncing.'
+          : isTr
+            ? 'Otomatik senkronizasyon için önce Riot ID ve HenrikDev API anahtarını gir.'
+            : 'Enter your Riot ID and HenrikDev API key before syncing.',
         'warn'
       );
     }
@@ -1883,37 +1898,61 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
       }
     }
 
+    const isTr = getLang() === 'tr';
     const stillMissing = profile.matches.filter(isApiMatchIncomplete).length;
     if (!silent) {
       const parts = [];
-      if (addedCount > 0) parts.push(`${addedCount} yeni maç eklendi`);
-      if (enrichedCount > 0) parts.push(`${enrichedCount} maç detayı tamamlandı`);
+      if (addedCount > 0) {
+        parts.push(
+          isTr
+            ? `${addedCount} yeni maç eklendi`
+            : `${addedCount} new match${addedCount > 1 ? 'es' : ''} added`
+        );
+      }
+      if (enrichedCount > 0) {
+        parts.push(
+          isTr
+            ? `${enrichedCount} maç detayı tamamlandı`
+            : `${enrichedCount} match detail${enrichedCount > 1 ? 's' : ''} updated`
+        );
+      }
       let summaryMsg;
       if (cleanedForeignCount > 0 || forceClean) {
-        summaryMsg =
-          getLang() === 'tr'
-            ? `Önceki/yabancı hesap maçları temizlendi ve ${result.totalFetched} maç bu hesap için yeniden senkronize edildi (${addedCount} maç eklendi).`
-            : `Previous account matches cleared and ${result.totalFetched} matches re-synced cleanly (${addedCount} added).`;
+        summaryMsg = isTr
+          ? `Önceki/yabancı hesap maçları temizlendi ve ${result.totalFetched} maç bu hesap için yeniden senkronize edildi (${addedCount} maç eklendi).`
+          : `Previous account matches cleared and ${result.totalFetched} matches re-synced cleanly (${addedCount} added).`;
       } else {
         summaryMsg =
           parts.length > 0
-            ? `Senkronize edildi! ${parts.join(', ')} (Arşivden toplam ${result.totalFetched} maç tarandı).`
-            : `Güncel! Mevcut rank/KP yenilendi (Arşivde ${result.totalFetched} maç kontrol edildi).`;
+            ? isTr
+              ? `Senkronize edildi! ${parts.join(', ')} (Arşivden toplam ${result.totalFetched} maç tarandı).`
+              : `Synced! ${parts.join(', ')} (${result.totalFetched} matches checked in archive).`
+            : isTr
+              ? `Güncel! Mevcut rank/KP yenilendi (Arşivde ${result.totalFetched} maç kontrol edildi).`
+              : `Up to date! Rank & KP refreshed (${result.totalFetched} matches checked in archive).`;
       }
 
       if (stillMissing > 0 && result.rateLimited) {
         const waitSec = result.retryAfterSeconds || 60;
-        summaryMsg += ` API limiti nedeniyle ${waitSec} sn sonra kalan ${stillMissing} maç otomatik tamamlanacak.`;
+        summaryMsg += isTr
+          ? ` API limiti nedeniyle ${waitSec} sn sonra kalan ${stillMissing} maç otomatik tamamlanacak.`
+          : ` Due to API rate limit, ${stillMissing} remaining match details will auto-resume in ${waitSec}s.`;
         scheduleAutoResume(waitSec, stillMissing, 'rate_limit');
       }
 
       showToast(summaryMsg, result.rateLimited ? 'warn' : 'success');
     } else if (addedCount > 0) {
-      showToast(`Arka plan senkronizasyonu: ${addedCount} yeni maç eklendi.`, 'success');
+      showToast(
+        isTr
+          ? `Arka plan senkronizasyonu: ${addedCount} yeni maç eklendi.`
+          : `Background sync: ${addedCount} new match${addedCount > 1 ? 'es' : ''} added.`,
+        'success'
+      );
     }
     return { ok: true, addedCount, totalFetched: result.totalFetched };
   } catch (err) {
-    const errMsg = err?.message || 'API senkronizasyonu başarısız oldu.';
+    const isTr = getLang() === 'tr';
+    const errMsg = err?.message || (isTr ? 'API senkronizasyonu başarısız oldu.' : 'API sync failed.');
     if (!silent) showToast(errMsg, 'error');
     return { ok: false, error: errMsg };
   } finally {
@@ -1925,6 +1964,7 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
 
 async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
   cancelAutoResume();
+  const isTr = getLang() === 'tr';
   const profile = activeProfile();
   const { riotName, riotTag, region, puuid } = profile.settings;
   const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
@@ -1935,8 +1975,12 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
       openSettingsModal();
       showToast(
         canUseServerKey
-          ? 'Eksik detayları çekmek için önce Riot ID ve #TAG bilgini gir.'
-          : 'Eksik detayları çekmek için önce Riot ID ve HenrikDev API anahtarını gir.',
+          ? isTr
+            ? 'Eksik detayları çekmek için önce Riot ID ve #TAG bilgini gir.'
+            : 'Enter your Riot ID and #TAG to fetch match details.'
+          : isTr
+            ? 'Eksik detayları çekmek için önce Riot ID ve HenrikDev API anahtarını gir.'
+            : 'Enter your Riot ID and HenrikDev API key to fetch match details.',
         'warn'
       );
     }
@@ -1945,7 +1989,12 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
 
   const missingMatches = profile.matches.filter(isApiMatchIncomplete);
   if (missingMatches.length === 0) {
-    if (!isAuto) showToast('Tüm API maçlarının detayları zaten dolu!', 'success');
+    if (!isAuto) {
+      showToast(
+        isTr ? 'Tüm API maçlarının detayları zaten dolu!' : 'All API match details are already filled!',
+        'success'
+      );
+    }
     return;
   }
 
@@ -1993,25 +2042,50 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
     if (stillMissing > 0) {
       const waitSec = res.rateLimited ? res.retryAfterSeconds || 60 : 20;
       const reason = res.rateLimited ? 'rate_limit' : 'batch_cooldown';
-      const prefix = updatedCount > 0 ? `${updatedCount} maç tamamlandı. ` : '';
+      const prefix =
+        updatedCount > 0
+          ? isTr
+            ? `${updatedCount} maç tamamlandı. `
+            : `${updatedCount} match${updatedCount > 1 ? 'es' : ''} updated. `
+          : '';
       const limitMsg = res.rateLimited
-        ? `API limiti (429) doldu; ${waitSec} sn sonra kalan ${stillMissing} maç otomatik devam edecek.`
-        : `Güvenli hız için ${waitSec} sn sonra kalan ${stillMissing} maç otomatik tamamlanacak.`;
+        ? isTr
+          ? `API limiti (429) doldu; ${waitSec} sn sonra kalan ${stillMissing} maç otomatik devam edecek.`
+          : `API rate limit (429) reached; ${stillMissing} remaining matches will auto-resume in ${waitSec}s.`
+        : isTr
+          ? `Güvenli hız için ${waitSec} sn sonra kalan ${stillMissing} maç otomatik tamamlanacak.`
+          : `${stillMissing} remaining matches will auto-resume in ${waitSec}s for rate safety.`;
       showToast(`${prefix}${limitMsg}`, res.rateLimited ? 'warn' : 'info');
       scheduleAutoResume(waitSec, stillMissing, reason);
     } else if (updatedCount > 0) {
-      showToast(`${updatedCount} maçın eksik detayları tamamlandı!`, 'success');
+      showToast(
+        isTr
+          ? `${updatedCount} maçın eksik detayları tamamlandı!`
+          : `Updated missing details for ${updatedCount} match${updatedCount > 1 ? 'es' : ''}!`,
+        'success'
+      );
     } else if (unavailableCount > 0) {
       showToast(
-        `${unavailableCount} eski maç HenrikDev arşivinde bulunamadı (404); tekrar sorulmamak üzere işaretlendi.`,
+        isTr
+          ? `${unavailableCount} eski maç HenrikDev arşivinde bulunamadı (404); tekrar sorulmamak üzere işaretlendi.`
+          : `${unavailableCount} older match(es) unavailable in HenrikDev archive (404); marked as skipped.`,
         'info'
       );
     } else if (res.rateLimited) {
       scheduleAutoResume(res.retryAfterSeconds || 60, missingMatches.length, 'rate_limit');
-      showToast('HenrikDev API istek limiti doldu (429). Geri sayım bittiğinde otomatik devam edecek.', 'warn');
+      showToast(
+        isTr
+          ? 'HenrikDev API istek limiti doldu (429). Geri sayım bittiğinde otomatik devam edecek.'
+          : 'HenrikDev API rate limit reached (429). Will auto-resume when countdown ends.',
+        'warn'
+      );
     }
   } catch (err) {
-    showToast(err.message || 'Eksik detaylar çekilirken hata oluştu.', 'error');
+    showToast(
+      err.message ||
+        (isTr ? 'Eksik detaylar çekilirken hata oluştu.' : 'Failed to fetch missing match details.'),
+      'error'
+    );
   } finally {
     if (triggerBtn) {
       triggerBtn.disabled = false;
@@ -2476,7 +2550,11 @@ function bindEvents() {
       }
       document.getElementById('shareModal').hidden = false;
     } catch (err) {
-      showToast(err.message || 'KP Performans Kartı oluşturulamadı.', 'error');
+      const isTr = getLang() === 'tr';
+      showToast(
+        err.message || (isTr ? 'KP Performans Kartı oluşturulamadı.' : 'Could not build KP Card.'),
+        'error'
+      );
     }
   });
 
@@ -2506,7 +2584,11 @@ function bindEvents() {
       });
       showToast(t('shareDiscordSent'), 'success');
     } catch (err) {
-      showToast(err.message || 'Discord gönderimi başarısız.', 'error');
+      const isTr = getLang() === 'tr';
+      showToast(
+        err.message || (isTr ? 'Discord gönderimi başarısız.' : 'Discord upload failed.'),
+        'error'
+      );
     } finally {
       btn.disabled = false;
       label.textContent = prevText;
@@ -2543,7 +2625,10 @@ function bindEvents() {
       const file = new File([shareCardData.blob], shareCardData.filename, { type: 'image/png' });
       await navigator.share({ files: [file], title: 'KP // PROTOCOL' });
     } catch (err) {
-      if (err?.name !== 'AbortError') showToast(err.message || 'Paylaşım başarısız.', 'error');
+      if (err?.name !== 'AbortError') {
+        const isTr = getLang() === 'tr';
+        showToast(err.message || (isTr ? 'Paylaşım başarısız.' : 'Sharing failed.'), 'error');
+      }
     }
   });
 
@@ -3823,7 +3908,13 @@ function bindEvents() {
     a.download = `val-kp-backup-${getTodayKey()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Yedek dosyası indirildi (API anahtarı ve Webhook URL hariç tutuldu).', 'success');
+    const isTr = getLang() === 'tr';
+    showToast(
+      isTr
+        ? 'Yedek dosyası indirildi (API anahtarı ve Webhook URL hariç tutuldu).'
+        : 'Backup downloaded (API key & Webhook URL excluded).',
+      'success'
+    );
   });
 
   // Clean Re-Sync: wipe active profile matches and pull a fresh full archive for the active Riot ID

@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     if (!quota.allowed) {
       res.setHeader('Retry-After', String(quota.retryAfter));
       return res.status(429).json({
-        error: 'Paylaşımlı sunucu istek limiti aşıldı. Biraz bekle veya kendi HenrikDev API anahtarını ekle.',
+        error: 'Shared server rate limit reached. Wait a moment or add your own HenrikDev API key.',
         code: 'SHARED_RATE_LIMITED',
       });
     }
