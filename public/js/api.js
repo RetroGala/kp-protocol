@@ -145,7 +145,7 @@ export function parseDateValue(item) {
 }
 
 function seasonSortKey(seasonStr) {
-  const s = String(seasonStr || '').trim().toUpperCase();
+  const s = normalizeSeasonShort(seasonStr);
   const vm = s.match(/^V(\d+)A(\d+)$/);
   if (vm) return (2000 + Number(vm[1])) * 100 + Number(vm[2]);
   const em = s.match(/^E(\d+)A(\d+)$/);
@@ -165,8 +165,13 @@ function getEntrySeason(entry) {
 }
 
 function normalizeSeasonShort(val) {
-  if (!val) return '';
-  return String(val).trim().toUpperCase();
+  const s = String(val || '').trim().toUpperCase();
+  if (!s) return '';
+  const em = s.match(/^E(\d+)A(\d+)$/);
+  if (em && Number(em[1]) >= 10) {
+    return `V${15 + Number(em[1])}A${Number(em[2])}`;
+  }
+  return s;
 }
 
 export function isRecentDateKey(dateKey, maxAgeDays = 2) {
@@ -618,15 +623,23 @@ export async function syncFromHenrikApi({
 
   // Filter live + stored history strictly to the newest 2 seasons BEFORE fetching stored match details
   const combinedRaw = [];
-  const seenPreIds = new Set();
+  const byMatchId = new Map();
   for (const rawItem of [...liveHistoryList, ...storedHistoryList]) {
     const extracted = extractMmrEntry(rawItem);
-    extracted.season = getEntrySeason(extracted);
     if (extracted.matchId) {
-      if (seenPreIds.has(extracted.matchId)) continue;
-      seenPreIds.add(extracted.matchId);
+      const prev = byMatchId.get(extracted.matchId);
+      if (prev) {
+        if (!prev.season && extracted.season) prev.season = extracted.season;
+        if (!prev.map && extracted.map) prev.map = extracted.map;
+        if (!prev.rankName && extracted.rankName) prev.rankName = extracted.rankName;
+        continue;
+      }
+      byMatchId.set(extracted.matchId, extracted);
     }
     combinedRaw.push(extracted);
+  }
+  for (const entry of combinedRaw) {
+    entry.season = getEntrySeason(entry);
   }
   const sortedSeasons = Array.from(
     new Set(combinedRaw.map((e) => e.season).filter(Boolean))

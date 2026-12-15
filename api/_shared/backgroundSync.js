@@ -84,9 +84,10 @@ function getLocalDateAndTime(entry, offsetMin) {
 function normalizeSeasonShort(raw) {
   const s = String(raw || '').trim().toUpperCase();
   if (!s) return '';
-  if (/^E\d+A\d+$/.test(s)) return s;
-  const v25 = s.match(/^V(\d+)A(\d+)$/);
-  if (v25) return `V${v25[1]}A${v25[2]}`;
+  const em = s.match(/^E(\d+)A(\d+)$/);
+  if (em && Number(em[1]) >= 10) {
+    return `V${15 + Number(em[1])}A${Number(em[2])}`;
+  }
   return s;
 }
 

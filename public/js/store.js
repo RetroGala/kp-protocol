@@ -1073,8 +1073,18 @@ export function computeTimeAndTagInsights(matches) {
   };
 }
 
+export function normalizeSeasonCode(val) {
+  const s = String(val || '').trim().toUpperCase();
+  if (!s) return '';
+  const em = s.match(/^E(\d+)A(\d+)$/);
+  if (em && Number(em[1]) >= 10) {
+    return `V${15 + Number(em[1])}A${Number(em[2])}`;
+  }
+  return s;
+}
+
 export function getMatchSeason(match) {
-  if (match?.season) return String(match.season).trim().toUpperCase();
+  if (match?.season) return normalizeSeasonCode(match.season);
   if (match?.date && /^\d{4}-\d{2}-\d{2}$/.test(match.date)) {
     const [y, m] = match.date.split('-').map(Number);
     const yr2 = String(y).slice(-2);
@@ -1085,7 +1095,7 @@ export function getMatchSeason(match) {
 }
 
 export function seasonSortKey(seasonStr) {
-  const s = String(seasonStr || '').trim().toUpperCase();
+  const s = normalizeSeasonCode(seasonStr);
   const vm = s.match(/^V(\d+)A(\d+)$/);
   if (vm) return (2000 + Number(vm[1])) * 100 + Number(vm[2]);
   const em = s.match(/^E(\d+)A(\d+)$/);
