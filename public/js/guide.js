@@ -99,8 +99,8 @@ function copyForLang(isTr, hasRiot) {
             'Her 3 dakikada bir arka plan senkronizasyonu otomatik açılır',
             'Maç bitimi, hedef tamamlanma ve Stop-Loss uyarıları site kapalıyken Discord’a gider',
           ],
-          action: 'open-settings',
-          cta: 'API & Discord Ayarları',
+          action: 'open-api-wizard',
+          cta: '30sn Rehberle Bağla',
         },
         {
           tone: 'blue',
@@ -173,8 +173,8 @@ function copyForLang(isTr, hasRiot) {
             { ok: true, text: '3 dakikada bir otomatik arka plan maç kontrolü' },
             { ok: true, text: 'Site kapalıyken bile her maç / hedef / Tilt’te Discord raporu' },
           ],
-          action: 'open-settings',
-          cta: 'API Anahtarı & Discord Ekle',
+          action: 'open-api-wizard',
+          cta: '30sn Rehberle Anahtar Bağla',
           ctaStyle: 'btn-primary',
         },
       ],
@@ -188,7 +188,7 @@ function copyForLang(isTr, hasRiot) {
         },
         {
           q: 'Kendi ücretsiz HenrikDev API anahtarımı nasıl alırım?',
-          a: 'Ayarlar → HenrikDev API bölümündeki "HenrikDev API Anahtarı Al" butonuna tıkla, Discord ile giriş yap ve oluşan "HDEV-..." anahtarını kopyalayıp Ayarlar’a yapıştır. İşlem tamamen ücretsizdir ve yaklaşık 30 saniye sürer.',
+          a: 'Üstteki "30sn Rehberle Bağla" penceresini aç: (1) HenrikDev Discord sunucusuna katılıp Discord ile panele gir, (2) Ücretsiz "Basic" anahtarı seçip Generate Key’e bas ve HDEV-... kodunu kopyala, (3) Kutuya yapıştırıp Doğrula’ya bas. Bu anahtar yalnızca herkese açık maç geçmişini okur; Riot şifrene erişmez.',
         },
         {
           q: 'Tarayıcıyı kapatsam bile Discord bildirimi gerçekten geliyor mu?',
@@ -304,8 +304,8 @@ function copyForLang(isTr, hasRiot) {
           'Unlocks automatic background checks every 3 minutes',
           'Sends Discord Webhook match summaries, goal hits, and Tilt alerts even offline',
         ],
-        action: 'open-settings',
-        cta: 'API & Discord Settings',
+        action: 'open-api-wizard',
+        cta: 'Connect in 30s Guide',
       },
       {
         tone: 'blue',
@@ -378,8 +378,8 @@ function copyForLang(isTr, hasRiot) {
           { ok: true, text: 'Automatic 3-minute background match monitoring' },
           { ok: true, text: 'Instant Discord reports per match / goal / Tilt even offline' },
         ],
-        action: 'open-settings',
-        cta: 'Add API Key & Discord',
+        action: 'open-api-wizard',
+        cta: 'Add Key with 30s Guide',
         ctaStyle: 'btn-primary',
       },
     ],
@@ -393,7 +393,7 @@ function copyForLang(isTr, hasRiot) {
       },
       {
         q: 'How do I get my own free HenrikDev API key?',
-        a: 'Open Settings → HenrikDev API, click "Get HenrikDev API Key", sign in with Discord on the HenrikDev dashboard, and paste your "HDEV-..." key back into Settings. It is completely free and takes ~30 seconds.',
+        a: 'Open the 30-second visual guide: (1) Join the HenrikDev Discord server and sign in on the dashboard with Discord, (2) Choose the free "Basic" key tier, click Generate Key, and copy the HDEV-... code, (3) Paste and click Verify. It only reads public match history and never touches your Riot password.',
       },
       {
         q: 'Do Discord notifications really work when the browser is closed?',
