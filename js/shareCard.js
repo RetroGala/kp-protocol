@@ -45,7 +45,7 @@ export async function buildShareCard({
 
   const { settings, matches } = profile;
   const monthSum = computeMonthSummary(matches, viewYear, viewMonth, settings);
-  const streaks = computeStreaks(matches, settings.dailyGoal, settings.stopLossLimit);
+  const streaks = computeStreaks(matches, settings.dailyGoal, settings.stopLossLimit, settings.ruleHistory);
   const scopedMatches =
     selectedSeason && selectedSeason !== 'all'
       ? matches.filter((m) => getMatchSeason(m) === selectedSeason)

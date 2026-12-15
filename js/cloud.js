@@ -1,7 +1,12 @@
 // Supabase Cloud Auth + PostgreSQL Sync helper module.
 // Uses pinned @supabase/supabase-js ESM build and gracefully degrades when offline/unconfigured.
 
-import { DEFAULT_SETTINGS, clampDailyGoal, clampStopLossLimit } from './constants.js';
+import {
+  DEFAULT_SETTINGS,
+  clampDailyGoal,
+  clampStopLossLimit,
+  normalizeRuleHistory,
+} from './constants.js';
 import { getLang } from './i18n.js';
 
 const trEn = (tr, en) => (getLang() === 'tr' ? tr : en);
@@ -481,10 +486,13 @@ export async function pullCloudState(userId) {
     const latestStopDate =
       serverStopDate >= clientStopDate ? serverStopDate || null : clientStopDate || null;
 
+    const normGoal = clampDailyGoal(accountSettings.dailyGoal);
+    const normStopLoss = clampStopLossLimit(accountSettings.stopLossLimit);
     const mergedSettings = {
       ...accountSettings,
-      dailyGoal: clampDailyGoal(accountSettings.dailyGoal),
-      stopLossLimit: clampStopLossLimit(accountSettings.stopLossLimit),
+      dailyGoal: normGoal,
+      stopLossLimit: normStopLoss,
+      ruleHistory: normalizeRuleHistory(accountSettings.ruleHistory, normGoal, normStopLoss),
       riotName: acc.riot_name || acc.settings?.riotName || '',
       riotTag: acc.riot_tag || acc.settings?.riotTag || '',
       region: acc.region || acc.settings?.region || 'eu',
@@ -876,20 +884,24 @@ export async function syncServerSnapshot({
   region = 'eu',
   dailyGoal = 25,
   stopLossLimit = 30,
+  ruleHistory = [],
   targetRankId = 21,
   slug = '',
   isPublic = false,
   challengeStartDate = '',
   userApiKey = '',
 }) {
+  const clampedGoal = clampDailyGoal(dailyGoal);
+  const clampedStop = clampStopLossLimit(stopLossLimit);
   const res = await postVerifiedEndpoint(
     '/api/sync-snapshot',
     {
       riotName,
       riotTag,
       region,
-      dailyGoal: clampDailyGoal(dailyGoal),
-      stopLossLimit: clampStopLossLimit(stopLossLimit),
+      dailyGoal: clampedGoal,
+      stopLossLimit: clampedStop,
+      ruleHistory: normalizeRuleHistory(ruleHistory, clampedGoal, clampedStop),
       targetRankId,
       slug,
       isPublic,
@@ -923,18 +935,22 @@ export async function startRiotVerification({
 export async function checkRiotVerification({
   dailyGoal = 25,
   stopLossLimit = 30,
+  ruleHistory = [],
   targetRankId = 21,
   slug = '',
   challengeStartDate = '',
   resetChallenge = false,
   userApiKey = '',
 } = {}) {
+  const clampedGoal = clampDailyGoal(dailyGoal);
+  const clampedStop = clampStopLossLimit(stopLossLimit);
   return postVerifiedEndpoint(
     '/api/verify-riot',
     {
       action: 'check',
-      dailyGoal: clampDailyGoal(dailyGoal),
-      stopLossLimit: clampStopLossLimit(stopLossLimit),
+      dailyGoal: clampedGoal,
+      stopLossLimit: clampedStop,
+      ruleHistory: normalizeRuleHistory(ruleHistory, clampedGoal, clampedStop),
       targetRankId,
       slug,
       challengeStartDate,
@@ -954,6 +970,8 @@ export async function resetVerifiedChallenge({
   isPublic = false,
   userApiKey = '',
 } = {}) {
+  const clampedGoal = clampDailyGoal(dailyGoal);
+  const clampedStop = clampStopLossLimit(stopLossLimit);
   const res = await postVerifiedEndpoint(
     '/api/sync-snapshot',
     {
@@ -961,8 +979,9 @@ export async function resetVerifiedChallenge({
       riotName,
       riotTag,
       region,
-      dailyGoal: clampDailyGoal(dailyGoal),
-      stopLossLimit: clampStopLossLimit(stopLossLimit),
+      dailyGoal: clampedGoal,
+      stopLossLimit: clampedStop,
+      ruleHistory: [],
       targetRankId,
       isPublic: Boolean(isPublic),
     },
