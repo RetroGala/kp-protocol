@@ -104,7 +104,6 @@ let currentView = 'calendar';
 let viewYear = now.getFullYear();
 let viewMonth = now.getMonth();
 let selectedDate = getTodayKey();
-let chartMode = 'cumulative';
 let analyticsScope = 'month';
 let selectedSeason = 'all';
 let dismissedBannerLevel = null;
@@ -1064,7 +1063,6 @@ function renderAll() {
   } else if (currentView === 'analytics') {
     renderWeeklySummary(profile);
     renderAnalytics(profile, viewYear, viewMonth, {
-      chartMode,
       scope: analyticsScope,
       selectedSeason,
       autoResumeState,
@@ -2761,16 +2759,6 @@ function bindEvents() {
   };
   document.getElementById('btnAnalyticsPrevMonth').addEventListener('click', () => switchToMonthScope(-1));
   document.getElementById('btnAnalyticsNextMonth').addEventListener('click', () => switchToMonthScope(1));
-
-  document.querySelectorAll('[data-chart-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      chartMode = btn.dataset.chartMode;
-      document.querySelectorAll('[data-chart-mode]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.chartMode === chartMode);
-      });
-      renderAll();
-    });
-  });
 
   document.querySelectorAll('[data-scope]').forEach((btn) => {
     btn.addEventListener('click', () => {

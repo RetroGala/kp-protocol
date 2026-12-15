@@ -21,7 +21,6 @@ import {
 import {
   computeMapAndAgentStats,
   computeMonthSummary,
-  computeRangeDailySeries,
   computeSessionFatigueStats,
   computeStreaks,
   computeTargetRankPlan,
@@ -34,7 +33,6 @@ import {
   groupMatchesByDate,
   summarizeDay,
 } from './store.js';
-import { renderKpChart } from './charts.js';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -870,11 +868,9 @@ export function renderAnalytics(
   profile,
   viewYear,
   viewMonth,
-  { chartMode = 'cumulative', scope = 'month', selectedSeason = 'all', autoResumeState = null }
+  { scope = 'month', selectedSeason = 'all', autoResumeState = null }
 ) {
   const monthLabel = document.getElementById('analyticsMonthLabel');
-  const chartSubtitle = document.getElementById('chartSubtitle');
-  const chartContainer = document.getElementById('kpChartContainer');
   const highlightsEl = document.getElementById('analyticsHighlights');
   const mapEl = document.getElementById('mapStatsContainer');
   const agentEl = document.getElementById('agentStatsContainer');
@@ -883,7 +879,7 @@ export function renderAnalytics(
   const seasonPillDot = document.getElementById('seasonPillDot');
   const seasonPopover = document.getElementById('seasonPopover');
 
-  if (!chartContainer) return;
+  if (!monthLabel) return;
 
   const seasons = getAvailableSeasons(profile.matches);
   const activeVal = selectedSeason !== 'all' && seasons.includes(selectedSeason) ? selectedSeason : 'all';
@@ -958,73 +954,6 @@ export function renderAnalytics(
       : scope === 'month'
       ? getMonthMatches(profile.matches, viewYear, viewMonth)
       : profile.matches;
-
-  const isSeasonFilter = Boolean(activeVal && activeVal !== 'all');
-  const isMonthChart = !isSeasonFilter && scope === 'month';
-  const todayKey = getTodayKey();
-  const monthSum = computeMonthSummary(profile.matches, viewYear, viewMonth, profile.settings);
-  const chartSeries = isMonthChart ? monthSum.dailySeries : computeRangeDailySeries(scopedMatches);
-  const allowFutureProjection = isMonthChart;
-
-  const chartTitleEl = document.getElementById('chartTitle');
-  if (chartTitleEl) {
-    chartTitleEl.textContent = isSeasonFilter
-      ? t('chartTitleSeason', { season: activeVal })
-      : isMonthChart
-      ? t('chartTitle')
-      : t('chartTitleAll');
-  }
-
-  if (chartSubtitle) {
-    if (isMonthChart) {
-      chartSubtitle.textContent =
-        chartMode === 'cumulative'
-          ? t('chartSubCumulative', { month: monthName, year: viewYear })
-          : t('chartSubDaily', {
-              month: monthName,
-              year: viewYear,
-              goal: profile.settings.dailyGoal,
-              limit: profile.settings.stopLossLimit,
-            });
-    } else {
-      const playedDays = new Set(scopedMatches.map((m) => m.date).filter(Boolean)).size;
-      chartSubtitle.textContent = t('chartSubRange', {
-        matches: scopedMatches.length,
-        days: playedDays,
-      });
-    }
-  }
-
-  let rankAnchor = null;
-  const curId = Number(profile.settings.currentRankId);
-  if (curId >= 3) {
-    const curKp = Math.max(0, Number(profile.settings.currentKp) || 0);
-    const currentAbsKp =
-      curId >= 24 ? (24 - 3) * 100 + curKp : (curId - 3) * 100 + Math.min(99, curKp);
-    let lastActualDate = null;
-    for (let i = chartSeries.length - 1; i >= 0; i--) {
-      const dt = chartSeries[i]?.date;
-      if (dt && (!allowFutureProjection || dt <= todayKey)) {
-        lastActualDate = dt;
-        break;
-      }
-    }
-    const kpAfterSeries = lastActualDate
-      ? profile.matches
-          .filter((m) => m.date && m.date > lastActualDate)
-          .reduce((s, m) => s + (Number(m.kp) || 0), 0)
-      : 0;
-    rankAnchor = { seriesEndAbsKp: currentAbsKp - kpAfterSeries };
-  }
-
-  renderKpChart(chartContainer, chartSeries, {
-    mode: chartMode,
-    dailyGoal: profile.settings.dailyGoal,
-    stopLossLimit: profile.settings.stopLossLimit,
-    todayKey,
-    allowFutureProjection,
-    rankAnchor,
-  });
 
   renderSessionFatigue(scopedMatches);
   const stats = computeMapAndAgentStats(scopedMatches);
