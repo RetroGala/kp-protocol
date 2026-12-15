@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KP // PROTOCOL — Valorant Günlük KP Takipçisi</title>
-  <meta name="description" content="Tilt olmadan günde net +25 KP hedefle, 30 günlük takvimle serini koru, hedef rankına kaç gün kaldığını gör ve Discord bildirimleriyle takip et." />
+  <title>KP // PROTOCOL — Valorant Daily RR Tracker</title>
+  <meta name="description" content="Aim for +25 net RR per day without tilting, protect your streak on a 30-day calendar, track your target rank countdown, and get Discord alerts." />
   <link rel="canonical" href="https://kp-protocol.vercel.app/" />
   <meta name="theme-color" content="#0F1923" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -13,13 +13,13 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="KP // PROTOCOL" />
   <meta property="og:url" content="https://kp-protocol.vercel.app/" />
-  <meta property="og:title" content="KP // PROTOCOL — 30 Günlük Valorant +25 KP Takip Protokolü" />
-  <meta property="og:description" content="Tracker.gg sadece geçmişi gösterir; KP // PROTOCOL günlük +25 KP hedefi, Stop-Loss koruması, hedef rank geri sayımı ve 3 dk arka plan Discord bildirimleriyle rank tırmanışını disipline sokar." />
+  <meta property="og:title" content="KP // PROTOCOL — 30-Day Valorant +25 RR Protocol" />
+  <meta property="og:description" content="Tracker.gg only shows past matches — KP // PROTOCOL keeps your climb disciplined with daily +25 RR goals, Stop-Loss protection, target rank countdown, and 3-min offline Discord alerts." />
   <meta property="og:image" content="https://kp-protocol.vercel.app/og-image.png" />
-  <meta property="og:image:alt" content="KP // PROTOCOL — Valorant Günlük +25 KP ve Rank Planlayıcı" />
+  <meta property="og:image:alt" content="KP // PROTOCOL — Valorant Daily +25 RR & Rank Planner" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="KP // PROTOCOL — 30 Günlük Valorant +25 KP Takip Protokolü" />
-  <meta name="twitter:description" content="Günde +25 KP hedefle, tilt olmadan rank kas. Otomatik maç geçmişi, hedef rank geri sayımı ve Discord bildirimleri." />
+  <meta name="twitter:title" content="KP // PROTOCOL — 30-Day Valorant +25 RR Protocol" />
+  <meta name="twitter:description" content="Target +25 RR daily and climb without tilting. Automatic ranked sync, target rank countdown, and Discord alerts." />
   <meta name="twitter:image" content="https://kp-protocol.vercel.app/og-image.png" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -65,9 +65,9 @@
 
       <div class="topbar-actions">
         <div class="profile-menu-wrap" id="profileMenuWrap">
-          <button type="button" id="profileMenuBtn" class="profile-pill-btn" aria-haspopup="true" aria-expanded="false" title="Hesap Profili (Main / Alt)">
+          <button type="button" id="profileMenuBtn" class="profile-pill-btn" aria-haspopup="true" aria-expanded="false" title="Account Profile (Main / Alt)">
             <span class="profile-pill-dot" id="profilePillDot"></span>
-            <span class="profile-pill-name" id="profilePillName">Ana Hesap</span>
+            <span class="profile-pill-name" id="profilePillName">Main Account</span>
             <span class="icon-slot profile-pill-chevron" data-icon="chevronDown"></span>
           </button>
           <div id="profilePopover" class="profile-popover" hidden></div>
@@ -79,9 +79,12 @@
           <span class="cloud-pill-label" id="cloudPillLabel" data-i18n="btnCloudSignIn">Bulut Giriş</span>
         </button>
 
-        <button id="btnLangToggle" type="button" class="btn btn-icon-text lang-toggle" title="Dil / Language">
-          <span class="icon-slot" data-icon="globe"></span>
-          <span id="langToggleLabel">TR</span>
+        <button id="btnLangToggle" type="button" class="lang-toggle" title="Language / Dil (EN ↔ TR)" aria-label="Switch Language (English / Türkçe)">
+          <span class="icon-slot lang-globe" data-icon="globe"></span>
+          <span class="lang-seg-group" id="langToggleLabel">
+            <span class="lang-seg is-active" data-lang-opt="en">EN</span>
+            <span class="lang-seg" data-lang-opt="tr">TR</span>
+          </span>
         </button>
 
         <button id="btnSync" class="btn btn-primary" title="HenrikDev API ile son dereceli maçları çek">

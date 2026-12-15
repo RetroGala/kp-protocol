@@ -7912,3 +7912,91 @@ body {
     flex-direction: column;
   }
 }
+
+/* ==================== PROMINENT DUAL-PILL LANGUAGE SWITCHER ==================== */
+.lang-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 4px 6px 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.44);
+  background: linear-gradient(160deg, rgba(16, 33, 49, 0.94), rgba(11, 22, 34, 0.96));
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 14px rgba(56, 189, 248, 0.16);
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.lang-toggle:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(56, 189, 248, 0.24);
+}
+
+.lang-globe {
+  width: 15px;
+  height: 15px;
+  color: #38BDF8;
+  flex-shrink: 0;
+}
+
+.lang-seg-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(6, 12, 19, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lang-seg {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: rgba(236, 232, 225, 0.76);
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.lang-seg.is-active {
+  background: linear-gradient(135deg, #38BDF8, #00E5A0);
+  color: #07131D;
+  box-shadow: 0 2px 8px rgba(0, 229, 160, 0.34);
+}
+
+@media (max-width: 720px) {
+  .lang-toggle {
+    height: 32px;
+    padding: 3px 4px 3px 7px;
+    gap: 5px;
+  }
+  .lang-globe {
+    width: 13px;
+    height: 13px;
+  }
+  .lang-seg {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+}
+
+@media (max-width: 430px) {
+  .lang-toggle {
+    padding: 2px 4px;
+    gap: 0;
+  }
+  .lang-globe {
+    display: none;
+  }
+  .lang-seg {
+    font-size: 10.5px;
+    padding: 3px 6px;
+  }
+}
