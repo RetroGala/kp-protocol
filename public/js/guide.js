@@ -82,7 +82,7 @@ function copyForLang(isTr, hasRiot) {
           title: 'Analitik, Oturum Yorgunluğu & Koç',
           desc: 'Sadece toplam WR değil, seni yukarı veya aşağı çeken alışkanlıkları ortaya çıkarır.',
           bullets: [
-            'Genel & Grafik: Kümülatif / günlük KP eğrisi ve 1., 2., 3., 4.+ maç yorgunluğu',
+            'Genel & Oturum: Haftalık özet ve 1., 2., 3., 4.+ maç yorgunluğu',
             'Harita & Ajan: En çok KP kazandıran harita, ajan ve rol kırılımı',
             'Koç & Alışkanlıklar: En verimli saat dilimi, gün ve paylaşılabilir KP Kartı',
           ],
@@ -287,7 +287,7 @@ function copyForLang(isTr, hasRiot) {
         title: 'Analytics, Session Fatigue & Coach',
         desc: 'Uncovers the habits lifting or dragging down your climb beyond basic winrate.',
         bullets: [
-          'Overview & Chart: Cumulative/daily RR curves and 1st/2nd/3rd/4th+ match fatigue',
+          'Overview & Sessions: Weekly pulse and 1st/2nd/3rd/4th+ match fatigue',
           'Maps & Agents: Top RR-gaining maps, agents, and role distribution',
           'Coach & Habits: Best hour/weekday coaching insights + shareable KP Card PNG',
         ],
