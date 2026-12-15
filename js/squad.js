@@ -74,14 +74,14 @@ function renderProtocolRoadmapHtml(doneDays) {
 
 function renderBadgesHtml(unlockedSet, progressMap = null) {
   const badgeOrder = [
-    { id: 'streak_3', tier: 'tier-bronze', rank: 'I', target: 3, icon: ICONS.flame },
-    { id: 'iron_mental', tier: 'tier-silver', rank: 'II', target: 7, icon: ICONS.shield },
+    { id: 'streak_3', tier: 'tier-iron', rank: 'I', target: 3, icon: ICONS.flame },
+    { id: 'iron_mental', tier: 'tier-bronze', rank: 'II', target: 7, icon: ICONS.shield },
     { id: 'streak_7', tier: 'tier-silver', rank: 'III', target: 13, icon: ICONS.target },
     { id: 'streak_14', tier: 'tier-gold', rank: 'IV', target: 29, icon: ICONS.chart },
-    { id: 'disc_67', tier: 'tier-gold', rank: 'V', target: 67, icon: ICONS.check },
-    { id: 'disc_127', tier: 'tier-cyan', rank: 'VI', target: 127, icon: ICONS.sparkles },
-    { id: 'disc_199', tier: 'tier-purple', rank: 'VII', target: 199, icon: ICONS.award },
-    { id: 'disc_277', tier: 'tier-crimson', rank: 'VIII', target: 277, icon: ICONS.crown },
+    { id: 'disc_67', tier: 'tier-platinum', rank: 'V', target: 67, icon: ICONS.check },
+    { id: 'disc_127', tier: 'tier-diamond', rank: 'VI', target: 127, icon: ICONS.sparkles },
+    { id: 'disc_199', tier: 'tier-ascendant', rank: 'VII', target: 199, icon: ICONS.award },
+    { id: 'disc_277', tier: 'tier-immortal', rank: 'VIII', target: 277, icon: ICONS.crown },
     { id: 'goal_30', tier: 'tier-radiant', rank: 'IX', target: 359, icon: ICONS.trophy },
   ];
 
