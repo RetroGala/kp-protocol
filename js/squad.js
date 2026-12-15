@@ -654,7 +654,7 @@ export function renderPublicProfileView({
         </div>
         <div class="pub-stat">
           <span>${esc(t('pubChallenge30Label'))}</span>
-          <strong>${snapshot.total_goal_days || 0} / 30</strong>
+          <strong>${snapshot.total_goal_days || 0} / 359</strong>
         </div>
       </div>
     </div>

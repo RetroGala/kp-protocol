@@ -122,7 +122,7 @@ function copyForLang(isTr, hasRiot) {
           desc: 'Arkadaşlarınla rekabet et ve herkese açık profilinle En Aktif İlk 10 listesinde yer al.',
           bullets: [
             'Davet koduyla ekip kur, haftalık net +KP ve seri sıralamasında yarış',
-            '30 Günlük Protokol rozetleri (yalnızca siteye katılımından sonraki günlerde sayılır)',
+            '1 Yıllık Disiplin Protokolü rozetleri (yalnızca siteye katılımından sonraki günlerde sayılır)',
             'Oyun içi Oyuncu Kartı doğrulaması ile başkasının ID’ni kullanmasını kesin engeller',
           ],
           action: 'go-squad',
@@ -204,7 +204,7 @@ function copyForLang(isTr, hasRiot) {
         },
         {
           q: 'Daha önce biri benim ID’mle siteye baktıysa rozet ilerlemem bozulur mu?',
-          a: 'Hayır. 30 Günlük Protokol rozetleri yalnızca hesabını açtığın günden sonraki maçları sayar. Eğer daha önce biri ID’nle ilerleme başlattıysa bile Riot kart doğrulamasını tamamladıktan sonra "İlerlemeyi Sıfırdan Başlat" seçeneğini kullanabilirsin.',
+          a: 'Hayır. 1 Yıllık Disiplin Protokolü rozetleri yalnızca hesabını açtığın günden sonraki maçları sayar. Eğer daha önce biri ID’nle ilerleme başlattıysa bile Riot kart doğrulamasını tamamladıktan sonra "Protokolü Bugünden Sıfırla" seçeneğini kullanabilirsin.',
         },
       ],
     };
@@ -327,7 +327,7 @@ function copyForLang(isTr, hasRiot) {
         desc: 'Compete with friends weekly and earn a verified spot on the Top 10 Active Players board.',
         bullets: [
           'Create or join private Squads with an invite code and compete weekly',
-          '30-Day Protocol challenge badges (counted strictly from your join date)',
+          '1-Year Discipline Protocol badges (counted strictly from your join date)',
           'In-game Riot Player Card verification stops anyone from spoofing your ID',
         ],
         action: 'go-squad',
@@ -361,7 +361,7 @@ function copyForLang(isTr, hasRiot) {
         items: [
           { ok: true, text: 'Match history stored permanently in Supabase Cloud' },
           { ok: true, text: 'Cross-device sync & multiple Main/Alt profiles' },
-          { ok: true, text: 'Squad League, 30-Day Badges & Verified Top 10' },
+          { ok: true, text: 'Squad League, 1-Year Badges & Verified Top 10' },
           { ok: false, text: '3-min offline Discord alerts require a personal API key' },
         ],
         action: 'open-cloud',
@@ -409,7 +409,7 @@ function copyForLang(isTr, hasRiot) {
       },
       {
         q: 'What if someone looked up my Riot ID before I joined?',
-        a: '30-Day Protocol badges only count matches after your signup timestamp, and once you verify Riot ownership in-game you can reset challenge progress to start cleanly from scratch.',
+        a: '1-Year Discipline Protocol badges only count matches after your signup timestamp, and once you verify Riot ownership in-game you can reset challenge progress to start cleanly from scratch.',
       },
     ],
   };
