@@ -103,22 +103,14 @@ export function renderWeeklySummary(profile) {
     })
     .join('');
 
-  let reminder = '';
-  if (s.todayGoalReached) reminder = t('wsGoalDone');
-  else if (s.stopLoss && s.todayNet <= -(s.stopLoss * 0.7) && s.todayCount > 0 && s.todayNet > -s.stopLoss)
-    reminder = t('wsStopLossNear', { kp: s.stopLoss + s.todayNet });
-  else if (s.todayNet <= -s.stopLoss && s.stopLoss && s.todayCount > 0) reminder = t('wsStopLossHit');
-  else reminder = t('wsRemaining', { kp: s.todayRemaining });
-
   const tilt =
     s.tiltAvg === null
       ? ''
-      : `<li>${t('wsTiltAfter', { kp: sign(s.tiltAvg), n: s.tiltSamples })}</li>`;
+      : `<ul class="ws-notes"><li>${t('wsTiltAfter', { kp: sign(s.tiltAvg), n: s.tiltSamples })}</li></ul>`;
 
   el.innerHTML = `
     <div class="ws-head">
       <h3 class="ws-title">${t('wsTitle')}</h3>
-      <span class="ws-reminder">${reminder}</span>
     </div>
     <div class="ws-grid">
       <div class="ws-stat"><span class="ws-label">${t('wsWeekKp')}</span><strong class="${w.net >= 0 ? 'pos' : 'neg'}">${sign(w.net)} KP</strong></div>
@@ -127,8 +119,5 @@ export function renderWeeklySummary(profile) {
       <div class="ws-stat"><span class="ws-label">${t('wsVsLast')}</span><strong class="${s.deltaKp >= 0 ? 'pos' : 'neg'}">${sign(s.deltaKp)} KP</strong></div>
     </div>
     <div class="ws-bars">${bars}</div>
-    <ul class="ws-notes">
-      <li>${t('wsTodayRun', { n: s.todayCount })}</li>
-      ${tilt}
-    </ul>`;
+    ${tilt}`;
 }

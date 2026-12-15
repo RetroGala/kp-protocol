@@ -106,7 +106,14 @@ let selectedDate = getTodayKey();
 let analyticsScope = 'month';
 let selectedSeason = 'all';
 let dismissedBannerLevel = null;
-let byokBannerDismissed = false;
+const BYOK_BANNER_DISMISSED_KEY = 'kp_byok_banner_dismissed_v1';
+let byokBannerDismissed = (() => {
+  try {
+    return localStorage.getItem(BYOK_BANNER_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
 let selectedMatchTags = new Set();
 
 let autoResumeTimer = null;
@@ -1398,8 +1405,7 @@ function openSettingsModal() {
   }
   const byokDetails = document.getElementById('byokApiDetails');
   if (byokDetails) {
-    const userKey = s.apiKey || rootState.sharedApiKey || '';
-    byokDetails.open = !hasServerKey || Boolean(userKey);
+    byokDetails.open = !hasServerKey;
   }
 
   document.getElementById('settingsModal').hidden = false;
@@ -2238,7 +2244,6 @@ function bindEvents() {
             profile.label = `${rName}#${rTag}`;
           }
           dismissedBannerLevel = null;
-          byokBannerDismissed = false;
           persistAndRender();
         } else {
           profile.settings = prevSettings;
@@ -2717,6 +2722,11 @@ function bindEvents() {
 
   document.getElementById('btnDismissByokBanner')?.addEventListener('click', () => {
     byokBannerDismissed = true;
+    try {
+      localStorage.setItem(BYOK_BANNER_DISMISSED_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
     renderByokNoticeBanner(activeProfile());
   });
 

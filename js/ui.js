@@ -175,16 +175,14 @@ export function renderStatusBanner(profile, dismissedLevel) {
   if (!banner) return;
 
   const tilt = computeTiltStatus(profile.matches, profile.settings);
-  if (tilt.level === 'normal' || tilt.level === dismissedLevel) {
+  if (tilt.level === 'normal' || tilt.level === 'goal_hit' || tilt.level === dismissedLevel) {
     banner.hidden = true;
     banner.innerHTML = '';
     return;
   }
 
   const iconSvg =
-    tilt.level === 'goal_hit'
-      ? ICONS.trophy
-      : tilt.level === 'stop_loss'
+    tilt.level === 'stop_loss'
       ? ICONS.shield
       : ICONS.warning;
 
@@ -198,7 +196,7 @@ export function renderStatusBanner(profile, dismissedLevel) {
         <p class="status-banner-msg">${escapeHtml(tilt.message)}</p>
       </div>
     </div>
-    <button type="button" class="btn btn-xs btn-ghost" data-dismiss-banner="${tilt.level}">${t('btnDismiss')}</button>
+    <button type="button" class="btn btn-icon-sm btn-ghost" data-dismiss-banner="${tilt.level}" aria-label="${escapeHtml(t('btnDismiss'))}">${ICONS.close}</button>
   `;
 }
 
@@ -248,24 +246,40 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
     ? `<span class="kpi-badge green">${t('kpiGoalDone')}</span>`
     : today.status === 'stoploss'
     ? `<span class="kpi-badge red">${t('kpiStopLossBadge')}</span>`
-    : today.count === 0
-    ? `<span class="kpi-badge">${t('kpiNoMatch')}</span>`
-    : `<span class="kpi-badge amber">${t('kpiRemainingKp', { kp: today.remainingKp })}</span>`;
+    : '';
 
   const riotLabel =
     settings.riotName && settings.riotTag
       ? `${escapeHtml(settings.riotName)}#${escapeHtml(settings.riotTag)}`
       : escapeHtml(profile.label || t('kpiManualReady'));
 
-  const monthGoalText =
-    monthSum.playedDays > 0
-      ? `<span class="has-tip" data-tip="${t('kpiMonthGoalTip', {
-          month: monthName,
-          played: monthSum.playedDays,
-          goal: monthSum.goalDays,
-          target: todayRule.dailyGoal,
-        })}">${monthSum.goalDays}/${monthSum.playedDays}</span>`
-      : `<span>0</span>`;
+  const todayMetaParts = [];
+  if (today.count > 0) {
+    todayMetaParts.push(
+      `<span class="has-tip" data-tip="${wlTip(today.wins, today.losses, today.draws)}">${today.wins}${wChar}-${today.losses}${lChar}</span>`
+    );
+  }
+  if (today.netKp < 0) {
+    todayMetaParts.push(
+      `<span class="has-tip" data-tip="${t('kpiStopLossTip')}">Stop-Loss -${todayRule.stopLossLimit}</span>`
+    );
+  }
+  const todayFootHtml = todayMetaParts.length
+    ? `<div class="hero-foot-meta">${todayMetaParts.join('')}</div>`
+    : '';
+
+  const monthDecided = monthSum.wins + monthSum.losses;
+  const monthWrBadge =
+    monthDecided > 0
+      ? `<span class="kpi-badge ${monthSum.winrate >= 50 ? 'green' : 'red'} has-tip tip-right" data-tip="${t('kpiWinBadgeTip', {
+          w: monthSum.wins,
+          total: monthDecided,
+        })}">%${monthSum.winrate} WR</span>`
+      : '';
+  const monthFootHtml =
+    monthDecided > 0
+      ? `<div class="hero-foot-meta"><span class="has-tip" data-tip="${wlTip(monthSum.wins, monthSum.losses, monthSum.draws)}">${monthSum.wins}${wChar}-${monthSum.losses}${lChar}</span></div>`
+      : '';
 
   container.innerHTML = `
     <div class="hero-bar">
@@ -275,7 +289,6 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
         <div class="hero-rank-body">
           <div class="hero-kicker">
             <span>${riotLabel}</span>
-            ${kpToNextRank !== null ? `<span class="hero-muted">• ${t('kpiNextRank', { kp: kpToNextRank })}</span>` : ''}
           </div>
           <div class="hero-rank-line">
             <span class="hero-rank-name" style="color:${rank.color};">${escapeHtml(getRankLabel(rank))}</span>
@@ -299,7 +312,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
         </div>
         <div class="hero-mission-body">
           <div class="hero-kicker">
-            <span>${t('kpiTodayTitle', { goal: todayRule.dailyGoal })}</span>
+            <span>${t('kpiTodayShort')}</span>
             ${todayBadge}
           </div>
           <div class="hero-mission-nums">
@@ -311,30 +324,21 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
                 : ''
             }
           </div>
-          <div class="hero-foot-meta">
-            <span class="has-tip" data-tip="${wlTip(today.wins, today.losses, today.draws)}">${today.count} (${today.wins}${wChar}-${today.losses}${lChar})</span>
-            <span class="has-tip" data-tip="${t('kpiStopLossTip')}">Stop-Loss -${todayRule.stopLossLimit}</span>
-          </div>
+          ${todayFootHtml}
         </div>
       </div>
 
       <!-- Zone 3: Monthly Pulse -->
       <div class="hero-zone hero-month">
         <div class="hero-kicker">
-          <span>${t('kpiMonthSummary', { month: monthName })}</span>
-          <span class="kpi-badge ${monthSum.winrate >= 50 ? 'green' : 'red'} has-tip tip-right" data-tip="${t('kpiWinBadgeTip', {
-            w: monthSum.wins,
-            total: monthSum.wins + monthSum.losses,
-          })}">%${monthSum.winrate} WR</span>
+          <span>${monthName}</span>
+          ${monthWrBadge}
         </div>
         <div class="hero-mission-nums">
           <span class="hero-big ${monthSum.netKp > 0 ? 'text-green' : monthSum.netKp < 0 ? 'text-red' : ''}">${fmtSigned(monthSum.netKp)}</span>
           <span class="hero-sub">KP</span>
         </div>
-        <div class="hero-foot-meta">
-          <span class="has-tip" data-tip="${wlTip(monthSum.wins, monthSum.losses, monthSum.draws)}">${monthSum.totalMatches} (${monthSum.wins}${wChar}-${monthSum.losses}${lChar})</span>
-          <span>${isEn ? 'Goal' : 'Hedef'}: ${monthGoalText}</span>
-        </div>
+        ${monthFootHtml}
       </div>
     </div>
   `;
@@ -352,10 +356,10 @@ export function renderCalendar(profile, viewYear, viewMonth, selectedDate) {
   monthLabel.textContent = `${getMonthName(viewMonth)} ${viewYear}`;
 
   legendEl.innerHTML = `
-    <span class="legend-item has-tip" data-tip="${t('legGoalTip', { goal: dailyGoal })}"><span class="legend-dot goal"></span>${t('legGoal', { goal: dailyGoal })}</span>
-    <span class="legend-item has-tip" data-tip="${t('legPartialTip')}"><span class="legend-dot partial"></span>${t('legPartial')}</span>
-    <span class="legend-item has-tip" data-tip="${t('legNegativeTip')}"><span class="legend-dot negative"></span>${t('legNegative')}</span>
-    <span class="legend-item has-tip tip-right" data-tip="${t('legStopLossTip', { limit: stopLossLimit })}"><span class="legend-dot stoploss"></span>${t('legStopLoss', { limit: stopLossLimit })}</span>
+    <span class="legend-item has-tip" data-tip="${t('legGoalTip', { goal: dailyGoal })}"><span class="legend-dot goal"></span>${t('legGoalShort')}</span>
+    <span class="legend-item has-tip" data-tip="${t('legPartialTip')}"><span class="legend-dot partial"></span>${t('legPartialShort')}</span>
+    <span class="legend-item has-tip" data-tip="${t('legNegativeTip')}"><span class="legend-dot negative"></span>${t('legNegativeShort')}</span>
+    <span class="legend-item has-tip tip-right" data-tip="${t('legStopLossTip', { limit: stopLossLimit })}"><span class="legend-dot stoploss"></span>${t('legStopLossShort')}</span>
   `;
 
   weekdayEl.innerHTML = getDaysShort().map((d) => `<div class="weekday-cell">${d}</div>`).join('');
@@ -421,7 +425,7 @@ export function renderCalendar(profile, viewYear, viewMonth, selectedDate) {
           ${
             sum.count > 0
               ? `<div class="cal-kp-val ${kpColorClass}">${fmtSigned(sum.netKp)}</div>`
-              : `<div class="cal-kp-empty">—</div>`
+              : ''
           }
         </div>
         <div class="cal-day-bottom">
@@ -468,11 +472,9 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
   const sum = summarizeDay(dayMatches, dailyGoal, stopLossLimit);
   const { title, weekday } = formatDateFull(selectedDate);
 
-  let pillText = isFuture ? t('dayUpcoming') : t('dayNoRecord');
-  if (sum.status === 'goal') pillText = t('dayGoalDone');
-  else if (sum.status === 'stoploss') pillText = t('dayStopLoss');
-  else if (sum.status === 'negative') pillText = t('dayLeftGoal', { kp: dailyGoal - sum.netKp });
-  else if (sum.status === 'partial') pillText = t('dayLeftGoalRem', { kp: sum.remainingKp });
+  let pillHtml = '';
+  if (sum.status === 'goal') pillHtml = `<span class="day-goal-pill ${sum.status}">${t('dayGoalDone')}</span>`;
+  else if (sum.status === 'stoploss') pillHtml = `<span class="day-goal-pill ${sum.status}">${t('dayStopLoss')}</span>`;
 
   const netClass =
     sum.netKp > 0 ? 'text-green' : sum.netKp < 0 ? 'text-red' : 'text-muted';
@@ -545,27 +547,22 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
         </div>
       `;
 
-  panel.innerHTML = `
-    <div class="day-header">
-      <div>
-        <h3 class="day-title">${title}</h3>
-        <p class="day-sub">${weekday}${isToday ? ` • ${t('todayMarker')}` : ''}</p>
-      </div>
-    </div>
-
+  const summaryBoxHtml =
+    sum.count > 0
+      ? `
     <div class="day-summary-box">
       <div class="day-summary-row">
         <div>
           <span class="day-net-kp ${netClass}">${fmtSigned(sum.netKp)}</span>
           <span class="text-muted" style="font-size:13px; margin-left:4px;">/ +${dailyGoal} KP</span>
         </div>
-        <span class="day-goal-pill ${sum.status}">${pillText}</span>
+        ${pillHtml}
       </div>
       <div class="progress-track">
         <div class="progress-fill ${barClass}" style="width:${barWidth}%;"></div>
       </div>
       <div class="kpi-foot">
-        <span class="has-tip" data-tip="${wlTip(sum.wins, sum.losses, sum.draws)}">${sum.count} • ${wlShort(sum.wins, sum.losses, sum.draws)}</span>
+        <span class="has-tip" data-tip="${wlTip(sum.wins, sum.losses, sum.draws)}">${wlShort(sum.wins, sum.losses, sum.draws)}</span>
         ${
           dayIncompleteCount > 0
             ? autoResumeState
@@ -574,10 +571,21 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
                    <button type="button" class="btn btn-xs btn-danger-outline" data-cancel-enrich>${t('btnStop')}</button>
                  </div>`
               : `<button type="button" class="btn btn-xs btn-api-shortcut" data-enrich-missing>${t('btnFetchMissingDay', { n: dayIncompleteCount })}</button>`
-            : `<span>${sum.progressPct}%</span>`
+            : ''
         }
       </div>
+    </div>`
+      : '';
+
+  panel.innerHTML = `
+    <div class="day-header">
+      <div>
+        <h3 class="day-title">${title}</h3>
+        <p class="day-sub">${weekday}${isToday ? ` • ${t('todayMarker')}` : ''}</p>
+      </div>
     </div>
+
+    ${summaryBoxHtml}
 
     ${listHtml}
   `;
@@ -682,29 +690,16 @@ export function renderTargetRankPlanner(profile) {
 
   const plan = computeTargetRankPlan(profile.settings, profile.matches);
   const curName = getRankLabel(plan.currentRank);
+  const isEn = getLang() === 'en';
 
   let etaHtml = '';
   if (plan.reached) {
     etaHtml = `<span class="kpi-badge green">${t('plannerReached')}</span>`;
   } else {
-    const paceHtml =
-      plan.daysAtActualPace !== null
-        ? `<span class="planner-chip">${t('plannerAtPace', {
-            avg: plan.actualAvgDailyKp > 0 ? `+${plan.actualAvgDailyKp}` : plan.actualAvgDailyKp,
-            days: plan.daysAtActualPace,
-          })}</span>`
-        : plan.actualAvgDailyKp !== null && plan.actualAvgDailyKp <= 0
-        ? `<span class="planner-chip warn">${t('plannerPaceNeg', { avg: plan.actualAvgDailyKp })}</span>`
-        : '';
-
     etaHtml = `
       <div class="target-strip-eta">
-        <span class="planner-chip">${t('plannerKpNeeded', { kp: plan.kpNeeded })}</span>
-        <span class="planner-chip highlight">${t('plannerAtGoal', {
-          goal: profile.settings.dailyGoal,
-          days: plan.daysAtDailyGoal,
-        })}</span>
-        ${paceHtml}
+        <span class="planner-chip">+${plan.kpNeeded} KP</span>
+        <span class="planner-chip highlight">~${plan.daysAtDailyGoal}${isEn ? 'd' : 'g'}</span>
       </div>
     `;
   }
@@ -713,17 +708,14 @@ export function renderTargetRankPlanner(profile) {
     <div class="target-strip-inner">
       <div class="target-strip-route">
         <div class="target-strip-rank">
-          ${renderRankVisual(plan.currentRank, 38)}
-          <div>
-            <div class="target-strip-kicker">${escapeHtml(t('plannerTitle'))}</div>
-            <div class="target-strip-rank-val" style="color:${plan.currentRank.color};">
-              ${escapeHtml(curName)} <span class="target-strip-kp">(${plan.curKp} KP)</span>
-            </div>
+          ${renderRankVisual(plan.currentRank, 30)}
+          <div class="target-strip-rank-val" style="color:${plan.currentRank.color};">
+            ${escapeHtml(curName)}
           </div>
         </div>
 
         <div class="target-strip-bar">
-          <div class="progress-track" style="height:8px;">
+          <div class="progress-track" style="height:6px;">
             <div class="progress-fill target-road-fill" style="width:${plan.progressPct}%;--cur-rank-color:${plan.currentRank.color};--tgt-rank-color:${plan.targetRank.color};"></div>
           </div>
           <span class="target-strip-pct">${plan.progressPct}%</span>
@@ -739,14 +731,11 @@ export function renderTargetRankPlanner(profile) {
               aria-expanded="false"
               style="--rank-color:${plan.targetRank.color};"
             >
-              <span class="target-trigger-copy">
-                <span class="target-strip-kicker">${escapeHtml(t('plannerTargetShort'))}</span>
-                <span class="target-trigger-val" style="color:${plan.targetRank.color};">
-                  <span>${escapeHtml(getRankLabel(plan.targetRank))}</span>
-                  <span class="rank-picker-chevron">${ICONS.chevronDown}</span>
-                </span>
+              <span class="target-trigger-val" style="color:${plan.targetRank.color};">
+                <span>${escapeHtml(getRankLabel(plan.targetRank))}</span>
+                <span class="rank-picker-chevron">${ICONS.chevronDown}</span>
               </span>
-              ${renderRankVisual(plan.targetRank, 38)}
+              ${renderRankVisual(plan.targetRank, 30)}
             </button>
             <div id="inlineTargetRankPopover" class="rank-picker-popover is-inline" role="listbox" hidden>
               ${renderRankPickerGridHtml(plan.targetRank.id, 'data-inline-target-rank')}
@@ -829,7 +818,7 @@ function renderInsightsSection(profile, scopedMatches) {
               </div>
               <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(tg.wins, tg.losses)}">${wlShort(tg.wins, tg.losses)}</span></div>
               <div class="stat-wr-col">
-                <div class="stat-wr-label"><span>${t('winRateLabel')}</span><strong>%${tg.winrate}</strong></div>
+                <div class="stat-wr-label"><strong>%${tg.winrate}</strong></div>
                 <div class="progress-track">
                   <div class="progress-fill ${tg.winrate >= 50 ? 'green' : 'red'}" style="width:${tg.winrate}%;"></div>
                 </div>
@@ -845,7 +834,6 @@ function renderInsightsSection(profile, scopedMatches) {
     <div class="panel-header">
       <div>
         <h3 class="panel-title">${t('insightsTitle')}</h3>
-        <p class="panel-sub">${t('insightsSub')}</p>
       </div>
     </div>
 
@@ -988,7 +976,6 @@ export function renderAnalytics(
       } else {
         missingBannerEl.innerHTML = `
           <div class="missing-banner-text">
-            <span class="demo-pill" style="background:rgba(255,184,0,0.2);color:#FCD34D;">${t('missingBadge')}</span>
             <span>${t('missingText', { n: incompleteCount })}</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -1080,7 +1067,7 @@ export function renderAnalytics(
             </div>
             <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(m.wins, m.losses)}">${wlShort(m.wins, m.losses)}</span></div>
             <div class="stat-wr-col">
-              <div class="stat-wr-label"><span class="has-tip" data-tip="${t('winRateTip')}">${t('winRateLabel')}</span><strong>%${m.winrate}</strong></div>
+              <div class="stat-wr-label"><strong>%${m.winrate}</strong></div>
               <div class="progress-track">
                 <div class="progress-fill ${m.winrate >= 50 ? 'green' : 'red'}" style="width:${m.winrate}%;"></div>
               </div>
@@ -1130,7 +1117,7 @@ export function renderAnalytics(
             </div>
             <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(a.wins, a.losses)}">${wlShort(a.wins, a.losses)}</span></div>
             <div class="stat-wr-col">
-              <div class="stat-wr-label"><span class="has-tip" data-tip="${t('winRateTip')}">${t('winRateLabel')}</span><strong>%${a.winrate}</strong></div>
+              <div class="stat-wr-label"><strong>%${a.winrate}</strong></div>
               <div class="progress-track">
                 <div class="progress-fill ${a.winrate >= 50 ? 'green' : 'red'}" style="width:${a.winrate}%;"></div>
               </div>
@@ -1206,9 +1193,7 @@ function renderSessionFatigue(matches) {
     <div class="fatigue-head">
       <div>
         <h3 class="ws-title">${escapeHtml(t('fatigueTitle'))}</h3>
-        <p class="panel-sub">${escapeHtml(t('fatigueSub'))}</p>
       </div>
-      <span class="profile-count-pill">${escapeHtml(t('matchesShort', { n: stats.totalMatches }))}</span>
     </div>
     ${cardsHtml}
     ${stats.totalMatches > 0 ? `<div class="fatigue-takeaway ${toneCls}">${escapeHtml(stats.takeaway)}</div>` : ''}
