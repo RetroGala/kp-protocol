@@ -53,18 +53,13 @@ import {
   resetVerifiedChallenge,
   revokeRiotVerification,
   searchPublicSnapshots,
-  sendPasswordResetEmail,
-  signInWithMagicLink,
   signInWithOAuthProvider,
-  signInWithPassword,
   signOutCloud,
-  signUpWithPassword,
   startRiotVerification,
   subscribeAuthState,
   subscribeSyncStatus,
   syncServerSnapshot,
   unlinkOAuthIdentity,
-  updateCloudPassword,
   updatePublicProfilePrefs,
 } from './cloud.js';
 import { ICONS } from './icons.js';
@@ -117,7 +112,6 @@ let selectedMatchTags = new Set();
 let autoResumeTimer = null;
 let autoResumeState = null;
 let backgroundSyncTimer = null;
-let authMode = 'signin';
 let lastSyncedUserId = null;
 let analyticsSubTab = 'overview';
 let myPublicSnapshot = null;
@@ -368,23 +362,6 @@ function setAuthInlineMsg(msg = '', type = 'info') {
   el.hidden = false;
   el.textContent = msg;
   el.className = `auth-inline-msg ${type === 'error' ? 'is-error' : type === 'success' ? 'is-success' : ''}`;
-}
-
-function setAuthMode(mode) {
-  authMode = mode === 'signup' ? 'signup' : 'signin';
-  document.querySelectorAll('.auth-tab[data-auth-mode]').forEach((tab) => {
-    tab.classList.toggle('active', tab.dataset.authMode === authMode);
-  });
-  const submitBtn = document.getElementById('btnAuthSubmit');
-  const pwdInput = document.getElementById('authPasswordInput');
-  if (submitBtn) {
-    submitBtn.dataset.i18n = authMode === 'signup' ? 'btnSignUp' : 'btnSignIn';
-    submitBtn.textContent = t(submitBtn.dataset.i18n);
-  }
-  if (pwdInput) {
-    pwdInput.autocomplete = authMode === 'signup' ? 'new-password' : 'current-password';
-  }
-  setAuthInlineMsg('');
 }
 
 function escAuthText(str) {
@@ -2905,10 +2882,6 @@ function bindEvents() {
     openAuthModal();
   });
 
-  document.querySelectorAll('.auth-tab[data-auth-mode]').forEach((tab) => {
-    tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode));
-  });
-
   const handleOAuthClick = async (provider, btnId) => {
     const isTr = getLang() === 'tr';
     const btn = document.getElementById(btnId);
@@ -2927,155 +2900,6 @@ function bindEvents() {
   document.getElementById('btnOAuthGoogle')?.addEventListener('click', () =>
     handleOAuthClick('google', 'btnOAuthGoogle')
   );
-
-  document.getElementById('authEmailForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const isTr = getLang() === 'tr';
-    const cfg = getCloudConfig();
-    if (!cfg.configured) {
-      setAuthInlineMsg(
-        isTr
-          ? 'Supabase URL/anahtarı bulunamadı. Lütfen .env yapılandırmasını kontrol et.'
-          : 'Supabase configuration is not available in /api/config.',
-        'error'
-      );
-      return;
-    }
-
-    const email = document.getElementById('authEmailInput').value.trim();
-    const password = document.getElementById('authPasswordInput').value;
-    const submitBtn = document.getElementById('btnAuthSubmit');
-    submitBtn.disabled = true;
-    setAuthInlineMsg('');
-
-    try {
-      if (authMode === 'signup') {
-        const res = await signUpWithPassword(email, password);
-        if (res.alreadyRegistered) {
-          setAuthMode('signin');
-          setAuthInlineMsg(
-            isTr
-              ? 'Bu e-posta adresi zaten kayıtlı! "Giriş Yap" sekmesinden mevcut şifrenle giriş yapabilirsin.'
-              : 'This email is already registered! Switch to Sign In and use your existing password.',
-            'error'
-          );
-        } else if (res.needsEmailConfirm) {
-          setAuthInlineMsg(
-            isTr
-              ? 'Hesap oluşturuldu! Giriş yapabilmek için e-postana gönderilen doğrulama bağlantısına tıkla (Spam klasörünü de kontrol et).'
-              : 'Account created! Check your email inbox (and Spam folder) and click the confirmation link to finish signing in.',
-            'success'
-          );
-        } else if (res.user) {
-          await reconcileCloudOnSignIn(res.user);
-          closeModal('authModal');
-        }
-      } else {
-        const res = await signInWithPassword(email, password);
-        if (res.user) {
-          await reconcileCloudOnSignIn(res.user);
-          closeModal('authModal');
-        }
-      }
-    } catch (err) {
-      setAuthInlineMsg(formatAuthError(err, isTr), 'error');
-    } finally {
-      submitBtn.disabled = false;
-    }
-  });
-
-  document.getElementById('btnMagicLink').addEventListener('click', async () => {
-    const isTr = getLang() === 'tr';
-    const email = document.getElementById('authEmailInput').value.trim();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setAuthInlineMsg(
-        isTr ? 'Geçerli bir e-posta adresi gir.' : 'Enter a valid email address.',
-        'error'
-      );
-      document.getElementById('authEmailInput')?.focus();
-      return;
-    }
-    const btn = document.getElementById('btnMagicLink');
-    if (btn) btn.disabled = true;
-    try {
-      await signInWithMagicLink(email);
-      setAuthInlineMsg(
-        isTr
-          ? 'Tek tıkla giriş bağlantısı e-posta kutuna gönderildi!'
-          : 'Magic link sent! Check your email inbox.',
-        'success'
-      );
-    } catch (err) {
-      setAuthInlineMsg(formatAuthError(err, isTr), 'error');
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  });
-
-  document.getElementById('setPasswordForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const isTr = getLang() === 'tr';
-    const msgEl = document.getElementById('setPasswordMsg');
-    const input = document.getElementById('newPasswordInput');
-    const btn = document.getElementById('btnSetPassword');
-    const showMsg = (text, type) => {
-      msgEl.hidden = false;
-      msgEl.textContent = text;
-      msgEl.className = `auth-inline-msg ${type === 'error' ? 'is-error' : 'is-success'}`;
-    };
-    if (!getCloudUser()) {
-      showMsg(isTr ? 'Önce giriş yapmalısın.' : 'Please sign in first.', 'error');
-      return;
-    }
-    const pwd = input.value;
-    if (pwd.length < 6) {
-      showMsg(isTr ? 'Şifre en az 6 karakter olmalı.' : 'Password must be at least 6 characters.', 'error');
-      return;
-    }
-    btn.disabled = true;
-    try {
-      await updateCloudPassword(pwd);
-      input.value = '';
-      showMsg(
-        isTr
-          ? 'Şifren kaydedildi! Artık telefonda "Giriş Yap" sekmesinden e-posta + bu şifreyle girebilirsin.'
-          : 'Password saved! You can now sign in on other devices with email + this password.',
-        'success'
-      );
-    } catch (err) {
-      showMsg(formatAuthError(err, isTr), 'error');
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
-  document.getElementById('btnForgotPassword').addEventListener('click', async () => {
-    const isTr = getLang() === 'tr';
-    const email = document.getElementById('authEmailInput').value.trim();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setAuthInlineMsg(
-        isTr ? 'Geçerli bir e-posta adresi gir.' : 'Enter a valid email address.',
-        'error'
-      );
-      document.getElementById('authEmailInput')?.focus();
-      return;
-    }
-    const btn = document.getElementById('btnForgotPassword');
-    if (btn) btn.disabled = true;
-    try {
-      await sendPasswordResetEmail(email);
-      setAuthInlineMsg(
-        isTr
-          ? 'Şifre belirleme bağlantısı e-postana gönderildi (Spam klasörünü de kontrol et). Bağlantıya tıklayınca siteye dönüp yeni şifreni belirleyebilirsin.'
-          : 'Password setup link sent (check Spam too). Click it to return here and set a new password.',
-        'success'
-      );
-    } catch (err) {
-      setAuthInlineMsg(formatAuthError(err, isTr), 'error');
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  });
 
   document.getElementById('btnCloudSyncNow').addEventListener('click', async () => {
     const user = getCloudUser();
@@ -4110,19 +3934,6 @@ async function init() {
   });
 
   subscribeAuthState(async (event, _session, user) => {
-    if (event === 'PASSWORD_RECOVERY' && user) {
-      openAuthModal();
-      const msgEl = document.getElementById('setPasswordMsg');
-      if (msgEl) {
-        msgEl.hidden = false;
-        msgEl.className = 'auth-inline-msg is-success';
-        msgEl.textContent =
-          getLang() === 'tr'
-            ? 'Bağlantı doğrulandı. Aşağıdan yeni şifreni belirle.'
-            : 'Link verified. Set your new password below.';
-      }
-      document.getElementById('newPasswordInput')?.focus();
-    }
     if (event === 'SIGNED_IN' && user) {
       await reconcileCloudOnSignIn(user);
     } else if (event === 'SIGNED_OUT') {

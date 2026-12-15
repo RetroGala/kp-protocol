@@ -110,7 +110,7 @@ function copyForLang(isTr, hasRiot) {
           bullets: [
             'Supabase PostgreSQL üzerinde kalıcı veri ve cihazlar arası anlık senkronizasyon',
             'Main, Alt veya Solo hesapların için bağımsız çoklu profil yönetimi',
-            'Discord, Google veya e-posta ile giriş ve tek tık JSON yedek indirme',
+            'Discord veya Google ile şifresiz giriş ve tek tık JSON yedek indirme',
           ],
           action: 'open-cloud',
           cta: 'Bulut Hesabını Aç',
@@ -315,7 +315,7 @@ function copyForLang(isTr, hasRiot) {
         bullets: [
           'Permanent Supabase PostgreSQL backup with cross-device sync',
           'Separate Main, Alt, or Solo Grind profiles inside one account',
-          'Sign in with Discord, Google, or email + instant JSON backup export',
+          'Passwordless sign-in with Discord or Google + instant JSON backup export',
         ],
         action: 'open-cloud',
         cta: 'Manage Cloud Account',

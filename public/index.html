@@ -663,40 +663,8 @@
             </button>
           </div>
 
-          <div class="auth-divider">
-            <span data-i18n="authEmailDivider">veya e-posta ile</span>
-          </div>
-
-          <div class="auth-tabs" role="tablist">
-            <button type="button" class="auth-tab active" data-auth-mode="signin" data-i18n="tabSignIn">Giriş Yap</button>
-            <button type="button" class="auth-tab" data-auth-mode="signup" data-i18n="tabSignUp">Kayıt Ol</button>
-          </div>
-
-          <form id="authEmailForm" class="auth-form">
-            <div class="form-group">
-              <label class="form-label" for="authEmailInput" data-i18n="lblEmail">E-posta Adresi</label>
-              <input type="email" id="authEmailInput" class="input input-rounded" required placeholder="oyuncu@ornek.com" autocomplete="email" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="authPasswordInput" data-i18n="lblPassword">Şifre (min. 6 karakter)</label>
-              <input type="password" id="authPasswordInput" class="input input-rounded" minlength="6" required placeholder="••••••••" autocomplete="current-password" />
-            </div>
-            <button type="submit" id="btnAuthSubmit" class="btn btn-primary btn-rounded auth-submit-btn" data-i18n="btnSignIn">Giriş Yap</button>
-          </form>
-
-          <div class="auth-divider">
-            <span data-i18n="authOrDivider">veya</span>
-          </div>
-
-          <button type="button" id="btnMagicLink" class="btn btn-secondary btn-rounded auth-magic-btn">
-            <span class="icon-slot" data-icon="send"></span>
-            <span data-i18n="btnMagicLink">Tek Tıkla E-posta Bağlantısı (Magic Link) Gönder</span>
-          </button>
-
-          <button type="button" id="btnForgotPassword" class="btn btn-xs btn-ghost auth-forgot-btn" data-i18n="btnForgotPassword">Şifremi unuttum / şifrem yok</button>
-
           <p id="authInlineMsg" class="auth-inline-msg" hidden></p>
-          <p class="form-hint auth-privacy-hint" data-i18n="cloudPrivacyHint">Verilerin Row Level Security (RLS) ile korunur; yalnızca kendi hesabın erişebilir.</p>
+          <p class="form-hint auth-privacy-hint" data-i18n="cloudPrivacyHint">Şifre saklanmaz — yalnızca Discord veya Google ile güvenle giriş yaparsın; verilerin Row Level Security (RLS) ile korunur.</p>
         </div>
 
         <!-- Signed-In View -->
@@ -729,18 +697,6 @@
               <div id="linkedProvidersList" class="linked-providers-list"></div>
               <p id="linkedProvidersMsg" class="auth-inline-msg" hidden></p>
             </div>
-            <form id="setPasswordForm" class="auth-form set-password-form">
-              <label class="form-label" for="newPasswordInput" data-i18n="lblSetPassword">Şifre Belirle / Değiştir</label>
-              <p class="form-hint" data-i18n="hintSetPassword">Magic Link ile girdiysen burada bir şifre belirle; diğer cihazlarda e-posta + şifreyle mail beklemeden girebilirsin.</p>
-              <div class="set-password-row">
-                <input type="password" id="newPasswordInput" class="input input-rounded" minlength="6" required placeholder="••••••••" autocomplete="new-password" />
-                <button type="submit" id="btnSetPassword" class="btn btn-sm btn-secondary btn-rounded">
-                  <span class="icon-slot" data-icon="lock"></span>
-                  <span data-i18n="btnSetPassword">Şifreyi Kaydet</span>
-                </button>
-              </div>
-              <p id="setPasswordMsg" class="auth-inline-msg" hidden></p>
-            </form>
             <div class="cloud-danger-zone">
               <p class="form-hint" data-i18n="hintDeleteCloudAccount">Yanlışlıkla açtığın boş bir bulut hesabını veya mevcut hesabını kalıcı olarak silebilirsin. Bağlı Discord/Google kimliği hemen serbest kalır.</p>
               <button type="button" id="btnDeleteCloudAccount" class="btn btn-xs btn-danger-outline btn-rounded">

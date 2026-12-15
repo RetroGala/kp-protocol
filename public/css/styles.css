@@ -4291,12 +4291,12 @@ body {
 .oauth-btn-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
 .btn-oauth {
   justify-content: center;
-  padding: 9px 12px;
+  padding: 12px 14px;
   font-size: 12.5px;
   font-weight: 600;
   background: rgba(15, 25, 35, 0.86);
