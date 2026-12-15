@@ -466,54 +466,49 @@ export async function computeAndBuildServerSnapshot({
       : '') ||
     (/^\d{4}-\d{2}-\d{2}$/.test(String(challengeStartDate || '')) ? String(challengeStartDate) : todayKey);
 
-  const goalDates = new Set();
-  let chalMonthPlayed = 0;
-  let chalMonthStopLoss = 0;
-  const chalMonthNetMap = new Map();
+  const sortedChalDates = Array.from(byDate.keys())
+    .filter((dk) => dk >= effectiveStartDate && (byDate.get(dk) || []).length > 0)
+    .sort();
+  const stopThreshold = -Math.abs(stopLoss);
 
-  for (const [dk, list] of byDate.entries()) {
-    if (dk < effectiveStartDate) continue;
-    const ds = summarizeDay(list, goal, stopLoss);
-    if (ds.goalReached) goalDates.add(dk);
-    if (dk.startsWith(monthPrefix)) {
-      chalMonthPlayed += 1;
-      if (ds.status === 'stoploss') chalMonthStopLoss += 1;
-    }
-    const ym = dk.slice(0, 7);
-    chalMonthNetMap.set(ym, (chalMonthNetMap.get(ym) || 0) + ds.netKp);
-  }
-
-  let currentStreak = 0;
-  let cursor = goalDates.has(todayKey) ? todayKey : addDaysToDateKey(todayKey, -1);
-  while (goalDates.has(cursor)) {
-    currentStreak += 1;
-    cursor = addDaysToDateKey(cursor, -1);
-  }
-
-  const sortedGoalDates = Array.from(goalDates).sort();
-  let bestStreak = 0;
   let running = 0;
-  let prevMs = null;
-  for (const dk of sortedGoalDates) {
-    const [y, m, d] = dk.split('-').map(Number);
-    const ms = Date.UTC(y, m - 1, d);
-    running = prevMs !== null && ms - prevMs === 86400000 ? running + 1 : 1;
-    if (running > bestStreak) bestStreak = running;
-    prevMs = ms;
+  let bestStreak = 0;
+  let totalDisciplinedDays = 0;
+  let totalGoalDays = 0;
+  let totalPositiveDays = 0;
+  let runningNet = 0;
+  let peakNetKp = 0;
+
+  for (const dk of sortedChalDates) {
+    const list = byDate.get(dk) || [];
+    const ds = summarizeDay(list, goal, stopLoss);
+    if (ds.goalReached) totalGoalDays += 1;
+    if (ds.netKp > 0) totalPositiveDays += 1;
+
+    if (ds.netKp > stopThreshold) {
+      totalDisciplinedDays += 1;
+      running += 1;
+      if (running > bestStreak) bestStreak = running;
+    } else {
+      running = 0;
+    }
+
+    const dayOrdered = [...list].sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+    for (const m of dayOrdered) {
+      runningNet += Number(m.kp) || 0;
+      if (runningNet > peakNetKp) peakNetKp = runningNet;
+    }
   }
 
-  let bestChalMonthNet = 0;
-  for (const v of chalMonthNetMap.values()) {
-    if (v > bestChalMonthNet) bestChalMonthNet = v;
-  }
+  const currentStreak = running;
 
   const badges = [];
-  if (bestStreak >= 3) badges.push('streak_3');
-  if (bestStreak >= 7) badges.push('streak_7');
-  if (bestStreak >= 14) badges.push('streak_14');
-  if (goalDates.size >= 30) badges.push('goal_30');
-  if (chalMonthPlayed >= 7 && chalMonthStopLoss === 0) badges.push('iron_mental');
-  if (bestChalMonthNet >= 200) badges.push('climber_200');
+  if (totalDisciplinedDays >= 3) badges.push('streak_3');
+  if (bestStreak >= 5) badges.push('iron_mental');
+  if (totalGoalDays >= 3) badges.push('streak_7');
+  if (totalPositiveDays >= 10) badges.push('streak_14');
+  if (Math.round(peakNetKp) >= 100) badges.push('climber_200');
+  if (totalDisciplinedDays >= 30) badges.push('goal_30');
 
   const idSuffix = String(user.id || '0000').replace(/[^a-z0-9]/gi, '').slice(0, 4).toLowerCase() || '001';
   const defaultSlug = sanitizeSlug(`${cleanName}-${cleanTag}`, idSuffix);
@@ -538,7 +533,7 @@ export async function computeAndBuildServerSnapshot({
     month_played_days: monthPlayedDays,
     current_streak: currentStreak,
     best_streak: bestStreak,
-    total_goal_days: goalDates.size,
+    total_goal_days: totalDisciplinedDays,
     best_agent: bestAgent,
     best_map: bestMap,
     recent_days: recentDays,

@@ -344,49 +344,47 @@ export function summarizeDay(matches, dailyGoal, stopLossLimit) {
   };
 }
 
-export function computeStreaks(matches, dailyGoal) {
+export function computeStreaks(matches, dailyGoal = 25, stopLossLimit = 30) {
   const byDate = groupMatchesByDate(matches);
-  const goalDates = new Set();
-
-  for (const [dateKey, list] of byDate.entries()) {
-    const netKp = list.reduce((s, m) => s + (Number(m.kp) || 0), 0);
-    if (netKp >= dailyGoal) {
-      goalDates.add(dateKey);
-    }
-  }
-
-  const today = new Date();
-  const todayKey = formatDateKey(today);
-  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  if (!goalDates.has(todayKey)) {
-    cursor.setDate(cursor.getDate() - 1);
-  }
+  const stopThreshold = -Math.abs(Number(stopLossLimit) || 30);
+  const sortedDates = Array.from(byDate.keys()).sort();
 
   let currentStreak = 0;
-  while (goalDates.has(formatDateKey(cursor))) {
-    currentStreak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  const sortedDates = Array.from(goalDates).sort();
   let bestStreak = 0;
   let running = 0;
-  let prevTime = null;
-  const ONE_DAY_MS = 86400000;
+  let totalDisciplinedDays = 0;
+  let totalGoalDays = 0;
+  let totalPositiveDays = 0;
+  let totalPlayedDays = 0;
 
-  for (const dStr of sortedDates) {
-    const [y, m, d] = dStr.split('-').map(Number);
-    const tMs = Date.UTC(y, m - 1, d);
-    if (prevTime !== null && tMs - prevTime === ONE_DAY_MS) {
+  for (const dateKey of sortedDates) {
+    const list = byDate.get(dateKey) || [];
+    if (list.length === 0) continue;
+    totalPlayedDays += 1;
+    const netKp = list.reduce((s, m) => s + (Number(m.kp) || 0), 0);
+
+    if (netKp >= dailyGoal) totalGoalDays += 1;
+    if (netKp > 0) totalPositiveDays += 1;
+
+    if (netKp > stopThreshold) {
+      totalDisciplinedDays += 1;
       running += 1;
+      if (running > bestStreak) bestStreak = running;
     } else {
-      running = 1;
+      running = 0;
     }
-    if (running > bestStreak) bestStreak = running;
-    prevTime = tMs;
   }
 
-  return { currentStreak, bestStreak, totalGoalDays: goalDates.size };
+  currentStreak = running;
+
+  return {
+    currentStreak,
+    bestStreak,
+    totalDisciplinedDays,
+    totalGoalDays,
+    totalPositiveDays,
+    totalPlayedDays,
+  };
 }
 
 export function computeTiltStatus(matches, settings) {
@@ -1025,69 +1023,67 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
 
   const dailyGoal = Math.max(1, Number(settings?.dailyGoal) || 25);
   const stopLossLimit = Math.max(10, Math.abs(Number(settings?.stopLossLimit) || 30));
-  const streaks = computeStreaks(list, dailyGoal);
+  const streaks = computeStreaks(list, dailyGoal, stopLossLimit);
 
-  const now = new Date();
-  const curMonthSum = computeMonthSummary(list, now.getFullYear(), now.getMonth(), {
-    dailyGoal,
-    stopLossLimit,
-  });
-
-  // Check if any calendar month achieved >= +200 net KP
-  const monthNetMap = new Map();
-  for (const m of list) {
-    if (!m?.date || m.date.length < 7) continue;
-    const ym = m.date.slice(0, 7);
-    monthNetMap.set(ym, (monthNetMap.get(ym) || 0) + (Number(m.kp) || 0));
+  // Track peak cumulative net KP climb since challenge start date
+  const ordered = [...list].sort(
+    (a, b) =>
+      String(a.date || '').localeCompare(String(b.date || '')) ||
+      String(a.time || '').localeCompare(String(b.time || ''))
+  );
+  let runningNet = 0;
+  let peakNetKp = 0;
+  for (const m of ordered) {
+    runningNet += Number(m.kp) || 0;
+    if (runningNet > peakNetKp) peakNetKp = runningNet;
   }
-  let bestMonthNet = 0;
-  for (const net of monthNetMap.values()) {
-    if (net > bestMonthNet) bestMonthNet = net;
-  }
+  const roundedPeak = Math.max(0, Math.round(peakNetKp));
 
   const badgeDefs = [
     {
       id: 'streak_3',
-      unlocked: streaks.bestStreak >= 3,
-      progress: Math.min(3, streaks.bestStreak),
+      unlocked: streaks.totalDisciplinedDays >= 3,
+      progress: Math.min(3, streaks.totalDisciplinedDays),
       target: 3,
     },
     {
+      id: 'iron_mental',
+      unlocked: streaks.bestStreak >= 5,
+      progress: Math.min(5, streaks.bestStreak),
+      target: 5,
+    },
+    {
       id: 'streak_7',
-      unlocked: streaks.bestStreak >= 7,
-      progress: Math.min(7, streaks.bestStreak),
-      target: 7,
+      unlocked: streaks.totalGoalDays >= 3,
+      progress: Math.min(3, streaks.totalGoalDays),
+      target: 3,
     },
     {
       id: 'streak_14',
-      unlocked: streaks.bestStreak >= 14,
-      progress: Math.min(14, streaks.bestStreak),
-      target: 14,
-    },
-    {
-      id: 'goal_30',
-      unlocked: streaks.totalGoalDays >= 30,
-      progress: Math.min(30, streaks.totalGoalDays),
-      target: 30,
-    },
-    {
-      id: 'iron_mental',
-      unlocked: curMonthSum.playedDays >= 7 && curMonthSum.stopLossDays === 0,
-      progress: curMonthSum.stopLossDays === 0 ? Math.min(7, curMonthSum.playedDays) : 0,
-      target: 7,
+      unlocked: streaks.totalPositiveDays >= 10,
+      progress: Math.min(10, streaks.totalPositiveDays),
+      target: 10,
     },
     {
       id: 'climber_200',
-      unlocked: bestMonthNet >= 200,
-      progress: Math.max(0, Math.min(200, Math.round(bestMonthNet))),
-      target: 200,
+      unlocked: roundedPeak >= 100,
+      progress: Math.min(100, roundedPeak),
+      target: 100,
+    },
+    {
+      id: 'goal_30',
+      unlocked: streaks.totalDisciplinedDays >= 30,
+      progress: Math.min(30, streaks.totalDisciplinedDays),
+      target: 30,
     },
   ];
 
   return {
     challengeStartDate: startDate,
+    totalDisciplinedDays: streaks.totalDisciplinedDays,
     totalGoalDays: streaks.totalGoalDays,
-    challenge30Pct: Math.min(100, Math.round((streaks.totalGoalDays / 30) * 100)),
+    totalPositiveDays: streaks.totalPositiveDays,
+    challenge30Pct: Math.min(100, Math.round((streaks.totalDisciplinedDays / 30) * 100)),
     currentStreak: streaks.currentStreak,
     bestStreak: streaks.bestStreak,
     badges: badgeDefs,
@@ -1188,7 +1184,7 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
     month_played_days: monthSum.playedDays,
     current_streak: challenge.currentStreak,
     best_streak: challenge.bestStreak,
-    total_goal_days: challenge.totalGoalDays,
+    total_goal_days: challenge.totalDisciplinedDays,
     best_agent: mapAgent.bestAgent?.name || '',
     best_map: mapAgent.bestMap?.name || '',
     recent_days: recentDays,

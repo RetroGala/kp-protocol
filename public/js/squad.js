@@ -28,20 +28,27 @@ function getBaseShareUrl() {
 function renderBadgesHtml(unlockedSet, progressMap = null) {
   const badgeOrder = [
     { id: 'streak_3', icon: ICONS.flame },
-    { id: 'streak_7', icon: ICONS.flame },
-    { id: 'streak_14', icon: ICONS.crown },
-    { id: 'goal_30', icon: ICONS.trophy },
     { id: 'iron_mental', icon: ICONS.shield },
+    { id: 'streak_7', icon: ICONS.target },
+    { id: 'streak_14', icon: ICONS.chart },
     { id: 'climber_200', icon: ICONS.award },
+    { id: 'goal_30', icon: ICONS.trophy },
   ];
 
   return badgeOrder
     .map((b) => {
       const unlocked = unlockedSet.has(b.id);
       const prog = progressMap?.get(b.id);
+      const pct =
+        prog && prog.target > 0
+          ? Math.min(100, Math.round((prog.progress / prog.target) * 100))
+          : unlocked
+            ? 100
+            : 0;
+      const inProgress = !unlocked && pct > 0;
       const progText = prog ? `${prog.progress}/${prog.target}` : unlocked ? t('badgeUnlocked') : t('badgeLocked');
       return `
-        <div class="badge-card ${unlocked ? 'is-unlocked' : 'is-locked'}">
+        <div class="badge-card ${unlocked ? 'is-unlocked' : inProgress ? 'is-progress' : 'is-locked'}">
           <div class="badge-icon-wrap">${b.icon}</div>
           <div class="badge-body">
             <div class="badge-title-row">
@@ -49,6 +56,11 @@ function renderBadgesHtml(unlockedSet, progressMap = null) {
               <span class="badge-state-pill">${esc(progText)}</span>
             </div>
             <div class="badge-desc">${esc(t(`badge_${b.id}_desc`))}</div>
+            ${
+              prog
+                ? `<div class="badge-mini-track"><div class="badge-mini-fill" style="width:${pct}%;"></div></div>`
+                : ''
+            }
           </div>
         </div>
       `;
@@ -418,7 +430,17 @@ export function renderSquadView({
                 : t('challengeSub')
             )}</p>
           </div>
-          <span class="challenge-progress-pill">${esc(t('challengeDaysProgress', { done: challenge.totalGoalDays }))}</span>
+          <div class="challenge-pills-wrap">
+            <span class="challenge-meta-pill">${esc(
+              t('challengeMetaPill', {
+                goals: challenge.totalGoalDays || 0,
+                streak: challenge.currentStreak || 0,
+              })
+            )}</span>
+            <span class="challenge-progress-pill">${esc(
+              t('challengeDaysProgress', { done: challenge.totalDisciplinedDays || 0 })
+            )}</span>
+          </div>
         </div>
         <div class="challenge-progress-track">
           <div class="challenge-progress-fill" style="width:${challenge.challenge30Pct}%;"></div>
