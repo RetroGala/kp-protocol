@@ -103,32 +103,8 @@
     <!-- 5-Second Value Proposition & Instant Quick-Start Onboarding -->
     <section id="welcomeHero" class="welcome-hero" hidden aria-label="Hızlı Başlangıç">
       <div class="welcome-hero-main">
-        <span class="welcome-badge" data-i18n="welcomeBadge">30 GÜNLÜK +25 KP PROTOKOLÜ</span>
-        <h2 class="welcome-title" data-i18n="welcomeTitle">Rank tırmanışını şansa bırakma — her gün net +25 KP al, serini koru.</h2>
-        <p class="welcome-sub" data-i18n="welcomeSub">Tracker.gg sadece geçmişi gösterir; KP // PROTOCOL ise tilt olup eksiye düşmeni engelleyen günlük disiplin, hedef rank geri sayımı ve ekip yarışması sunar.</p>
-        <div class="welcome-features">
-          <div class="welcome-feat">
-            <span class="welcome-feat-icon is-fire"><span class="icon-slot" data-icon="flame"></span></span>
-            <div class="welcome-feat-copy">
-              <strong data-i18n="welcomeFeat1Title">Günlük Disiplin &amp; Seri</strong>
-              <span data-i18n="welcomeFeat1Desc">Hedefi tuttur, masadan zamanında kalk ve serini uzat.</span>
-            </div>
-          </div>
-          <div class="welcome-feat">
-            <span class="welcome-feat-icon is-target"><span class="icon-slot" data-icon="target"></span></span>
-            <div class="welcome-feat-copy">
-              <strong data-i18n="welcomeFeat2Title">Hedef Rank Geri Sayımı</strong>
-              <span data-i18n="welcomeFeat2Desc">Gerçek günlük hızına göre hedef rankına kaç gün kaldığını gör.</span>
-            </div>
-          </div>
-          <div class="welcome-feat">
-            <span class="welcome-feat-icon is-squad"><span class="icon-slot" data-icon="users"></span></span>
-            <div class="welcome-feat-copy">
-              <strong data-i18n="welcomeFeat3Title">Ekip (Squad) Ligi</strong>
-              <span data-i18n="welcomeFeat3Desc">Arkadaşlarınla haftalık +KP ve seri sıralamasında yarış.</span>
-            </div>
-          </div>
-        </div>
+        <h2 class="welcome-title" data-i18n="welcomeTitle">Günlük +25 KP hedefi ile tilt olmadan rank kas.</h2>
+        <p class="welcome-sub" data-i18n="welcomeSub">Riot ID’ni gir, günlük disiplin takvimini ve hedef rank geri sayımını anında gör.</p>
       </div>
 
       <form id="quickConnectForm" class="welcome-connect-card">
@@ -159,10 +135,6 @@
             <span class="icon-slot" data-icon="cloud"></span>
             <span data-i18n="btnQuickCloudAuth">Discord / Google ile Bulut Aç</span>
           </button>
-          <button type="button" id="btnReplayIntro" class="btn btn-ghost btn-rounded">
-            <span class="icon-slot" data-icon="sparkles"></span>
-            <span data-i18n="btnWatchIntro">30g Tanıtımı İzle</span>
-          </button>
         </div>
         <p id="quickConnectError" class="auth-inline-msg is-error" hidden></p>
       </form>
@@ -171,26 +143,18 @@
     <!-- Read-only Standalone Public Player Profile (?u=<slug>) -->
     <section id="publicProfileView" class="view-section" hidden></section>
 
-    <!-- Dynamic Tilt / Stop-Loss / Goal Hit Banner -->
+    <!-- Dynamic Tilt / Stop-Loss Banner -->
     <div id="statusBanner" class="status-banner" hidden></div>
 
     <!-- Personal API Key Guidance Banner (when using shared limited mode) -->
     <section id="byokNoticeBanner" class="byok-notice-banner" hidden aria-label="Kişisel API Anahtarı Uyarısı">
       <div class="byok-notice-main">
-        <span class="icon-slot byok-notice-icon" data-icon="warning"></span>
-        <div class="byok-notice-copy">
-          <strong class="byok-notice-title" data-i18n="byokBannerTitle">Kendi API Anahtarın Girilmemiş — Kısıtlı Paylaşımlı Mod</strong>
-          <p class="byok-notice-desc" data-i18n="byokBannerDesc" data-i18n-html="true">Kendi ücretsiz HenrikDev API anahtarını eklemediğin için şu an <strong>daha yavaş/kısıtlı senkronizasyon</strong>, <strong>yalnızca manuel yenileme</strong> ve <strong>3 dk arka plan / site kapalıyken Discord bildirimi devre dışı</strong>. 30 saniyede ücretsiz kendi anahtarını alıp tüm sınırları kaldırabilirsin.</p>
-        </div>
+        <span class="icon-slot byok-notice-icon" data-icon="sync"></span>
+        <span class="byok-notice-desc" data-i18n="byokBannerShort">3 dk otomatik senkronizasyon için ücretsiz HenrikDev API anahtarını ekleyebilirsin.</span>
       </div>
       <div class="byok-notice-actions">
-        <a id="btnBannerGetApiKey" href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
-          <span class="icon-slot" data-icon="externalLink"></span>
-          <span data-i18n="byokBannerBtnGet">Ücretsiz API Al</span>
-        </a>
-        <button type="button" id="btnBannerEnterApiKey" class="btn btn-sm btn-secondary">
-          <span class="icon-slot" data-icon="settings"></span>
-          <span data-i18n="byokBannerBtnEnter">Anahtarımı Gir</span>
+        <button type="button" id="btnBannerEnterApiKey" class="btn btn-xs btn-secondary">
+          <span data-i18n="byokBannerBtnEnter">API Ekle</span>
         </button>
         <button type="button" id="btnDismissByokBanner" class="btn btn-icon-sm btn-ghost" aria-label="Kapat">
           <span class="icon-slot" data-icon="close"></span>
@@ -240,21 +204,18 @@
           <span class="subtab-icon is-red"><span class="icon-slot" data-icon="chart"></span></span>
           <span class="subtab-copy">
             <strong data-i18n="anaTabOverview">Genel &amp; Oturum</strong>
-            <span data-i18n="anaTabOverviewSub">Haftalık özet &amp; oturum yorgunluğu</span>
           </span>
         </button>
         <button type="button" class="subtab-btn" data-ana-tab="maps_agents" role="tab" aria-selected="false">
           <span class="subtab-icon is-cyan"><span class="icon-slot" data-icon="target"></span></span>
           <span class="subtab-copy">
             <strong data-i18n="anaTabMapsAgents">Harita &amp; Ajan</strong>
-            <span data-i18n="anaTabMapsAgentsSub">Harita kazanma oranı, ajan &amp; rol kırılımı</span>
           </span>
         </button>
         <button type="button" class="subtab-btn" data-ana-tab="insights" role="tab" aria-selected="false">
           <span class="subtab-icon is-emerald"><span class="icon-slot" data-icon="sparkles"></span></span>
           <span class="subtab-copy">
             <strong data-i18n="anaTabInsights">Koç &amp; Alışkanlıklar</strong>
-            <span data-i18n="anaTabInsightsSub">Saat dilimi, gün &amp; etiket koçluk önerileri</span>
           </span>
         </button>
       </div>
@@ -314,7 +275,6 @@
             <div class="panel-header">
               <div>
                 <h3 class="panel-title" data-i18n="mapStatsTitle">Harita Bazlı İstatistikler</h3>
-                <p class="panel-sub" data-i18n="mapStatsSub">Net KP ve kazanma oranına göre harita performansın</p>
               </div>
             </div>
             <div id="mapStatsContainer"></div>
@@ -324,7 +284,6 @@
             <div class="panel-header">
               <div>
                 <h3 class="panel-title" data-i18n="agentStatsTitle">Ajan &amp; Rol İstatistikleri</h3>
-                <p class="panel-sub" data-i18n="agentStatsSub">En çok KP kazandıran ajanların ve rol dağılımın</p>
               </div>
             </div>
             <div id="rolePillsContainer" class="role-pills"></div>
@@ -348,7 +307,6 @@
 
   <footer class="site-footer" role="contentinfo">
     <div class="site-footer-inner">
-      <p class="site-footer-privacy" data-i18n="footerPrivacyNote">KP // PROTOCOL • İsteğe bağlı kişisel API anahtarın ve Discord Webhook adresin tarayıcında veya şifreli bulut hesabında saklanır.</p>
       <p class="site-footer-legal" data-i18n="footerRiotDisclaimer">KP // PROTOCOL, Riot Games tarafından desteklenmez; Riot Games veya Valorant'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.'in ticari markalarıdır.</p>
     </div>
   </footer>
@@ -458,18 +416,12 @@
               <select id="setRegion" class="input"></select>
             </div>
           </div>
-          <details id="byokApiDetails" class="byok-details" open>
+          <details id="byokApiDetails" class="byok-details">
             <summary class="byok-summary" data-i18n="henrikByokSummary">Kendi Ücretsiz Anahtarını Bağla (3 dk Otomatik Senkronizasyon)</summary>
             <p class="settings-info" data-i18n="henrikInfo" data-i18n-html="true">
               Kendi anahtarını eklediğinde maçların <strong>3 dakikada bir otomatik güncellenir</strong> ve paylaşımlı limitlere takılmazsın.
               <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ~30 saniyede ücretsiz alınır.
             </p>
-            <div class="api-stickpoints-box">
-              <span class="icon-slot" data-icon="warning"></span>
-              <div class="api-stickpoints-copy" data-i18n="apiStickPointsHtml" data-i18n-html="true">
-                <strong>Dikkat Edilecek 3 Nokta:</strong> (1) Panele girerken Discord ile giriş yap ve HenrikDev Discord sunucusunda bulun • (2) Seçeneklerden ücretsiz <strong>"Basic"</strong> anahtarı oluştur • (3) <code>HDEV-</code> ile başlayan kodu kopyala.
-              </div>
-            </div>
             <div class="api-shortcuts-row">
               <a href="https://discord.com/invite/X3GaVkX2YN" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
                 <span class="icon-slot" data-icon="discord"></span>
@@ -532,7 +484,6 @@
             <div class="form-group">
               <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
               <input type="url" id="setDiscordWebhook" class="input" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
-              <span class="form-hint" data-i18n="hintDiscordServerTip">İpucu: Sadece kendine özel rapor almak için Discord'da 1 kişilik özel bir sunucu kurup kanal ayarlarından Webhook oluşturabilirsin.</span>
               <span class="form-hint" data-i18n="hintDiscordPrivacy">Güvenlik: Webhook yalnızca seçtiğin tek kanala mesaj gönderir; sohbetini okuyamaz ve Discord hesabına erişemez. Bulutta AES-256-GCM ile şifreli saklanır.</span>
               <span id="discordWebhookGateHint" class="form-hint form-hint-warn" hidden></span>
             </div>

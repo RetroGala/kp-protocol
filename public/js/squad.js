@@ -177,7 +177,6 @@ export function renderSquadView({
             <span class="verify-status-pill is-verified">${ICONS.shield} <span>${esc(t('verifyBadgeVerified'))}</span></span>
             <strong>${esc(mySnapshot.verified_riot_id || '')}</strong>
           </div>
-          <p class="form-hint">${esc(t('verifyDoneHint'))}</p>
           <div class="verify-reset-footer">
             <button type="button" id="btnResetChallenge" class="btn btn-xs btn-ghost btn-rounded" ${verifyBusy || remainingResetDays > 0 ? 'disabled' : ''}>
               <span>${esc(t('btnResetChallenge'))}</span>
@@ -422,8 +421,6 @@ export function renderSquadView({
                     <span>${esc(getRankLabel(rank))} (${snap?.current_kp ?? 0} KP)</span>
                     <span>•</span>
                     <span>${snap?.week_wins ?? 0}${isTr ? 'G' : 'W'}-${snap?.week_losses ?? 0}${isTr ? 'M' : 'L'}</span>
-                    <span>•</span>
-                    <span>${esc(t('squadWeekGoalDays', { n: snap?.week_goal_days ?? 0 }))}</span>
                   </div>
                 </div>
               </div>
@@ -488,25 +485,11 @@ export function renderSquadView({
             )}</p>
           </div>
           <div class="challenge-pills-wrap">
-            <span class="challenge-next-pill">${esc(
-              challenge.nextMilestone
-                ? t('challengeNextTarget', {
-                    next: challenge.nextMilestone,
-                    left: Math.max(0, challenge.nextMilestone - (challenge.totalDisciplinedDays || 0)),
-                  })
-                : t('challengeAllDone')
+            <span class="challenge-progress-pill">${esc(
+              t('challengeDaysProgress', { done: challenge.totalDisciplinedDays || 0 })
             )}</span>
             <span class="challenge-meta-pill">${esc(
               t('challengeBadgeRatio', { unlocked: challenge.unlockedCount || 0 })
-            )}</span>
-            <span class="challenge-meta-pill">${esc(
-              t('challengeMetaPill', {
-                goals: challenge.totalGoalDays || 0,
-                streak: challenge.currentStreak || 0,
-              })
-            )}</span>
-            <span class="challenge-progress-pill">${esc(
-              t('challengeDaysProgress', { done: challenge.totalDisciplinedDays || 0 })
             )}</span>
           </div>
         </div>
@@ -522,7 +505,6 @@ export function renderSquadView({
           <div class="panel-header">
             <div>
               <h3 class="panel-title">${esc(t('squadTitle'))}</h3>
-              <p class="panel-sub">${esc(t('squadSub'))}</p>
             </div>
           </div>
           ${squadBodyHtml}
@@ -532,7 +514,6 @@ export function renderSquadView({
           <div class="panel-header">
             <div>
               <h3 class="panel-title">${esc(t('pubTitle'))}</h3>
-              <p class="panel-sub">${esc(t('pubSub'))}</p>
             </div>
           </div>
           ${publicProfileCardHtml}
@@ -544,7 +525,6 @@ export function renderSquadView({
         <div class="pub-discovery-head">
           <div>
             <h4 class="pub-search-title">${esc(t('pubSearchTitle'))}</h4>
-            <p class="form-hint">${esc(t('pubSearchHint'))}</p>
           </div>
           <form id="publicSearchForm" class="pub-search-form">
             <input
