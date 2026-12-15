@@ -1368,7 +1368,17 @@ body::-webkit-scrollbar-thumb:hover,
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.14s ease, transform 0.14s ease;
-  z-index: 95;
+  z-index: 160;
+}
+
+[data-tip]:hover {
+  z-index: 40;
+}
+
+[data-tip].tip-bottom::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+  transform: translateX(-50%) translateY(-4px);
 }
 
 [data-tip].tip-right::after,
@@ -1384,10 +1394,26 @@ body::-webkit-scrollbar-thumb:hover,
   transform: translateY(4px);
 }
 
+[data-tip].tip-bottom.tip-right::after {
+  left: auto;
+  right: 0;
+  transform: translateY(-4px);
+}
+
+[data-tip].tip-bottom.tip-left::after {
+  left: 0;
+  transform: translateY(-4px);
+}
+
 [data-tip]:hover::after,
 [data-tip]:focus-visible::after {
   opacity: 1;
   visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+[data-tip].tip-bottom:hover::after,
+[data-tip].tip-bottom:focus-visible::after {
   transform: translateX(-50%) translateY(0);
 }
 
@@ -4151,7 +4177,7 @@ body {
 .subtab-btn {
   appearance: none;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -4183,10 +4209,11 @@ body {
 .subtab-btn.active::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 12px;
+  right: 12px;
   bottom: 0;
   height: 3px;
+  border-radius: 2px;
   background: var(--val-red);
   box-shadow: 0 0 12px rgba(255, 70, 85, 0.68);
 }
@@ -5749,6 +5776,12 @@ body {
   background: rgba(255, 70, 85, 0.11);
   border-color: rgba(255, 70, 85, 0.34);
   color: #FCA5A5;
+}
+
+.planner-chip.is-muted {
+  background: rgba(15, 25, 35, 0.52);
+  border: 1px solid rgba(152, 168, 189, 0.22);
+  color: var(--text-muted);
 }
 
 /* Calendar Grid & Day Detail Career Cards */

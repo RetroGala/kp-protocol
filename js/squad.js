@@ -485,10 +485,23 @@ export function renderSquadView({
             )}</p>
           </div>
           <div class="challenge-pills-wrap">
-            <span class="challenge-progress-pill">${esc(
+            <span class="challenge-progress-pill has-tip tip-right" data-tip="${esc(
+              challenge.nextMilestone
+                ? t('challengeDaysTip', {
+                    next: challenge.nextMilestone,
+                    left: Math.max(0, challenge.nextMilestone - (challenge.totalDisciplinedDays || 0)),
+                    goals: challenge.totalGoalDays || 0,
+                  })
+                : t('challengeDaysAllDoneTip', { goals: challenge.totalGoalDays || 0 })
+            )}">${esc(
               t('challengeDaysProgress', { done: challenge.totalDisciplinedDays || 0 })
             )}</span>
-            <span class="challenge-meta-pill">${esc(
+            <span class="challenge-meta-pill has-tip tip-right" data-tip="${esc(
+              t('challengeBadgesTip', {
+                unlocked: challenge.unlockedCount || 0,
+                streak: challenge.currentStreak || 0,
+              })
+            )}">${esc(
               t('challengeBadgeRatio', { unlocked: challenge.unlockedCount || 0 })
             )}</span>
           </div>
@@ -504,7 +517,7 @@ export function renderSquadView({
         <div class="panel squad-league-panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title">${esc(t('squadTitle'))}</h3>
+              <h3 class="panel-title has-tip tip-left" data-tip="${esc(t('squadSub'))}">${esc(t('squadTitle'))}</h3>
             </div>
           </div>
           ${squadBodyHtml}
@@ -513,7 +526,7 @@ export function renderSquadView({
         <div class="panel public-share-panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title">${esc(t('pubTitle'))}</h3>
+              <h3 class="panel-title has-tip tip-left" data-tip="${esc(t('pubSub'))}">${esc(t('pubTitle'))}</h3>
             </div>
           </div>
           ${publicProfileCardHtml}
@@ -524,7 +537,7 @@ export function renderSquadView({
       <div class="panel pub-discovery-panel">
         <div class="pub-discovery-head">
           <div>
-            <h4 class="pub-search-title">${esc(t('pubSearchTitle'))}</h4>
+            <h4 class="pub-search-title has-tip tip-left" data-tip="${esc(t('pubSearchHint'))}">${esc(t('pubSearchTitle'))}</h4>
           </div>
           <form id="publicSearchForm" class="pub-search-form">
             <input
