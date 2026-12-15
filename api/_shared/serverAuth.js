@@ -505,10 +505,10 @@ export async function computeAndBuildServerSnapshot({
   const badges = [];
   if (totalDisciplinedDays >= 3) badges.push('streak_3');
   if (bestStreak >= 5) badges.push('iron_mental');
-  if (totalGoalDays >= 3) badges.push('streak_7');
-  if (totalPositiveDays >= 10) badges.push('streak_14');
+  if (totalGoalDays >= 7) badges.push('streak_7');
+  if (totalPositiveDays >= 23) badges.push('streak_14');
   if (Math.round(peakNetKp) >= 100) badges.push('climber_200');
-  if (totalDisciplinedDays >= 30) badges.push('goal_30');
+  if (totalDisciplinedDays >= 359) badges.push('goal_30');
 
   const idSuffix = String(user.id || '0000').replace(/[^a-z0-9]/gi, '').slice(0, 4).toLowerCase() || '001';
   const defaultSlug = sanitizeSlug(`${cleanName}-${cleanTag}`, idSuffix);

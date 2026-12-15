@@ -1054,15 +1054,15 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
     },
     {
       id: 'streak_7',
-      unlocked: streaks.totalGoalDays >= 3,
-      progress: Math.min(3, streaks.totalGoalDays),
-      target: 3,
+      unlocked: streaks.totalGoalDays >= 7,
+      progress: Math.min(7, streaks.totalGoalDays),
+      target: 7,
     },
     {
       id: 'streak_14',
-      unlocked: streaks.totalPositiveDays >= 10,
-      progress: Math.min(10, streaks.totalPositiveDays),
-      target: 10,
+      unlocked: streaks.totalPositiveDays >= 23,
+      progress: Math.min(23, streaks.totalPositiveDays),
+      target: 23,
     },
     {
       id: 'climber_200',
@@ -1072,9 +1072,9 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
     },
     {
       id: 'goal_30',
-      unlocked: streaks.totalDisciplinedDays >= 30,
-      progress: Math.min(30, streaks.totalDisciplinedDays),
-      target: 30,
+      unlocked: streaks.totalDisciplinedDays >= 359,
+      progress: Math.min(359, streaks.totalDisciplinedDays),
+      target: 359,
     },
   ];
 
@@ -1083,7 +1083,7 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
     totalDisciplinedDays: streaks.totalDisciplinedDays,
     totalGoalDays: streaks.totalGoalDays,
     totalPositiveDays: streaks.totalPositiveDays,
-    challenge30Pct: Math.min(100, Math.round((streaks.totalDisciplinedDays / 30) * 100)),
+    challenge30Pct: Math.min(100, Math.round((streaks.totalDisciplinedDays / 359) * 100)),
     currentStreak: streaks.currentStreak,
     bestStreak: streaks.bestStreak,
     badges: badgeDefs,
