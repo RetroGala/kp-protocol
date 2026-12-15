@@ -73,10 +73,11 @@
           <div id="profilePopover" class="profile-popover" hidden></div>
         </div>
 
-        <button type="button" id="btnCloudAuth" class="cloud-pill-btn" title="Bulut Hesabı (Supabase)">
+        <button type="button" id="btnCloudAuth" class="cloud-pill-btn cloud-avatar-btn" title="Bulut Giriş" aria-label="Bulut Giriş">
+          <span class="cloud-avatar-inner">
+            <span class="icon-slot cloud-avatar-icon" data-icon="avatarEmpty"></span>
+          </span>
           <span class="cloud-status-dot" id="cloudStatusDot"></span>
-          <span class="icon-slot" data-icon="cloud"></span>
-          <span class="cloud-pill-label" id="cloudPillLabel" data-i18n="btnCloudSignIn">Bulut Giriş</span>
         </button>
 
         <button id="btnLangToggle" type="button" class="lang-toggle" title="Language / Dil (EN ↔ TR)" aria-label="Switch Language (English / Türkçe)">
@@ -103,7 +104,7 @@
     <!-- 5-Second Value Proposition & Instant Quick-Start Onboarding -->
     <section id="welcomeHero" class="welcome-hero" hidden aria-label="Hızlı Başlangıç">
       <div class="welcome-hero-main">
-        <h2 class="welcome-title" data-i18n="welcomeTitle">Günlük +25 KP hedefi ile tilt olmadan rank kas.</h2>
+        <h2 class="welcome-title" data-i18n="welcomeTitle">Günlük +25 KP hedefi ile mentalini bozmadan rank kas.</h2>
         <p class="welcome-sub" data-i18n="welcomeSub">Riot ID’ni gir, günlük disiplin takvimini ve hedef rank geri sayımını anında gör.</p>
       </div>
 
@@ -352,127 +353,154 @@
           <span class="icon-slot" data-icon="close"></span>
         </button>
       </div>
-      <form id="settingsForm" class="modal-body">
-        <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secGoals">Günlük Hedef &amp; Stop-Loss</h4>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label" for="setDailyGoal" data-i18n="lblDailyGoal">Günlük KP Hedefi</label>
-              <input type="number" id="setDailyGoal" class="input" min="20" max="200" required />
-              <span class="form-hint" data-i18n="hintDailyGoal">1 Yıllık Protokol için en az +20 KP hedef gerekir (20–200 KP).</span>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="setStopLoss" data-i18n="lblStopLoss">Günlük Stop-Loss Limiti (-KP)</label>
-              <input type="number" id="setStopLoss" class="input" min="10" max="30" required />
-              <span class="form-hint" data-i18n="hintStopLoss">10–30 KP arası (maks. -30 KP). 30 üstünde tilt başlar; sınırı aşarsan disiplin serisi sıfırlanır.</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secHenrik">Riot Hesabı &amp; API</h4>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label" for="setRiotName" data-i18n="lblRiotId">Riot ID</label>
-              <input type="text" id="setRiotName" class="input" placeholder="TenZ" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="setRiotTag" data-i18n="lblTag">Etiket (#Tag)</label>
-              <input type="text" id="setRiotTag" class="input" placeholder="TR1" />
-            </div>
-          </div>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label" for="setRegion" data-i18n="lblRegion">Bölge</label>
-              <select id="setRegion" class="input"></select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="setProfileName" data-i18n="lblProfileName">Aktif Profil Adı</label>
-              <input type="text" id="setProfileName" class="input" maxlength="30" />
-            </div>
-          </div>
-          <details id="byokApiDetails" class="byok-details">
-            <summary class="byok-summary" data-i18n="henrikByokSummary">Kendi Ücretsiz Anahtarını Bağla (2 dk Otomatik Senkronizasyon)</summary>
-            <p class="settings-info" data-i18n="henrikInfo" data-i18n-html="true">
-              Kendi anahtarını eklediğinde maçların <strong>2 dakikada bir otomatik güncellenir</strong> ve paylaşımlı limitlere takılmazsın.
-              <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ~30 saniyede ücretsiz alınır.
-            </p>
-            <div class="api-shortcuts-row">
-              <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
-                <span class="icon-slot" data-icon="externalLink"></span>
-                <span data-i18n="btnGetApiKey">HenrikDev Panelini Aç</span>
-              </a>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="setApiKey" data-i18n="lblApiKey">HenrikDev Anahtarın (HDEV-...)</label>
-              <div class="api-input-group">
-                <input type="password" id="setApiKey" class="input" placeholder="HDEV-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false" />
-                <button type="button" id="btnSettingsPasteApiKey" class="btn btn-sm btn-secondary">
-                  <span class="icon-slot" data-icon="copy"></span>
-                  <span data-i18n="btnPasteKey">Yapıştır</span>
-                </button>
-                <button type="button" id="btnSettingsVerifyApiKey" class="btn btn-sm btn-api-shortcut">
-                  <span class="icon-slot" data-icon="check"></span>
-                  <span data-i18n="btnVerifyKey">Doğrula</span>
-                </button>
+      <form id="settingsForm" class="modal-body" novalidate>
+        <details id="secGoalsDetails" class="settings-section">
+          <summary class="settings-section-summary">
+            <span class="settings-heading" data-i18n="secGoals">Günlük Hedef &amp; Mental Koruması</span>
+            <span class="icon-slot settings-section-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <div class="settings-section-body">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="setDailyGoal" data-i18n="lblDailyGoal">Günlük KP Hedefi</label>
+                <input type="number" id="setDailyGoal" class="input" min="20" max="200" required />
+                <span class="form-hint" data-i18n="hintDailyGoal">1 Yıllık Protokol için en az +20 KP hedef gerekir (20–200 KP).</span>
               </div>
-              <div class="api-trust-note">
-                <span class="icon-slot" data-icon="shield"></span>
-                <span data-i18n="apiTrustNote">Bu anahtar yalnızca herkese açık maç geçmişini okumaya yarar; Riot şifreni veya hesap bilgilerini içermez.</span>
+              <div class="form-group">
+                <label class="form-label" for="setStopLoss" data-i18n="lblStopLoss">Günlük Stop-Loss Limiti (-KP)</label>
+                <input type="number" id="setStopLoss" class="input" min="10" max="30" required />
+                <span class="form-hint" data-i18n="hintStopLoss">10–30 KP arası (maks. -30 KP). 30 üstünde mental bozulur; sınırı aşarsan disiplin serisi sıfırlanır.</span>
               </div>
-              <p id="settingsApiVerifyMsg" class="api-verify-msg" hidden></p>
             </div>
-          </details>
-        </div>
-
-        <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secAutomation">Bildirimler &amp; Discord</h4>
-          <div class="form-group">
-            <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
-            <input type="url" id="setDiscordWebhook" class="input" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
-            <span class="form-hint" data-i18n="hintDiscordPrivacy">Güvenlik: Webhook yalnızca seçtiğin tek kanala mesaj gönderir; sohbetini okuyamaz ve Discord hesabına erişemez. Bulutta AES-256-GCM ile şifreli saklanır.</span>
-            <span id="discordWebhookGateHint" class="form-hint form-hint-warn" hidden></span>
           </div>
+        </details>
 
-          <label id="lblNotificationsRow" class="checkbox-row">
-            <input type="checkbox" id="setNotifications" />
-            <span data-i18n="lblNotifications">Tarayıcı Bildirimleri (Hedef &amp; Stop-Loss uyarısı)</span>
-          </label>
-          <span id="notificationsGateHint" class="form-hint form-hint-warn" hidden></span>
-          <label id="lblDiscordAutoGoalRow" class="checkbox-row">
-            <input type="checkbox" id="setDiscordAutoGoal" />
-            <span data-i18n="lblDiscordAuto">Günlük +KP hedefine veya Stop-Loss sınırına ulaşıldığında Discord'a otomatik rapor gönder</span>
-          </label>
-          <label id="lblDiscordAutoMatchRow" class="checkbox-row">
-            <input type="checkbox" id="setDiscordAutoMatch" />
-            <span data-i18n="lblDiscordAutoMatch">Her yeni dereceli maç bittiğinde Discord'a KP özeti gönder (site kapalıyken de çalışır)</span>
-          </label>
-          <div class="data-actions-row">
-            <button type="button" id="btnSendDiscordNow" class="btn btn-sm btn-secondary">
-              <span class="icon-slot" data-icon="send"></span>
-              <span data-i18n="btnSendDiscordNow">Şimdi Discord'a Günlük Özet Gönder</span>
-            </button>
-            <button type="button" id="btnTestNotification" class="btn btn-sm btn-secondary">
-              <span class="icon-slot" data-icon="bell"></span>
-              <span data-i18n="btnTestNotification">Deneme Bildirimi Gönder</span>
-            </button>
+        <details id="secHenrikDetails" class="settings-section">
+          <summary class="settings-section-summary">
+            <span class="settings-heading" data-i18n="secHenrik">Riot Hesabı &amp; API</span>
+            <span class="icon-slot settings-section-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <div class="settings-section-body">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="setRiotName" data-i18n="lblRiotId">Riot ID</label>
+                <input type="text" id="setRiotName" class="input" placeholder="TenZ" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="setRiotTag" data-i18n="lblTag">Etiket (#Tag)</label>
+                <input type="text" id="setRiotTag" class="input" placeholder="TR1" />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="setRegion" data-i18n="lblRegion">Bölge</label>
+                <select id="setRegion" class="input"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="setProfileName" data-i18n="lblProfileName">Aktif Profil Adı</label>
+                <input type="text" id="setProfileName" class="input" maxlength="30" />
+              </div>
+            </div>
+            <details id="byokApiDetails" class="byok-details">
+              <summary class="byok-summary" data-i18n="henrikByokSummary">Kendi Ücretsiz Anahtarını Bağla (2 dk Otomatik Senkronizasyon)</summary>
+              <p class="settings-info" data-i18n="henrikInfo" data-i18n-html="true">
+                Kendi anahtarını eklediğinde maçların <strong>2 dakikada bir otomatik güncellenir</strong> ve paylaşımlı limitlere takılmazsın.
+                <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ~30 saniyede ücretsiz alınır.
+              </p>
+              <div class="api-shortcuts-row">
+                <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
+                  <span class="icon-slot" data-icon="externalLink"></span>
+                  <span data-i18n="btnGetApiKey">HenrikDev Panelini Aç</span>
+                </a>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="setApiKey" data-i18n="lblApiKey">HenrikDev Anahtarın (HDEV-...)</label>
+                <div class="api-input-group">
+                  <input type="password" id="setApiKey" class="input" placeholder="HDEV-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false" />
+                  <button type="button" id="btnSettingsPasteApiKey" class="btn btn-sm btn-secondary">
+                    <span class="icon-slot" data-icon="copy"></span>
+                    <span data-i18n="btnPasteKey">Yapıştır</span>
+                  </button>
+                  <button type="button" id="btnSettingsVerifyApiKey" class="btn btn-sm btn-api-shortcut">
+                    <span class="icon-slot" data-icon="check"></span>
+                    <span data-i18n="btnVerifyKey">Doğrula</span>
+                  </button>
+                </div>
+                <div class="api-trust-note">
+                  <span class="icon-slot" data-icon="shield"></span>
+                  <span data-i18n="apiTrustNote">Bu anahtar yalnızca herkese açık maç geçmişini okumaya yarar; Riot şifreni veya hesap bilgilerini içermez.</span>
+                </div>
+                <p id="settingsApiVerifyMsg" class="api-verify-msg" hidden></p>
+              </div>
+            </details>
           </div>
-        </div>
+        </details>
 
-        <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secData">Veri Yönetimi</h4>
-          <div class="data-actions-row">
-            <button type="button" id="btnExportJson" class="btn btn-sm btn-secondary">
-              <span class="icon-slot" data-icon="download"></span>
-              <span data-i18n="btnExportJson">JSON İndir</span>
-            </button>
-            <button type="button" id="btnResyncClean" class="btn btn-sm btn-secondary">
-              <span class="icon-slot" data-icon="sync"></span>
-              <span data-i18n="btnResyncClean">Maçları Temizle &amp; Yeniden Çek</span>
-            </button>
-            <button type="button" id="btnFactoryReset" class="btn btn-sm btn-danger-outline" data-i18n="btnFactoryReset">Önbelleği &amp; Tarayıcı Verisini Sıfırla</button>
+        <details id="secAutomationDetails" class="settings-section">
+          <summary class="settings-section-summary">
+            <span class="settings-heading" data-i18n="secAutomation">Bildirimler &amp; Discord</span>
+            <span class="icon-slot settings-section-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <div class="settings-section-body">
+            <div class="form-group">
+              <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
+              <input type="url" id="setDiscordWebhook" class="input" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
+              <span class="form-hint" data-i18n="hintDiscordPrivacy">Güvenlik: Webhook yalnızca seçtiğin tek kanala mesaj gönderir; sohbetini okuyamaz ve Discord hesabına erişemez. Bulutta AES-256-GCM ile şifreli saklanır.</span>
+              <span id="discordWebhookGateHint" class="form-hint form-hint-warn" hidden></span>
+            </div>
+
+            <label id="lblNotificationsRow" class="checkbox-row">
+              <input type="checkbox" id="setNotifications" />
+              <span data-i18n="lblNotifications">Tarayıcı Bildirimleri (Hedef &amp; Stop-Loss uyarısı)</span>
+            </label>
+            <span id="notificationsGateHint" class="form-hint form-hint-warn" hidden></span>
+            <label id="lblDiscordAutoGoalRow" class="checkbox-row">
+              <input type="checkbox" id="setDiscordAutoGoal" />
+              <span data-i18n="lblDiscordAuto">Günlük +KP hedefine veya Stop-Loss sınırına ulaşıldığında Discord'a otomatik rapor gönder</span>
+            </label>
+            <label id="lblDiscordAutoMatchRow" class="checkbox-row">
+              <input type="checkbox" id="setDiscordAutoMatch" />
+              <span data-i18n="lblDiscordAutoMatch">Her yeni dereceli maç bittiğinde Discord'a KP özeti gönder (site kapalıyken de çalışır)</span>
+            </label>
+            <div class="data-actions-row">
+              <button type="button" id="btnSendDiscordNow" class="btn btn-sm btn-secondary">
+                <span class="icon-slot" data-icon="send"></span>
+                <span data-i18n="btnSendDiscordNow">Şimdi Discord'a Günlük Özet Gönder</span>
+              </button>
+              <button type="button" id="btnTestNotification" class="btn btn-sm btn-secondary">
+                <span class="icon-slot" data-icon="bell"></span>
+                <span data-i18n="btnTestNotification">Deneme Bildirimi Gönder</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </details>
+
+        <details id="secDataDetails" class="settings-section">
+          <summary class="settings-section-summary">
+            <span class="settings-heading" data-i18n="secData">Veri Yönetimi</span>
+            <span class="icon-slot settings-section-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <div class="settings-section-body">
+            <div class="data-actions-row">
+              <button type="button" id="btnExportJson" class="btn btn-sm btn-secondary">
+                <span class="icon-slot" data-icon="download"></span>
+                <span data-i18n="btnExportJson">JSON İndir</span>
+              </button>
+              <button type="button" id="btnResyncClean" class="btn btn-sm btn-secondary">
+                <span class="icon-slot" data-icon="sync"></span>
+                <span data-i18n="btnResyncClean">Maçları Temizle &amp; Yeniden Çek</span>
+              </button>
+              <button type="button" id="btnFactoryReset" class="btn btn-sm btn-danger-outline" data-i18n="btnFactoryReset">Önbelleği &amp; Tarayıcı Verisini Sıfırla</button>
+            </div>
+            <div id="settingsCloudDeleteZone" class="settings-cloud-delete-zone">
+              <p class="form-hint" data-i18n="hintDeleteCloudAccount">Yanlışlıkla açtığın boş bir bulut hesabını veya mevcut hesabını kalıcı olarak silebilirsin. Bağlı Discord/Google kimliği hemen serbest kalır.</p>
+              <button type="button" id="btnDeleteCloudAccountSettings" class="btn btn-sm btn-danger-outline">
+                <span class="icon-slot" data-icon="trash"></span>
+                <span data-i18n="btnDeleteCloudAccount">Bu Bulut Hesabını Kalıcı Olarak Sil</span>
+              </button>
+            </div>
+          </div>
+        </details>
 
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close="settingsModal" data-i18n="btnClose">Kapat</button>

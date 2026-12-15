@@ -319,7 +319,7 @@ function buildBackgroundDiscordEmbed({
   } else if (kind === 'stoploss') {
     title = isEn
       ? `🛑 Tilt Guard Triggered (-${stopLossLimit} KP Stop-Loss)`
-      : `🛑 Tilt Koruması Tetiklendi (-${stopLossLimit} KP Stop-Loss)`;
+      : `🛑 Mental Koruması Tetiklendi (-${stopLossLimit} KP Stop-Loss)`;
     color = 0xff4655;
     description = isEn
       ? `Today's net dropped to ${formatSignedKp(todayNetKp)} KP. Take a break before queueing again.`
