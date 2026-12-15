@@ -1902,7 +1902,13 @@ async function handleEnrichMissing(triggerBtn, { isAuto = false } = {}) {
     }
   }
 
-  const missingMatches = profile.matches.filter(isApiMatchIncomplete);
+  const missingMatches = profile.matches
+    .filter(isApiMatchIncomplete)
+    .sort(
+      (a, b) =>
+        (b.date || '').localeCompare(a.date || '') ||
+        (b.time || '').localeCompare(a.time || '')
+    );
   if (missingMatches.length === 0) {
     if (!isAuto) {
       showToast(
