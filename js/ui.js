@@ -134,7 +134,6 @@ export function renderProfileMenu(rootState) {
   const pillName = document.getElementById('profilePillName');
   const pillDot = document.getElementById('profilePillDot');
   const popover = document.getElementById('profilePopover');
-  const settingsList = document.getElementById('settingsProfileList');
 
   if (active && pillName) {
     pillName.textContent = active.label;
@@ -163,10 +162,6 @@ export function renderProfileMenu(rootState) {
         </button>
       </div>
     `;
-  }
-
-  if (settingsList) {
-    settingsList.innerHTML = rowsHtml;
   }
 }
 
@@ -619,69 +614,6 @@ export function renderRankPickerGridHtml(selectedRankId, attrName = 'data-pick-r
       ${optionsHtml}
     </div>
   `;
-}
-
-export function renderSettingsRankCards(profile, selectedTargetRankId) {
-  const curCard = document.getElementById('settingsCurrentRankCard');
-  const tgtBtn = document.getElementById('setTargetRankBtn');
-  const tgtHidden = document.getElementById('setTargetRankValue');
-  const tgtPopover = document.getElementById('setTargetRankPopover');
-
-  const s = profile?.settings || {};
-  const curRank = getRankById(s.currentRankId);
-  const curKp = Number(s.currentKp) || 0;
-  const rankPct = curRank.id >= 24 ? 100 : Math.max(0, Math.min(100, curKp));
-
-  if (curCard) {
-    curCard.style.setProperty('--rank-color', curRank.color);
-    curCard.innerHTML = `
-      <div class="settings-rank-top">
-        <span class="settings-rank-kicker">${escapeHtml(t('lblCurrentRank'))}</span>
-        <span class="rank-auto-pill">${escapeHtml(t('rankAutoBadge'))}</span>
-      </div>
-      <div class="settings-rank-main">
-        ${renderRankVisual(curRank, 38)}
-        <div class="settings-rank-copy">
-          <div class="settings-rank-name" style="color:${curRank.color};">${escapeHtml(getRankLabel(curRank))}</div>
-          <div class="settings-rank-sub tabular">${curKp}${curRank.id < 24 ? ' / 100' : ''} KP</div>
-        </div>
-      </div>
-      <div class="progress-track settings-rank-track">
-        <div class="progress-fill rank" style="width:${rankPct}%;--rank-color:${curRank.color};"></div>
-      </div>
-    `;
-  }
-
-  const tgtRank = getRankById(selectedTargetRankId || s.targetRankId || 21);
-  if (tgtHidden) {
-    tgtHidden.value = String(tgtRank.id);
-  }
-  if (tgtBtn) {
-    tgtBtn.style.setProperty('--rank-color', tgtRank.color);
-    const curAbs = (curRank.id - 3) * 100 + Math.min(99, Math.max(0, curKp));
-    const tgtAbs = (tgtRank.id - 3) * 100;
-    const diffKp = Math.max(0, tgtAbs - curAbs);
-    const subHtml =
-      diffKp === 0
-        ? escapeHtml(t('plannerReached'))
-        : t('plannerKpNeeded', { kp: diffKp });
-    tgtBtn.innerHTML = `
-      <div class="settings-rank-top">
-        <span class="settings-rank-kicker">${escapeHtml(t('lblTargetRank'))}</span>
-        <span class="rank-picker-chevron">${ICONS.chevronDown}</span>
-      </div>
-      <div class="settings-rank-main">
-        ${renderRankVisual(tgtRank, 38)}
-        <div class="settings-rank-copy">
-          <div class="settings-rank-name" style="color:${tgtRank.color};">${escapeHtml(getRankLabel(tgtRank))}</div>
-          <div class="settings-rank-sub">${subHtml}</div>
-        </div>
-      </div>
-    `;
-  }
-  if (tgtPopover) {
-    tgtPopover.innerHTML = renderRankPickerGridHtml(tgtRank.id, 'data-settings-target-rank');
-  }
 }
 
 export function renderTargetRankPlanner(profile) {

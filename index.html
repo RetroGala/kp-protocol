@@ -14,7 +14,7 @@
   <meta property="og:site_name" content="KP // PROTOCOL" />
   <meta property="og:url" content="https://kp-protocol.vercel.app/" />
   <meta property="og:title" content="KP // PROTOCOL — 30-Day Valorant +25 RR Protocol" />
-  <meta property="og:description" content="Tracker.gg only shows past matches — KP // PROTOCOL keeps your climb disciplined with daily +25 RR goals, Stop-Loss protection, target rank countdown, and 3-min offline Discord alerts." />
+  <meta property="og:description" content="Tracker.gg only shows past matches — KP // PROTOCOL keeps your climb disciplined with daily +25 RR goals, Stop-Loss protection, target rank countdown, and 2-min offline Discord alerts." />
   <meta property="og:image" content="https://kp-protocol.vercel.app/og-image.png" />
   <meta property="og:image:alt" content="KP // PROTOCOL — Valorant Daily +25 RR & Rank Planner" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -343,18 +343,18 @@
     </div>
   </div>
 
-  <!-- MODAL: Settings, Profiles, HenrikDev API & Automation -->
+  <!-- MODAL: Settings, Riot Account & Automation -->
   <div id="settingsModal" class="modal-backdrop" hidden>
     <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
       <div class="modal-header">
-        <h3 id="settingsModalTitle" class="modal-title" data-i18n="settingsTitle">Ayarlar, Profiller &amp; Otomasyon</h3>
+        <h3 id="settingsModalTitle" class="modal-title" data-i18n="settingsTitle">Ayarlar</h3>
         <button class="btn btn-icon-sm modal-close" data-close="settingsModal" aria-label="Kapat">
           <span class="icon-slot" data-icon="close"></span>
         </button>
       </div>
       <form id="settingsForm" class="modal-body">
         <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secGoals">Günlük Hedef, Hedef Rank &amp; Tilt Koruması</h4>
+          <h4 class="settings-heading" data-i18n="secGoals">Günlük Hedef &amp; Stop-Loss</h4>
           <div class="form-row-2">
             <div class="form-group">
               <label class="form-label" for="setDailyGoal" data-i18n="lblDailyGoal">Günlük KP Hedefi</label>
@@ -367,42 +367,11 @@
               <span class="form-hint" data-i18n="hintStopLoss">10–30 KP arası (maks. -30 KP). 30 üstünde tilt başlar; sınırı aşarsan disiplin serisi sıfırlanır.</span>
             </div>
           </div>
-          <div class="settings-rank-grid">
-            <div class="settings-rank-card is-readonly" id="settingsCurrentRankCard"></div>
-            <div class="settings-rank-picker-wrap" id="settingsTargetRankWrap">
-              <input type="hidden" id="setTargetRankValue" value="21" />
-              <button
-                type="button"
-                id="setTargetRankBtn"
-                class="settings-rank-card is-picker"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-              ></button>
-              <div id="setTargetRankPopover" class="rank-picker-popover" role="listbox" hidden></div>
-            </div>
-          </div>
-          <span class="form-hint" data-i18n="hintRankAutoApi">Mevcut Rank ve KP yalnızca Riot API senkronizasyonu ile otomatik güncellenir.</span>
         </div>
 
         <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secProfiles">Hesap Profilleri (Main / Alt)</h4>
-          <div class="profile-mgmt-row">
-            <div class="form-group" style="flex:1; min-width:160px;">
-              <label class="form-label" for="setProfileName" data-i18n="lblProfileName">Aktif Profil Adı</label>
-              <input type="text" id="setProfileName" class="input" maxlength="30" />
-            </div>
-            <button type="button" id="btnRenameProfile" class="btn btn-sm btn-secondary" data-i18n="btnRenameProfile">Adı Güncelle</button>
-            <button type="button" id="btnNewProfile" class="btn btn-sm btn-api-shortcut" data-i18n="btnNewProfile">+ Yeni Hesap Ekle</button>
-          </div>
-          <div id="settingsProfileList" class="settings-profile-list"></div>
-        </div>
-
-        <div class="settings-section">
-          <div class="settings-heading-row">
-            <h4 class="settings-heading" data-i18n="secHenrik">HenrikDev API (Otomatik Senkronizasyon)</h4>
-            <span id="henrikServerStatusBadge" class="henrik-status-badge" hidden></span>
-          </div>
-          <div class="form-row-3">
+          <h4 class="settings-heading" data-i18n="secHenrik">Riot Hesabı &amp; API</h4>
+          <div class="form-row-2">
             <div class="form-group">
               <label class="form-label" for="setRiotName" data-i18n="lblRiotId">Riot ID</label>
               <input type="text" id="setRiotName" class="input" placeholder="TenZ" />
@@ -411,9 +380,15 @@
               <label class="form-label" for="setRiotTag" data-i18n="lblTag">Etiket (#Tag)</label>
               <input type="text" id="setRiotTag" class="input" placeholder="TR1" />
             </div>
+          </div>
+          <div class="form-row-2">
             <div class="form-group">
               <label class="form-label" for="setRegion" data-i18n="lblRegion">Bölge</label>
               <select id="setRegion" class="input"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setProfileName" data-i18n="lblProfileName">Aktif Profil Adı</label>
+              <input type="text" id="setProfileName" class="input" maxlength="30" />
             </div>
           </div>
           <details id="byokApiDetails" class="byok-details">
@@ -423,16 +398,9 @@
               <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ~30 saniyede ücretsiz alınır.
             </p>
             <div class="api-shortcuts-row">
-              <a href="https://discord.com/invite/X3GaVkX2YN" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
-                <span class="icon-slot" data-icon="discord"></span>
-                <span data-i18n="btnDiscordServer">Discord Sunucusu</span>
-              </a>
               <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-api-shortcut">
                 <span class="icon-slot" data-icon="externalLink"></span>
                 <span data-i18n="btnGetApiKey">HenrikDev Panelini Aç</span>
-              </a>
-              <a href="https://docs.henrikdev.xyz" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">
-                <span data-i18n="btnApiDocs">Dokümantasyon</span>
               </a>
             </div>
             <div class="form-group">
@@ -455,20 +423,10 @@
               <p id="settingsApiVerifyMsg" class="api-verify-msg" hidden></p>
             </div>
           </details>
-          <div id="settingsCloudRow" class="settings-cloud-row">
-            <div class="settings-cloud-info">
-              <span class="icon-slot" data-icon="link"></span>
-              <div>
-                <div class="settings-cloud-title" id="settingsCloudStatusText">Supabase</div>
-                <div class="form-hint" data-i18n="settingsCloudHint">Maç geçmişini bulutta saklamak ve cihazlar arasında senkronize etmek için Bulut panelini kullan.</div>
-              </div>
-            </div>
-            <button type="button" id="btnOpenAuthFromSettings" class="btn btn-sm btn-secondary" data-i18n="btnOpenCloudModal">Bulut Yönetimi</button>
-          </div>
         </div>
 
         <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secAutomation">Otomasyon, Bildirimler &amp; Discord Webhook</h4>
+          <h4 class="settings-heading" data-i18n="secAutomation">Bildirimler &amp; Discord</h4>
           <div class="form-group">
             <label class="form-label" for="setDiscordWebhook" data-i18n="lblDiscordUrl">Discord Webhook URL (Sunucu Kanalı)</label>
             <input type="url" id="setDiscordWebhook" class="input" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
@@ -502,7 +460,7 @@
         </div>
 
         <div class="settings-section">
-          <h4 class="settings-heading" data-i18n="secData">Veri Yönetimi &amp; Önbellek</h4>
+          <h4 class="settings-heading" data-i18n="secData">Veri Yönetimi</h4>
           <div class="data-actions-row">
             <button type="button" id="btnExportJson" class="btn btn-sm btn-secondary">
               <span class="icon-slot" data-icon="download"></span>
