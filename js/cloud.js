@@ -158,65 +158,6 @@ export function subscribeAuthState(callback) {
   return () => data?.subscription?.unsubscribe();
 }
 
-export async function signInWithPassword(email, password) {
-  if (!supabase) throw notConfiguredErr();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw error;
-  currentSession = data.session || null;
-  return data;
-}
-
-export async function signUpWithPassword(email, password) {
-  if (!supabase) throw notConfiguredErr();
-  const redirectUrl = `${window.location.origin}${window.location.pathname}`;
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: redirectUrl,
-    },
-  });
-  if (error) throw error;
-  currentSession = data.session || null;
-  const alreadyRegistered = Boolean(
-    data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0
-  );
-  return {
-    user: data.user || null,
-    session: data.session || null,
-    alreadyRegistered,
-    needsEmailConfirm: Boolean(data.user && !data.session && !alreadyRegistered),
-  };
-}
-
-export async function signInWithMagicLink(email) {
-  if (!supabase) throw notConfiguredErr();
-  const redirectUrl = `${window.location.origin}${window.location.pathname}`;
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: {
-      emailRedirectTo: redirectUrl,
-    },
-  });
-  if (error) throw error;
-  return { ok: true };
-}
-
-export async function updateCloudPassword(newPassword) {
-  if (!supabase) throw notConfiguredErr();
-  const { data, error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) throw error;
-  return data;
-}
-
-export async function sendPasswordResetEmail(email) {
-  if (!supabase) throw notConfiguredErr();
-  const redirectUrl = `${window.location.origin}${window.location.pathname}`;
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl });
-  if (error) throw error;
-  return { ok: true };
-}
-
 export async function signInWithOAuthProvider(provider) {
   if (!supabase) throw notConfiguredErr();
   const redirectUrl = `${window.location.origin}${window.location.pathname}`;
