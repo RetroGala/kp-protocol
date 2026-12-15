@@ -98,7 +98,7 @@ import {
 const now = new Date();
 
 let rootState = loadRootState();
-setLang(rootState.lang || 'tr');
+setLang(rootState.lang || 'en');
 
 let currentView = 'calendar';
 let viewYear = now.getFullYear();
@@ -537,7 +537,7 @@ async function reconcileCloudOnSignIn(user, { showNotification = true } = {}) {
     const res = await pullCloudState(user.id);
     if (res.hasCloudData && res.state) {
       rootState = res.state;
-      setLang(rootState.lang || 'tr');
+      setLang(rootState.lang || 'en');
       saveRootState(rootState, { skipCloudSync: true });
       if (res.needsChallengeDateBackfill) {
         pushCloudState(user.id, rootState, { forceFull: true }).catch(() => {});
@@ -977,9 +977,19 @@ function renderByokNoticeBanner(profile) {
 
 function renderAll() {
   const profile = activeProfile();
+  const activeLang = getLang();
 
-  const langLabel = document.getElementById('langToggleLabel');
-  if (langLabel) langLabel.textContent = getLang().toUpperCase();
+  document.title =
+    activeLang === 'tr'
+      ? 'KP // PROTOCOL — Valorant Günlük KP Takipçisi'
+      : 'KP // PROTOCOL — Valorant Daily RR Tracker';
+
+  const langBtn = document.getElementById('btnLangToggle');
+  if (langBtn) {
+    langBtn.querySelectorAll('[data-lang-opt]').forEach((seg) => {
+      seg.classList.toggle('is-active', seg.dataset.langOpt === activeLang);
+    });
+  }
   applyStaticTranslations();
   renderCloudStatusUi();
 
@@ -2152,7 +2162,7 @@ function bindEvents() {
       try {
         const res = await handleApiSync({ silent: false });
         if (res?.ok) {
-          if (!prevLabel || prevLabel === 'Ana Hesap') {
+          if (!prevLabel || prevLabel === 'Ana Hesap' || prevLabel === 'Main Account') {
             profile.label = `${rName}#${rTag}`;
           }
           dismissedBannerLevel = null;
@@ -2192,7 +2202,7 @@ function bindEvents() {
     profile.settings.dailyGoal = nextGoal;
     profile.settings.puuid = null;
     profile.settings.challengeStartDate = getTodayKey();
-    if (!profile.label || profile.label === 'Ana Hesap') {
+    if (!profile.label || profile.label === 'Ana Hesap' || profile.label === 'Main Account') {
       profile.label = `${rName}#${rTag}`;
     }
 
@@ -2211,9 +2221,20 @@ function bindEvents() {
     );
   });
 
-  // Language Toggle (TR <-> EN)
-  document.getElementById('btnLangToggle').addEventListener('click', () => {
-    const next = getLang() === 'tr' ? 'en' : 'tr';
+  // Language Toggle (EN <-> TR)
+  document.getElementById('btnLangToggle').addEventListener('click', (e) => {
+    const clickedOpt = e.target.closest?.('[data-lang-opt]')?.dataset?.langOpt;
+    const cur = getLang();
+    const next =
+      clickedOpt === 'en' || clickedOpt === 'tr'
+        ? clickedOpt === cur
+          ? cur === 'tr'
+            ? 'en'
+            : 'tr'
+          : clickedOpt
+        : cur === 'tr'
+          ? 'en'
+          : 'tr';
     rootState.lang = next;
     setLang(next);
     populateSelects();
@@ -3902,7 +3923,7 @@ async function init() {
   const dbSync = await syncStateFromLocalDb(rootState);
   if (dbSync.adopted && dbSync.state) {
     rootState = dbSync.state;
-    setLang(rootState.lang || 'tr');
+    setLang(rootState.lang || 'en');
     populateSelects();
     renderAll();
     setupBackgroundSyncTimer();

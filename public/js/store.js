@@ -73,7 +73,7 @@ export function loadRootState() {
 
         const state = {
           version: 2,
-          lang: parsed.lang === 'en' ? 'en' : 'tr',
+          lang: parsed.lang === 'tr' ? 'tr' : 'en',
           sharedApiKey: parsed.sharedApiKey || profiles[0].settings.apiKey || '',
           activeProfileId: activeId,
           profiles,
@@ -86,10 +86,10 @@ export function loadRootState() {
       if (parsed && (Array.isArray(parsed.matches) || parsed.settings)) {
         const s = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
         const label =
-          s.riotName && s.riotTag ? `${s.riotName}#${s.riotTag}` : 'Ana Hesap';
+          s.riotName && s.riotTag ? `${s.riotName}#${s.riotTag}` : 'Main Account';
         const migrated = {
           version: 2,
-          lang: 'tr',
+          lang: 'en',
           sharedApiKey: s.apiKey || '',
           activeProfileId: 'prof_main',
           profiles: [
@@ -111,11 +111,11 @@ export function loadRootState() {
   // First launch: load rich demo data
   const initial = {
     version: 2,
-    lang: 'tr',
+    lang: 'en',
     sharedApiKey: '',
     activeProfileId: 'prof_main',
     profiles: [
-      makeProfile('prof_main', 'Ana Hesap', {
+      makeProfile('prof_main', 'Main Account', {
         settings: { ...DEFAULT_SETTINGS },
         matches: createDemoMatches(),
         isDemoMode: true,
@@ -1009,7 +1009,9 @@ export function getDefaultPublicSlug(profile, user) {
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
     (user?.email ? user.email.split('@')[0] : '') ||
-    (profile?.label && profile.label !== 'Ana Hesap' ? profile.label : '') ||
+    (profile?.label && profile.label !== 'Ana Hesap' && profile.label !== 'Main Account'
+      ? profile.label
+      : '') ||
     'agent';
   return sanitizePublicSlug(base, idSuffix);
 }
@@ -1153,7 +1155,9 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
 
   const displayNameRaw =
     (s.riotName && s.riotTag && `${s.riotName}#${s.riotTag}`) ||
-    (profile?.label && profile.label !== 'Ana Hesap' ? profile.label : '') ||
+    (profile?.label && profile.label !== 'Ana Hesap' && profile.label !== 'Main Account'
+      ? profile.label
+      : '') ||
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
     (user?.email ? user.email.split('@')[0] : '') ||

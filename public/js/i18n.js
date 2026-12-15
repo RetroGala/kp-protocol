@@ -10,7 +10,7 @@ import {
   ROLES,
 } from './constants.js';
 
-let currentLang = 'tr';
+let currentLang = 'en';
 
 const DICT = {
   tr: {
@@ -1120,7 +1120,7 @@ const DICT = {
 };
 
 export function setLang(lang) {
-  currentLang = lang === 'en' ? 'en' : 'tr';
+  currentLang = lang === 'tr' ? 'tr' : 'en';
   document.documentElement.lang = currentLang;
 }
 
@@ -1129,8 +1129,8 @@ export function getLang() {
 }
 
 export function t(key, vars = {}) {
-  const dict = DICT[currentLang] || DICT.tr;
-  let str = dict[key] ?? DICT.tr[key] ?? key;
+  const dict = DICT[currentLang] || DICT.en;
+  let str = dict[key] ?? DICT.en[key] ?? key;
   for (const [k, v] of Object.entries(vars)) {
     str = str.replaceAll(`{${k}}`, String(v));
   }
