@@ -816,7 +816,7 @@ export function renderAnalytics(
   profile,
   viewYear,
   viewMonth,
-  { selectedSeason = 'all', autoResumeState = null, hasPersonalApi = false }
+  { selectedSeason = null, autoResumeState = null, hasPersonalApi = false }
 ) {
   const gateEl = document.getElementById('mapsAgentsApiGate');
   const contentEl = document.getElementById('mapsAgentsContent');
@@ -832,7 +832,12 @@ export function renderAnalytics(
 
   const { recentSeasons: seasons, filteredMatches: recentSeasonMatches } =
     filterMatchesToRecentSeasons(profile.matches, 2);
-  const activeVal = selectedSeason !== 'all' && seasons.includes(selectedSeason) ? selectedSeason : 'all';
+  const activeVal =
+    selectedSeason === 'all'
+      ? 'all'
+      : selectedSeason && seasons.includes(selectedSeason)
+      ? selectedSeason
+      : seasons[0] || 'all';
 
   if (seasonPillName) {
     seasonPillName.textContent =

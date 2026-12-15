@@ -29,7 +29,7 @@ export async function buildShareCard({
   profile,
   viewYear,
   viewMonth,
-  selectedSeason = 'all',
+  selectedSeason = null,
 }) {
   if (document.fonts?.ready) {
     await document.fonts.ready;
@@ -45,17 +45,23 @@ export async function buildShareCard({
   const { settings, matches } = profile;
   const monthSum = computeMonthSummary(matches, viewYear, viewMonth, settings);
   const streaks = computeStreaks(matches, settings.dailyGoal, settings.stopLossLimit, settings.ruleHistory);
-  const { filteredMatches: recentSeasonMatches } = filterMatchesToRecentSeasons(matches, 2);
+  const { recentSeasons, filteredMatches: recentSeasonMatches } = filterMatchesToRecentSeasons(matches, 2);
+  const effectiveSeason =
+    selectedSeason === 'all'
+      ? 'all'
+      : selectedSeason && recentSeasons.includes(selectedSeason)
+      ? selectedSeason
+      : recentSeasons[0] || 'all';
   const scopedMatches =
-    selectedSeason && selectedSeason !== 'all'
-      ? recentSeasonMatches.filter((m) => getMatchSeason(m) === selectedSeason)
+    effectiveSeason !== 'all'
+      ? recentSeasonMatches.filter((m) => getMatchSeason(m) === effectiveSeason)
       : recentSeasonMatches;
   const stats = computeMapAndAgentStats(scopedMatches);
   const rank = getRankById(settings.currentRankId);
 
   const periodLabel =
-    selectedSeason && selectedSeason !== 'all'
-      ? `${t('seasonLabel').toUpperCase()} ${selectedSeason}`
+    effectiveSeason !== 'all'
+      ? `${t('seasonLabel').toUpperCase()} ${effectiveSeason}`
       : t('allSeasonsOption').toUpperCase();
 
   // 1. Background & tactical grid

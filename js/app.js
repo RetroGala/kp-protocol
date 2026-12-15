@@ -104,7 +104,7 @@ let currentView = 'calendar';
 let viewYear = now.getFullYear();
 let viewMonth = now.getMonth();
 let selectedDate = getTodayKey();
-let selectedSeason = 'all';
+let selectedSeason = null;
 let dismissedBannerLevel = null;
 const BYOK_BANNER_DISMISSED_KEY = 'kp_byok_banner_dismissed_v1';
 let byokBannerDismissed = (() => {
@@ -2378,6 +2378,7 @@ function bindEvents() {
       if (nextId !== rootState.activeProfileId) {
         cancelAutoResume();
         rootState.activeProfileId = nextId;
+        selectedSeason = null;
         dismissedBannerLevel = null;
         persistAndRender();
         setupBackgroundSyncTimer();
