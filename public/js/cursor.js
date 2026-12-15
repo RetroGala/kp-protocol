@@ -15,7 +15,6 @@ const MAGNETIC_SEL = [
   '.profile-row',
   '.season-pill-btn',
   '.cloud-pill-btn',
-  '.settings-rank-card.is-picker',
   '.target-rank-trigger',
   '.rank-grid-opt',
   '.kp-select-trigger:not(:disabled)',

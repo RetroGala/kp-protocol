@@ -89,7 +89,6 @@ import {
   renderDayDetail,
   renderKpiStrip,
   renderProfileMenu,
-  renderSettingsRankCards,
   renderStatusBanner,
   renderTargetRankPlanner,
 } from './ui.js';
@@ -262,21 +261,6 @@ function updateNotificationControlState() {
 function formatAuthError(err, isTr) {
   const code = String(err?.code || '').toLowerCase();
   const msg = String(err?.message || '').toLowerCase();
-  if (code.includes('over_email_send_rate_limit') || msg.includes('rate limit')) {
-    return isTr
-      ? 'E-posta gönderim limiti (Supabase ücretsiz planda saatte 2 e-posta) doldu. Şifrenle "Giriş Yap" sekmesinden hemen girebilir veya biraz bekleyebilirsin.'
-      : 'Email rate limit exceeded (Supabase free built-in SMTP allows 2 emails/hour). Sign in with your password or wait before retrying.';
-  }
-  if (code.includes('invalid_credentials') || msg.includes('invalid login credentials')) {
-    return isTr
-      ? 'E-posta veya şifre hatalı. Daha önce kayıt olduysan mevcut şifrenle dene.'
-      : 'Invalid email or password. Please check your credentials.';
-  }
-  if (msg.includes('email not confirmed')) {
-    return isTr
-      ? 'E-posta adresin henüz doğrulanmamış. Gelen kutunu ve Spam klasörünü kontrol et.'
-      : 'Your email is not confirmed yet. Check your inbox and Spam folder.';
-  }
   if (msg.includes('provider is not enabled') || msg.includes('unsupported provider')) {
     return isTr
       ? 'Bu giriş sağlayıcısı (Discord / Google) Supabase Authentication → Providers panelinde henüz aktif edilmemiş.'
@@ -434,11 +418,6 @@ function renderCloudStatusUi() {
       `;
     }
     renderLinkedProviders(user);
-  }
-
-  const settingsCloudText = document.getElementById('settingsCloudStatusText');
-  if (settingsCloudText) {
-    settingsCloudText.textContent = user ? `Supabase: ${user.email || 'Active'}` : t('settingsCloudOff');
   }
 }
 
@@ -1026,11 +1005,6 @@ function renderAll() {
     });
   }
 
-  const settingsModal = document.getElementById('settingsModal');
-  if (settingsModal && !settingsModal.hidden) {
-    const selectedTgt = Number(document.getElementById('setTargetRankValue')?.value) || profile.settings.targetRankId || 21;
-    renderSettingsRankCards(profile, selectedTgt);
-  }
   syncAllCustomSelects();
 }
 
@@ -1225,7 +1199,6 @@ function closeSeasonPopover() {
 
 function closeRankPopovers() {
   for (const [popId, btnId] of [
-    ['setTargetRankPopover', 'setTargetRankBtn'],
     ['inlineTargetRankPopover', 'inlineTargetRankBtn'],
   ]) {
     const pop = document.getElementById(popId);
@@ -1298,8 +1271,6 @@ function openSettingsModal() {
   const s = profile.settings;
   document.getElementById('setDailyGoal').value = clampDailyGoal(s.dailyGoal);
   document.getElementById('setStopLoss').value = clampStopLossLimit(s.stopLossLimit);
-  renderSettingsRankCards(profile, s.targetRankId || 21);
-  closeRankPopovers();
   document.getElementById('setProfileName').value = profile.label || '';
 
   document.getElementById('setRiotName').value = s.riotName || '';
@@ -1324,12 +1295,6 @@ function openSettingsModal() {
   }
 
   const hasServerKey = getCloudConfig().hasServerHenrikKey;
-  const serverBadge = document.getElementById('henrikServerStatusBadge');
-  if (serverBadge) {
-    serverBadge.hidden = false;
-    serverBadge.textContent = hasServerKey ? t('henrikServerReadyBadge') : t('henrikServerWaitingBadge');
-    serverBadge.className = `henrik-status-badge ${hasServerKey ? 'is-ready' : 'is-byok'}`;
-  }
   const byokDetails = document.getElementById('byokApiDetails');
   if (byokDetails) {
     byokDetails.open = !hasServerKey;
@@ -1338,7 +1303,6 @@ function openSettingsModal() {
   document.getElementById('settingsModal').hidden = false;
   closeCustomSelectPopovers();
   syncAllCustomSelects();
-  renderCloudStatusUi();
 }
 
 // ==================== NOTIFICATIONS & DISCORD ====================
@@ -2294,29 +2258,6 @@ function bindEvents() {
     renderAll();
   });
 
-  document.getElementById('setTargetRankBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeCustomSelectPopovers();
-    const pop = document.getElementById('setTargetRankPopover');
-    const btn = document.getElementById('setTargetRankBtn');
-    if (!pop || !btn) return;
-    const nextHidden = !pop.hidden;
-    pop.hidden = nextHidden;
-    btn.setAttribute('aria-expanded', String(!nextHidden));
-    if (!nextHidden) {
-      pop.querySelector('.rank-grid-opt.active')?.scrollIntoView({ block: 'nearest' });
-    }
-  });
-
-  document.getElementById('setTargetRankPopover')?.addEventListener('click', (e) => {
-    const opt = e.target.closest('[data-settings-target-rank]');
-    if (!opt) return;
-    const nextRankId = Number(opt.dataset.settingsTargetRank);
-    if (!nextRankId) return;
-    renderSettingsRankCards(activeProfile(), nextRankId);
-    closeRankPopovers();
-  });
-
   document.addEventListener('click', (e) => {
     const customTrigger = e.target.closest('.kp-select-trigger');
     if (customTrigger) {
@@ -2365,13 +2306,6 @@ function bindEvents() {
     if (seasonWrap && !seasonWrap.contains(e.target)) {
       closeSeasonPopover();
     }
-    const setRankWrap = document.getElementById('settingsTargetRankWrap');
-    if (setRankWrap && !setRankWrap.contains(e.target)) {
-      const pop = document.getElementById('setTargetRankPopover');
-      const btn = document.getElementById('setTargetRankBtn');
-      if (pop) pop.hidden = true;
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    }
     const inlineRankWrap = document.getElementById('inlineTargetRankWrap');
     if (inlineRankWrap && !inlineRankWrap.contains(e.target)) {
       const pop = document.getElementById('inlineTargetRankPopover');
@@ -2413,7 +2347,6 @@ function bindEvents() {
   };
 
   document.getElementById('profilePopover').addEventListener('click', handleProfileListInteraction);
-  document.getElementById('settingsProfileList').addEventListener('click', handleProfileListInteraction);
 
   // New Profile Modal presets & submit
   document.getElementById('newProfPresets').addEventListener('click', (e) => {
@@ -2792,7 +2725,6 @@ function bindEvents() {
         return;
       }
       const popoverOpen =
-        !document.getElementById('setTargetRankPopover')?.hidden ||
         !document.getElementById('inlineTargetRankPopover')?.hidden ||
         Boolean(document.querySelector('.kp-select-popover:not([hidden])'));
       if (popoverOpen) {
@@ -2814,10 +2746,6 @@ function bindEvents() {
 
   // Cloud Auth modal wiring
   document.getElementById('btnCloudAuth').addEventListener('click', () => openAuthModal());
-  document.getElementById('btnOpenAuthFromSettings').addEventListener('click', () => {
-    closeModal('settingsModal');
-    openAuthModal();
-  });
 
   const handleOAuthClick = async (provider, btnId) => {
     const isTr = getLang() === 'tr';
@@ -3330,30 +3258,6 @@ function bindEvents() {
     );
   });
 
-  // Profile actions inside Settings
-  document.getElementById('btnRenameProfile').addEventListener('click', () => {
-    const profile = activeProfile();
-    const isTr = getLang() === 'tr';
-    const nameInput = document.getElementById('setProfileName');
-    const nextName = nameInput.value.trim();
-    if (!nextName) {
-      showToast(isTr ? 'Profil adı boş olamaz.' : 'Profile name cannot be empty.', 'warn');
-      nameInput.focus();
-      return;
-    }
-    if (renameProfile(rootState, profile.id, nextName)) {
-      persistAndRender();
-      showToast(
-        isTr ? `Profil adı "${nextName}" olarak güncellendi.` : `Profile renamed to "${nextName}".`,
-        'success'
-      );
-    }
-  });
-
-  document.getElementById('btnNewProfile').addEventListener('click', () => {
-    openNewProfileModal();
-  });
-
   // Request Browser Notification permission on checkbox enable
   document.getElementById('setNotifications').addEventListener('change', async (e) => {
     if (!e.target.checked) return;
@@ -3623,7 +3527,7 @@ function bindEvents() {
     }
 
     const profLabel = document.getElementById('setProfileName').value.trim();
-    if (profLabel) profile.label = profLabel;
+    if (profLabel) renameProfile(rootState, profile.id, profLabel);
 
     const nextGoal = clampDailyGoal(document.getElementById('setDailyGoal').value);
     const nextStopLoss = clampStopLossLimit(document.getElementById('setStopLoss').value);
@@ -3650,7 +3554,6 @@ function bindEvents() {
 
     profile.settings.dailyGoal = nextGoal;
     profile.settings.stopLossLimit = nextStopLoss;
-    profile.settings.targetRankId = Number(document.getElementById('setTargetRankValue')?.value) || profile.settings.targetRankId || 21;
     profile.settings.riotName = nextName;
     profile.settings.riotTag = nextTag;
     profile.settings.region = nextRegion;
