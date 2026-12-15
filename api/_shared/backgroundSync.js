@@ -241,8 +241,9 @@ function formatSignedKp(n) {
 }
 
 function formatLatestMatchField(match, lang) {
+  const unit = lang === 'en' ? 'RR' : 'KP';
   if (!match) return lang === 'en' ? 'Competitive Match' : 'Dereceli Maç';
-  const parts = [formatSignedKp(match.kp) + ' KP'];
+  const parts = [formatSignedKp(match.kp) + ` ${unit}`];
   if (match.map) parts.push(match.map);
   if (match.agent) parts.push(match.agent);
   if (match.score) parts.push(match.score);
@@ -267,7 +268,8 @@ function buildBackgroundDiscordEmbed({
   latestMatch,
 }) {
   const isEn = lang === 'en';
-  const rankText = `${formatRank(currentRankId, lang)} (${currentKp} KP)`;
+  const unit = isEn ? 'RR' : 'KP';
+  const rankText = `${formatRank(currentRankId, lang)} (${currentKp} ${unit})`;
   const rankUpText =
     rankUpFromId && currentRankId > rankUpFromId
       ? `${formatRank(rankUpFromId, lang)} → **${formatRank(currentRankId, lang)}**`
@@ -277,8 +279,8 @@ function buildBackgroundDiscordEmbed({
     { name: isEn ? 'Player' : 'Oyuncu', value: player, inline: true },
     { name: 'Rank', value: rankText, inline: true },
     {
-      name: isEn ? 'Today Net KP' : 'Bugün Net KP',
-      value: `${formatSignedKp(todayNetKp)} / +${dailyGoal} KP`,
+      name: isEn ? 'Today Net RR' : 'Bugün Net KP',
+      value: `${formatSignedKp(todayNetKp)} / +${dailyGoal} ${unit}`,
       inline: true,
     },
     {
@@ -311,7 +313,7 @@ function buildBackgroundDiscordEmbed({
 
   if (kind === 'goal') {
     title = isEn
-      ? `✅ Daily +${dailyGoal} KP Goal Reached!`
+      ? `✅ Daily +${dailyGoal} RR Goal Reached!`
       : `✅ Günlük +${dailyGoal} KP Hedefi Tamamlandı!`;
     color = 0x00e5a0;
     description = isEn
@@ -319,27 +321,27 @@ function buildBackgroundDiscordEmbed({
       : `Hedefine ulaştın (${todayKey}). Masadan kârla kalkıp serini koruma zamanı!`;
   } else if (kind === 'stoploss') {
     title = isEn
-      ? `🛑 Tilt Guard Triggered (-${stopLossLimit} KP Stop-Loss)`
+      ? `🛑 Tilt Guard Triggered (-${stopLossLimit} RR Stop-Loss)`
       : `🛑 Mental Koruması Tetiklendi (-${stopLossLimit} KP Stop-Loss)`;
     color = 0xff4655;
     description = isEn
-      ? `Today's net dropped to ${formatSignedKp(todayNetKp)} KP. Take a break before queueing again.`
+      ? `Today's net dropped to ${formatSignedKp(todayNetKp)} RR. Take a break before queueing again.`
       : `Bugünkü net KP ${formatSignedKp(todayNetKp)} seviyesine indi. Yeni maça girmeden mola vermen önerilir.`;
   } else {
     const mKp = latestMatch?.kp ?? 0;
     const isWin = mKp >= 0;
     const rem = Math.max(0, dailyGoal - todayNetKp);
     title = isEn
-      ? `${isWin ? '🟢' : '🔴'} Match Logged (${formatSignedKp(mKp)} KP)`
+      ? `${isWin ? '🟢' : '🔴'} Match Logged (${formatSignedKp(mKp)} RR)`
       : `${isWin ? '🟢' : '🔴'} Yeni Maç İşlendi (${formatSignedKp(mKp)} KP)`;
     color = isWin ? 0x00e5a0 : 0xff4655;
     description =
       rem > 0
         ? isEn
-          ? `${rem} KP remaining to reach today's +${dailyGoal} KP goal.`
+          ? `${rem} RR remaining to reach today's +${dailyGoal} RR goal.`
           : `Günlük +${dailyGoal} KP hedefine **${rem} KP** kaldı.`
         : isEn
-          ? `Daily +${dailyGoal} KP goal already secured today.`
+          ? `Daily +${dailyGoal} RR goal already secured today.`
           : `Günlük +${dailyGoal} KP hedefin bugün için güvende.`;
   }
 

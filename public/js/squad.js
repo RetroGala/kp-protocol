@@ -3,7 +3,7 @@
 import { getRankById } from './constants.js';
 import { renderRankVisual } from './assets.js';
 import { ICONS } from './icons.js';
-import { getLang, getRankLabel, t } from './i18n.js';
+import { getKpUnit, getLang, getRankLabel, t } from './i18n.js';
 import { computeChallengeBadges, getDefaultPublicSlug } from './store.js';
 
 function esc(str) {
@@ -392,7 +392,7 @@ export function renderSquadView({
           const todayBadge = goalHit
             ? `<span class="lb-today-badge is-goal">${esc(t('squadGoalHit'))} (${fmtSigned(todayKp)})</span>`
             : todayKp !== 0
-            ? `<span class="lb-today-badge ${todayKp > 0 ? 'is-pos' : 'is-neg'}">${fmtSigned(todayKp)} KP</span>`
+            ? `<span class="lb-today-badge ${todayKp > 0 ? 'is-pos' : 'is-neg'}">${fmtSigned(todayKp)} ${getKpUnit()}</span>`
             : `<span class="lb-today-badge is-idle">${esc(t('squadNoMatch'))}</span>`;
 
           const pubBtn = snap?.is_public && snap?.slug
@@ -418,7 +418,7 @@ export function renderSquadView({
                     ${pubBtn}
                   </div>
                   <div class="lb-player-sub">
-                    <span>${esc(getRankLabel(rank))} (${snap?.current_kp ?? 0} KP)</span>
+                    <span>${esc(getRankLabel(rank))} (${snap?.current_kp ?? 0} ${getKpUnit()})</span>
                     <span>•</span>
                     <span>${snap?.week_wins ?? 0}${isTr ? 'G' : 'W'}-${snap?.week_losses ?? 0}${isTr ? 'M' : 'L'}</span>
                   </div>
@@ -427,7 +427,7 @@ export function renderSquadView({
               <div class="lb-metrics">
                 ${todayBadge}
                 <span class="lb-streak-pill" title="Streak">🔥 ${streak}${isTr ? 'g' : 'd'}</span>
-                <div class="lb-week-kp ${weekKp >= 0 ? 'pos' : 'neg'}">${fmtSigned(weekKp)} KP</div>
+                <div class="lb-week-kp ${weekKp >= 0 ? 'pos' : 'neg'}">${fmtSigned(weekKp)} ${getKpUnit()}</div>
               </div>
             </div>
           `;
@@ -589,12 +589,12 @@ export function renderSquadView({
                               <span>${esc(item.display_name)}</span>
                               <span class="verified-check-badge" title="${esc(t('verifyBadgeVerified'))}">✓</span>
                             </div>
-                            <div class="pub-search-sub">${esc(getRankLabel(r))} (${item.current_kp ?? 0} KP) • ${esc(t('pubActiveDaysShort', { n: activeDays }))}</div>
+                            <div class="pub-search-sub">${esc(getRankLabel(r))} (${item.current_kp ?? 0} ${getKpUnit()}) • ${esc(t('pubActiveDaysShort', { n: activeDays }))}</div>
                           </div>
                         </div>
                         <div class="pub-search-right">
                           <span class="lb-streak-pill">🔥 ${item.current_streak || 0}${isTr ? 'g' : 'd'}</span>
-                          <span class="pub-search-kp ${wk >= 0 ? 'pos' : 'neg'}">${fmtSigned(wk)} KP</span>
+                          <span class="pub-search-kp ${wk >= 0 ? 'pos' : 'neg'}">${fmtSigned(wk)} ${getKpUnit()}</span>
                         </div>
                       </button>
                     `;
@@ -665,7 +665,7 @@ export function renderPublicProfileView({
           : day.status === 'negative'
           ? 'is-negative'
           : 'is-empty';
-      const tip = `${day.d}: ${fmtSigned(day.kp)} KP (${day.w || 0}${isTr ? 'G' : 'W'}-${day.l || 0}${isTr ? 'M' : 'L'})`;
+      const tip = `${day.d}: ${fmtSigned(day.kp)} ${getKpUnit()} (${day.w || 0}${isTr ? 'G' : 'W'}-${day.l || 0}${isTr ? 'M' : 'L'})`;
       return `
         <div class="hm-cell ${cls}" title="${esc(tip)}">
           <span class="hm-day">${esc(String(day.d || '').slice(-2))}</span>
@@ -681,7 +681,7 @@ export function renderPublicProfileView({
       <div class="pub-hero-left">
         ${renderRankVisual(rank, 64)}
         <div class="pub-hero-identity">
-          <div class="pub-hero-kicker">${esc(getRankLabel(rank))} • ${snapshot.current_kp ?? 0} KP</div>
+          <div class="pub-hero-kicker">${esc(getRankLabel(rank))} • ${snapshot.current_kp ?? 0} ${getKpUnit()}</div>
           <h2 class="pub-hero-name">
             <span>${esc(snapshot.display_name)}</span>
             ${
@@ -692,7 +692,7 @@ export function renderPublicProfileView({
           </h2>
           <div class="pub-hero-chips">
             <span class="hero-streak-pill">🔥 ${esc(t('heroStreakPill', { n: snapshot.current_streak || 0 }))}</span>
-            <span class="pub-chip">${esc(t('pubDailyGoal'))}: +${snapshot.daily_goal || 25} KP</span>
+            <span class="pub-chip">${esc(t('pubDailyGoal'))}: +${snapshot.daily_goal || 25} ${getKpUnit()}</span>
             ${snapshot.best_agent ? `<span class="pub-chip">${esc(t('shareBestAgent'))}: ${esc(snapshot.best_agent)}</span>` : ''}
             ${snapshot.best_map ? `<span class="pub-chip">${esc(t('shareBestMap'))}: ${esc(snapshot.best_map)}</span>` : ''}
           </div>
@@ -701,11 +701,11 @@ export function renderPublicProfileView({
       <div class="pub-stats-grid">
         <div class="pub-stat">
           <span>${esc(t('pubWeeklyKp'))}</span>
-          <strong class="${(snapshot.week_kp || 0) >= 0 ? 'pos' : 'neg'}">${fmtSigned(snapshot.week_kp || 0)} KP</strong>
+          <strong class="${(snapshot.week_kp || 0) >= 0 ? 'pos' : 'neg'}">${fmtSigned(snapshot.week_kp || 0)} ${getKpUnit()}</strong>
         </div>
         <div class="pub-stat">
           <span>${esc(t('pubMonthlyKp'))}</span>
-          <strong class="${(snapshot.month_kp || 0) >= 0 ? 'pos' : 'neg'}">${fmtSigned(snapshot.month_kp || 0)} KP</strong>
+          <strong class="${(snapshot.month_kp || 0) >= 0 ? 'pos' : 'neg'}">${fmtSigned(snapshot.month_kp || 0)} ${getKpUnit()}</strong>
         </div>
         <div class="pub-stat">
           <span>${esc(t('pubBestStreak'))}</span>
@@ -723,7 +723,7 @@ export function renderPublicProfileView({
         <div class="panel-header">
           <div>
             <h3 class="panel-title">${esc(t('pubHeatmapTitle'))}</h3>
-            <p class="panel-sub">+${snapshot.daily_goal || 25} KP ${isTr ? 'hedef disiplini' : 'goal discipline'}</p>
+            <p class="panel-sub">+${snapshot.daily_goal || 25} ${getKpUnit()} ${isTr ? 'hedef disiplini' : 'goal discipline'}</p>
           </div>
         </div>
         <div class="hm-grid">${heatmapHtml}</div>

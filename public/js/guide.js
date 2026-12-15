@@ -289,7 +289,7 @@ function copyForLang(isTr, hasRiot) {
         bullets: [
           'Overview & Sessions: Weekly pulse and 1st/2nd/3rd/4th+ match fatigue',
           'Maps & Agents: Top RR-gaining maps, agents, and role distribution',
-          'Coach & Habits: Best hour/weekday coaching insights + shareable KP Card PNG',
+          'Coach & Habits: Best hour/weekday coaching insights + shareable RR Card PNG',
         ],
         action: 'go-analytics',
         cta: 'Open Analytics',

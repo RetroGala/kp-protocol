@@ -5,7 +5,7 @@
 import { renderRankVisual } from './assets.js';
 import { RANKS, getRankById } from './constants.js';
 import { ICONS } from './icons.js';
-import { getLang, getRankLabel, t } from './i18n.js';
+import { getKpUnit, getLang, getRankLabel, t } from './i18n.js';
 
 const INTRO_STORAGE_KEY = 'val_kp_intro_state_v1';
 const BASE_RANK_ID = 12; // Altın 1 / Gold 1 (0 KP -> 1200 abs KP)
@@ -214,7 +214,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         </div>
         <div class="intro-roadmap-node is-target">
           ${renderRankVisual(targetRank, 24)}
-          <span>${t('introRoadTarget')}: <strong>${getRankLabel(targetRank)}</strong> (+750 KP)</span>
+          <span>${t('introRoadTarget')}: <strong>${getRankLabel(targetRank)}</strong> (+750 ${getKpUnit()})</span>
         </div>
       </div>
 
@@ -244,7 +244,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
             <div class="intro-ring-center">
               <div id="introRingEmblem" class="intro-ring-emblem">${renderRankVisual(startRank, 82)}</div>
               <div id="introRingRankLabel" class="intro-ring-rank" style="color:${startRank.color};">${getRankLabel(startRank)}</div>
-              <div id="introRingKpText" class="intro-ring-kp">0 / 100 KP</div>
+              <div id="introRingKpText" class="intro-ring-kp">0 / 100 ${getKpUnit()}</div>
               <div id="introRingBurstTag" class="intro-rank-up-pill" hidden>${t('introRankUpBadge')}</div>
             </div>
           </div>
@@ -260,7 +260,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
             </div>
             <div class="intro-sum-box">
               <span>${t('introTotalKpLabel')}</span>
-              <strong id="introNetPill" class="text-green">+0 KP</strong>
+              <strong id="introNetPill" class="text-green">+0 ${getKpUnit()}</strong>
             </div>
             <div class="intro-sum-box">
               <span>${isTr ? 'SERİ' : 'STREAK'}</span>
@@ -274,7 +274,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
                 <span>${t('introGoalBarLabel')}</span>
                 <span id="introMatchChip" class="intro-match-chip" hidden></span>
               </span>
-              <strong id="introDailyVal">+0 / +25 KP</strong>
+              <strong id="introDailyVal">+0 / +25 ${getKpUnit()}</strong>
             </div>
             <div class="progress-track intro-big-track">
               <div id="introDailyBar" class="progress-fill green" style="width:0%;transition:none;"></div>
@@ -495,7 +495,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         ringLabelEl.style.color = rank.color;
       }
       if (ringKpEl) {
-        ringKpEl.textContent = `${kpInTier} / 100 KP`;
+        ringKpEl.textContent = `${kpInTier} / 100 ${getKpUnit()}`;
       }
 
       // Trigger shockwave + confetti when crossing into a new rank tier
@@ -531,7 +531,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
         if (chunkPhase === 0) {
           dailyBarEl.className = `progress-fill ${step.type === 'stoploss' ? 'red' : 'amber'}`;
           dailyBarEl.style.width = '0%';
-          dailyValEl.textContent = step.type === 'stoploss' ? '0 KP' : '+0 / +25 KP';
+          dailyValEl.textContent = step.type === 'stoploss' ? `0 ${getKpUnit()}` : `+0 / +25 ${getKpUnit()}`;
           dailyValEl.className = '';
           if (matchChipEl) {
             matchChipEl.hidden = true;
@@ -553,10 +553,10 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
 
           if (step.type === 'stoploss') {
             dailyValEl.textContent =
-              chunkPhase === 2 ? `${discreteDayKp} KP (${t('introStopLossBadge')})` : `${discreteDayKp} KP`;
+              chunkPhase === 2 ? `${discreteDayKp} ${getKpUnit()} (${t('introStopLossBadge')})` : `${discreteDayKp} ${getKpUnit()}`;
             dailyValEl.className = 'text-red';
           } else {
-            dailyValEl.textContent = `+${discreteDayKp} / +25 KP`;
+            dailyValEl.textContent = `+${discreteDayKp} / +25 ${getKpUnit()}`;
             dailyValEl.className = isGoalNow ? 'text-green' : '';
           }
 
@@ -570,7 +570,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
           }
 
           if (ringDeltaPopEl && elapsed < TOTAL_DURATION_MS) {
-            ringDeltaPopEl.textContent = `${matchDelta > 0 ? `+${matchDelta}` : matchDelta} KP`;
+            ringDeltaPopEl.textContent = `${matchDelta > 0 ? `+${matchDelta}` : matchDelta} ${getKpUnit()}`;
             ringDeltaPopEl.className = `intro-ring-delta-pop ${matchDelta >= 0 ? 'is-pos' : 'is-neg'}`;
             ringDeltaPopEl.hidden = false;
             void ringDeltaPopEl.offsetWidth;
@@ -642,7 +642,7 @@ export function openIntroShowcase({ forceManual = false, onStartClick = null } =
       }
 
       if (netPillEl) {
-        netPillEl.textContent = `${roundedLiveCum >= 0 ? `+${roundedLiveCum}` : roundedLiveCum} KP`;
+        netPillEl.textContent = `${roundedLiveCum >= 0 ? `+${roundedLiveCum}` : roundedLiveCum} ${getKpUnit()}`;
       }
 
       drawParticlesFrame();
