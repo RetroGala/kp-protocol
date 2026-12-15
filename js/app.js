@@ -519,7 +519,7 @@ async function reconcileCloudOnSignIn(user, { showNotification = true } = {}) {
       rootState = res.state;
       setLang(rootState.lang || 'en');
       saveRootState(rootState, { skipCloudSync: true });
-      if (res.needsChallengeDateBackfill) {
+      if (res.needsChallengeDateBackfill || res.needsSecretEncryptionBackfill) {
         pushCloudState(user.id, rootState, { forceFull: true }).catch(() => {});
       }
       populateSelects();

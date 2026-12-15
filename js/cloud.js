@@ -39,6 +39,40 @@ let cloudConfig = {
 };
 let currentSession = null;
 let lastSyncedSnapshot = null;
+const ENC_SECRET_PREFIX = 'enc:v1:';
+const secretCipherCache = new Map();
+
+function isEncryptedSecretStr(val) {
+  return typeof val === 'string' && val.startsWith(ENC_SECRET_PREFIX);
+}
+
+async function callCryptoSecrets(action, items) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  let token = getAccessToken();
+  if (!token && supabase) {
+    const { data } = await supabase.auth.getSession();
+    currentSession = data?.session || null;
+    token = currentSession?.access_token || '';
+  }
+  if (!token) {
+    throw new Error(trEn('Oturum bulunamadı.', 'No active session token.'));
+  }
+
+  const resp = await fetch('/api/crypto-secrets', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ action, items }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || !Array.isArray(data?.values)) {
+    throw new Error(data?.error || `Crypto API error (${resp.status})`);
+  }
+  return data.values;
+}
+
 let syncStatus = {
   state: 'idle', // 'idle' | 'syncing' | 'synced' | 'error'
   lastSyncAt: null,
@@ -211,6 +245,7 @@ export async function signOutCloud() {
   if (error) throw error;
   currentSession = null;
   lastSyncedSnapshot = null;
+  secretCipherCache.clear();
   syncStatus = { state: 'idle', lastSyncAt: null, error: null };
   emitSyncStatus();
 }
@@ -222,21 +257,31 @@ export async function deleteCloudAccount() {
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   currentSession = null;
   lastSyncedSnapshot = null;
+  secretCipherCache.clear();
   syncStatus = { state: 'idle', lastSyncAt: null, error: null };
   emitSyncStatus();
   return true;
 }
 
-function buildProfilePayload(userId, rootState) {
+function buildProfilePayload(userId, rootState, { encryptedSharedApiKey } = {}) {
   return {
     user_id: userId,
     lang: rootState.lang === 'tr' ? 'tr' : 'en',
     active_account_id: rootState.activeProfileId || rootState.profiles[0]?.id || null,
-    shared_api_key: rootState.sharedApiKey || '',
+    shared_api_key:
+      encryptedSharedApiKey !== undefined ? encryptedSharedApiKey : rootState.sharedApiKey || '',
   };
 }
 
-function buildAccountRow(userId, p) {
+function buildAccountRow(userId, p, { encryptedApiKey, encryptedWebhookUrl } = {}) {
+  const rawSettings = p.settings && typeof p.settings === 'object' ? p.settings : {};
+  const settingsCopy = { ...rawSettings };
+  if (encryptedApiKey !== undefined) {
+    settingsCopy.apiKey = encryptedApiKey;
+  }
+  if (encryptedWebhookUrl !== undefined) {
+    settingsCopy.discordWebhookUrl = encryptedWebhookUrl;
+  }
   return {
     user_id: userId,
     id: p.id,
@@ -247,8 +292,71 @@ function buildAccountRow(userId, p) {
     riot_tag: p.settings?.riotTag || '',
     region: p.settings?.region || 'eu',
     tz_offset_minutes: new Date().getTimezoneOffset(),
-    settings: p.settings || {},
+    settings: settingsCopy,
   };
+}
+
+async function prepareEncryptedPayloads(userId, rootState) {
+  if (!cloudConfig.hasBackendApi) {
+    return {
+      profilePayload: buildProfilePayload(userId, rootState),
+      accountRows: rootState.profiles.map((p) => buildAccountRow(userId, p)),
+    };
+  }
+
+  const pendingItems = [];
+  const pendingMap = new Map();
+  const queueEncryption = (field, rawVal) => {
+    const clean = String(rawVal || '').trim();
+    if (!clean || isEncryptedSecretStr(clean)) return;
+    const cacheKey = `${userId}:${field}:${clean}`;
+    if (secretCipherCache.has(cacheKey) || pendingMap.has(cacheKey)) return;
+    pendingMap.set(cacheKey, pendingItems.length);
+    pendingItems.push({ field, value: clean, cacheKey });
+  };
+
+  queueEncryption('apiKey', rootState.sharedApiKey);
+  for (const p of rootState.profiles) {
+    queueEncryption('apiKey', p.settings?.apiKey);
+    queueEncryption('discordWebhookUrl', p.settings?.discordWebhookUrl);
+  }
+
+  if (pendingItems.length > 0) {
+    const encryptedValues = await callCryptoSecrets(
+      'encrypt',
+      pendingItems.map(({ field, value }) => ({ field, value }))
+    );
+    pendingItems.forEach((item, idx) => {
+      const cipher = encryptedValues[idx];
+      if (!isEncryptedSecretStr(cipher)) {
+        throw new Error(trEn('Hassas ayarlar şifrelenemedi.', 'Failed to encrypt sensitive settings.'));
+      }
+      secretCipherCache.set(item.cacheKey, cipher);
+    });
+  }
+
+  const resolveEncrypted = (field, rawVal) => {
+    const clean = String(rawVal || '').trim();
+    if (!clean) return '';
+    if (isEncryptedSecretStr(clean)) return clean;
+    const cipher = secretCipherCache.get(`${userId}:${field}:${clean}`);
+    if (!isEncryptedSecretStr(cipher)) {
+      throw new Error(trEn('Hassas ayarlar şifrelenemedi.', 'Failed to encrypt sensitive settings.'));
+    }
+    return cipher;
+  };
+
+  const profilePayload = buildProfilePayload(userId, rootState, {
+    encryptedSharedApiKey: resolveEncrypted('apiKey', rootState.sharedApiKey),
+  });
+  const accountRows = rootState.profiles.map((p) =>
+    buildAccountRow(userId, p, {
+      encryptedApiKey: resolveEncrypted('apiKey', p.settings?.apiKey),
+      encryptedWebhookUrl: resolveEncrypted('discordWebhookUrl', p.settings?.discordWebhookUrl),
+    })
+  );
+
+  return { profilePayload, accountRows };
 }
 
 function buildAccountMatchRows(userId, p) {
@@ -306,16 +414,6 @@ function snapshotFromPayloads(userId, profilePayload, accountRows, matchRowsByAc
     accounts,
     matches,
   };
-}
-
-function recordStateSnapshot(userId, rootState) {
-  const profilePayload = buildProfilePayload(userId, rootState);
-  const accountRows = rootState.profiles.map((p) => buildAccountRow(userId, p));
-  const matchRowsByAccount = new Map();
-  for (const p of rootState.profiles) {
-    matchRowsByAccount.set(p.id, buildAccountMatchRows(userId, p).matchRows);
-  }
-  lastSyncedSnapshot = snapshotFromPayloads(userId, profilePayload, accountRows, matchRowsByAccount);
 }
 
 async function fetchAllUserMatches(userId) {
@@ -406,7 +504,61 @@ export async function pullCloudState(userId) {
     matchesByAccount.set(row.account_id, list);
   }
 
+  const encPending = [];
+  const encKeyMap = new Map();
+  let needsSecretEncryptionBackfill = false;
+
+  const registerFetchedSecret = (field, rawVal) => {
+    const clean = String(rawVal || '').trim();
+    if (!clean) return;
+    if (isEncryptedSecretStr(clean)) {
+      const k = `${field}:${clean}`;
+      if (cloudConfig.hasBackendApi && !encKeyMap.has(k)) {
+        encKeyMap.set(k, encPending.length);
+        encPending.push({ field, value: clean, key: k });
+      }
+    } else if (cloudConfig.hasBackendApi) {
+      needsSecretEncryptionBackfill = true;
+    }
+  };
+
+  registerFetchedSecret('apiKey', userProf?.shared_api_key);
+  for (const acc of accounts) {
+    registerFetchedSecret('apiKey', acc.settings?.apiKey);
+    registerFetchedSecret('discordWebhookUrl', acc.settings?.discordWebhookUrl);
+  }
+
+  const decryptedMap = new Map();
+  if (cloudConfig.hasBackendApi && encPending.length > 0) {
+    try {
+      const plainValues = await callCryptoSecrets(
+        'decrypt',
+        encPending.map(({ field, value }) => ({ field, value }))
+      );
+      encPending.forEach((item, idx) => {
+        const plain = String(plainValues[idx] || '').trim();
+        decryptedMap.set(item.key, plain);
+        if (plain) {
+          secretCipherCache.set(`${userId}:${item.field}:${plain}`, item.value);
+        }
+      });
+    } catch (err) {
+      console.warn('Secret decryption failed during cloud pull:', err);
+    }
+  }
+
+  const resolveFetchedSecret = (field, rawVal) => {
+    const clean = String(rawVal || '').trim();
+    if (!clean) return '';
+    if (!isEncryptedSecretStr(clean)) return clean;
+    if (!cloudConfig.hasBackendApi) return '';
+    return decryptedMap.get(`${field}:${clean}`) ?? '';
+  };
+
+  const resolvedSharedApiKey = resolveFetchedSecret('apiKey', userProf?.shared_api_key);
+
   let needsChallengeDateBackfill = false;
+  const rawAccountSecrets = new Map();
   const profiles = accounts.map((acc) => {
     const accountSettings = {
       ...DEFAULT_SETTINGS,
@@ -429,6 +581,16 @@ export async function pullCloudState(userId) {
 
     const normGoal = clampDailyGoal(accountSettings.dailyGoal);
     const normStopLoss = clampStopLossLimit(accountSettings.stopLossLimit);
+    const rawAccApiKey = String(acc.settings?.apiKey || '').trim();
+    const rawAccWebhook = String(acc.settings?.discordWebhookUrl || '').trim();
+    rawAccountSecrets.set(acc.id, {
+      apiKey: rawAccApiKey,
+      discordWebhookUrl: rawAccWebhook,
+    });
+
+    const decryptedAccApiKey = resolveFetchedSecret('apiKey', rawAccApiKey);
+    const decryptedWebhook = resolveFetchedSecret('discordWebhookUrl', rawAccWebhook);
+
     const mergedSettings = {
       ...accountSettings,
       dailyGoal: normGoal,
@@ -438,7 +600,8 @@ export async function pullCloudState(userId) {
       riotTag: acc.riot_tag || acc.settings?.riotTag || '',
       region: acc.region || acc.settings?.region || 'eu',
       puuid: acc.riot_puuid || acc.settings?.puuid || null,
-      apiKey: acc.settings?.apiKey || userProf?.shared_api_key || '',
+      apiKey: decryptedAccApiKey || resolvedSharedApiKey || '',
+      discordWebhookUrl: decryptedWebhook,
       lastDiscordGoalDate: latestGoalDate,
       lastDiscordStopLossDate: latestStopDate,
     };
@@ -463,12 +626,31 @@ export async function pullCloudState(userId) {
   const reconstructed = {
     version: 2,
     lang: userProf?.lang === 'tr' ? 'tr' : 'en',
-    sharedApiKey: userProf?.shared_api_key || profiles[0]?.settings?.apiKey || '',
+    sharedApiKey: resolvedSharedApiKey || profiles[0]?.settings?.apiKey || '',
     activeProfileId: activeId,
     profiles,
   };
 
-  recordStateSnapshot(userId, reconstructed);
+  const snapProfilePayload = buildProfilePayload(userId, reconstructed, {
+    encryptedSharedApiKey: String(userProf?.shared_api_key || ''),
+  });
+  const snapAccountRows = profiles.map((p) => {
+    const rawSec = rawAccountSecrets.get(p.id) || {};
+    return buildAccountRow(userId, p, {
+      encryptedApiKey: rawSec.apiKey,
+      encryptedWebhookUrl: rawSec.discordWebhookUrl,
+    });
+  });
+  const snapMatchesByAccount = new Map();
+  for (const p of profiles) {
+    snapMatchesByAccount.set(p.id, buildAccountMatchRows(userId, p).matchRows);
+  }
+  lastSyncedSnapshot = snapshotFromPayloads(
+    userId,
+    snapProfilePayload,
+    snapAccountRows,
+    snapMatchesByAccount
+  );
 
   syncStatus = {
     state: 'synced',
@@ -480,6 +662,7 @@ export async function pullCloudState(userId) {
   return {
     hasCloudData: true,
     needsChallengeDateBackfill,
+    needsSecretEncryptionBackfill,
     state: reconstructed,
   };
 }
@@ -493,8 +676,7 @@ export async function pushCloudState(userId, rootState, { forceFull = false } = 
   emitSyncStatus();
 
   try {
-    const profilePayload = buildProfilePayload(userId, rootState);
-    const accountRows = rootState.profiles.map((p) => buildAccountRow(userId, p));
+    const { profilePayload, accountRows } = await prepareEncryptedPayloads(userId, rootState);
     const matchRowsByAccount = new Map();
     const seenIdsByAccount = new Map();
     for (const p of rootState.profiles) {
