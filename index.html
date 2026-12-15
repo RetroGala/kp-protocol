@@ -222,17 +222,7 @@
       </div>
 
       <div class="analytics-header-bar">
-        <div class="month-nav">
-          <button id="btnAnalyticsPrevMonth" class="btn btn-icon-sm" aria-label="Önceki Ay">
-            <span class="icon-slot" data-icon="chevronLeft"></span>
-          </button>
-          <h2 id="analyticsMonthLabel" class="month-title">Aralık 2026</h2>
-          <button id="btnAnalyticsNextMonth" class="btn btn-icon-sm" aria-label="Sonraki Ay">
-            <span class="icon-slot" data-icon="chevronRight"></span>
-          </button>
-        </div>
-
-        <div class="analytics-right-controls">
+        <div class="analytics-season-group">
           <div class="season-menu-wrap" id="seasonMenuWrap">
             <button type="button" id="seasonMenuBtn" class="season-pill-btn" aria-haspopup="true" aria-expanded="false" aria-label="Sezon Filtresi">
               <span class="season-pill-dot" id="seasonPillDot"></span>
@@ -242,14 +232,21 @@
             </button>
             <div id="seasonPopover" class="season-popover" hidden></div>
           </div>
+          <span
+            id="seasonScopeInfo"
+            class="season-info-badge has-tip tip-bottom tip-left"
+            tabindex="0"
+            data-i18n-tip="season2LimitTip"
+            data-tip="API hızı ve güncel analiz için yalnızca son 2 sezonun dereceli maçları çekilir ve gösterilir."
+            aria-label="Son 2 sezon bilgisi"
+          >i</span>
+        </div>
+
+        <div class="analytics-right-controls">
           <button id="btnShareCard" type="button" class="btn btn-sm btn-secondary">
             <span class="icon-slot" data-icon="image"></span>
             <span data-i18n="btnShareCard">KP Performans Kartı</span>
           </button>
-          <div class="scope-toggle" role="group" aria-label="İstatistik Kapsamı">
-            <button class="seg-btn active" data-scope="month" data-i18n="scopeMonth">Seçili Ay</button>
-            <button class="seg-btn" data-scope="all" data-i18n="scopeAll">Tüm Zamanlar</button>
-          </div>
         </div>
       </div>
 

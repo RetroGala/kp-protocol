@@ -27,7 +27,7 @@ import {
   computeTargetRankPlan,
   computeTiltStatus,
   computeTimeAndTagInsights,
-  getAvailableSeasons,
+  filterMatchesToRecentSeasons,
   getMatchSeason,
   getMonthMatches,
   getTodayKey,
@@ -816,9 +816,8 @@ export function renderAnalytics(
   profile,
   viewYear,
   viewMonth,
-  { scope = 'month', selectedSeason = 'all', autoResumeState = null, hasPersonalApi = false }
+  { selectedSeason = 'all', autoResumeState = null, hasPersonalApi = false }
 ) {
-  const monthLabel = document.getElementById('analyticsMonthLabel');
   const gateEl = document.getElementById('mapsAgentsApiGate');
   const contentEl = document.getElementById('mapsAgentsContent');
   const highlightsEl = document.getElementById('analyticsHighlights');
@@ -829,9 +828,10 @@ export function renderAnalytics(
   const seasonPillDot = document.getElementById('seasonPillDot');
   const seasonPopover = document.getElementById('seasonPopover');
 
-  if (!monthLabel) return;
+  if (!highlightsEl && !mapEl) return;
 
-  const seasons = getAvailableSeasons(profile.matches);
+  const { recentSeasons: seasons, filteredMatches: recentSeasonMatches } =
+    filterMatchesToRecentSeasons(profile.matches, 2);
   const activeVal = selectedSeason !== 'all' && seasons.includes(selectedSeason) ? selectedSeason : 'all';
 
   if (seasonPillName) {
@@ -842,7 +842,7 @@ export function renderAnalytics(
     seasonPillDot.style.background = activeVal === 'all' ? 'var(--cyan)' : 'var(--emerald)';
   }
   if (seasonPopover) {
-    const allTotal = profile.matches.length;
+    const allTotal = recentSeasonMatches.length;
     const allRow = `
       <div class="profile-row ${activeVal === 'all' ? 'active' : ''}" data-select-season="all">
         <div class="profile-row-left">
@@ -860,7 +860,7 @@ export function renderAnalytics(
 
     const seasonRows = seasons
       .map((s) => {
-        const sMatches = profile.matches.filter((m) => getMatchSeason(m) === s);
+        const sMatches = recentSeasonMatches.filter((m) => getMatchSeason(m) === s);
         const netKp = sMatches.reduce((acc, m) => acc + (Number(m.kp) || 0), 0);
         const wins = sMatches.filter((m) => m.result === 'win').length;
         const wr = sMatches.length ? Math.round((wins / sMatches.length) * 100) : 0;
@@ -895,15 +895,10 @@ export function renderAnalytics(
     `;
   }
 
-  const monthName = getMonthName(viewMonth);
-  monthLabel.textContent = `${monthName} ${viewYear}`;
-
   const scopedMatches =
     activeVal && activeVal !== 'all'
-      ? profile.matches.filter((m) => getMatchSeason(m) === activeVal)
-      : scope === 'month'
-      ? getMonthMatches(profile.matches, viewYear, viewMonth)
-      : profile.matches;
+      ? recentSeasonMatches.filter((m) => getMatchSeason(m) === activeVal)
+      : recentSeasonMatches;
 
   renderSessionFatigue(scopedMatches);
 

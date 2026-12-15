@@ -7,8 +7,8 @@ import {
   computeMapAndAgentStats,
   computeMonthSummary,
   computeStreaks,
+  filterMatchesToRecentSeasons,
   getMatchSeason,
-  getMonthMatches,
 } from './store.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -29,7 +29,6 @@ export async function buildShareCard({
   profile,
   viewYear,
   viewMonth,
-  scope = 'month',
   selectedSeason = 'all',
 }) {
   if (document.fonts?.ready) {
@@ -46,21 +45,18 @@ export async function buildShareCard({
   const { settings, matches } = profile;
   const monthSum = computeMonthSummary(matches, viewYear, viewMonth, settings);
   const streaks = computeStreaks(matches, settings.dailyGoal, settings.stopLossLimit, settings.ruleHistory);
+  const { filteredMatches: recentSeasonMatches } = filterMatchesToRecentSeasons(matches, 2);
   const scopedMatches =
     selectedSeason && selectedSeason !== 'all'
-      ? matches.filter((m) => getMatchSeason(m) === selectedSeason)
-      : scope === 'month'
-      ? getMonthMatches(matches, viewYear, viewMonth)
-      : matches;
+      ? recentSeasonMatches.filter((m) => getMatchSeason(m) === selectedSeason)
+      : recentSeasonMatches;
   const stats = computeMapAndAgentStats(scopedMatches);
   const rank = getRankById(settings.currentRankId);
 
   const periodLabel =
     selectedSeason && selectedSeason !== 'all'
       ? `${t('seasonLabel').toUpperCase()} ${selectedSeason}`
-      : scope === 'month'
-      ? `${getMonthName(viewMonth).toUpperCase()} ${viewYear}`
-      : t('scopeAll').toUpperCase();
+      : t('allSeasonsOption').toUpperCase();
 
   // 1. Background & tactical grid
   ctx.fillStyle = '#0B1219';
@@ -151,17 +147,16 @@ export async function buildShareCard({
       ? Math.round((scopeWins / (scopeWins + scopeLosses)) * 100)
       : 0;
 
-  const useMonthSum = scope === 'month' && (!selectedSeason || selectedSeason === 'all');
-  const netVal = useMonthSum ? monthSum.netKp : scopeTotalNet;
-  const wrVal = useMonthSum ? monthSum.winrate : scopeWr;
+  const netVal = scopeTotalNet;
+  const wrVal = scopeWr;
   const kpiCards = [
     {
       label: t('shareNetKp'),
       value: `${netVal > 0 ? `+${netVal}` : netVal} KP`,
       sub: t('shareMatches', {
-        n: useMonthSum ? monthSum.totalMatches : scopedMatches.length,
-        w: useMonthSum ? monthSum.wins : scopeWins,
-        l: useMonthSum ? monthSum.losses : scopeLosses,
+        n: scopedMatches.length,
+        w: scopeWins,
+        l: scopeLosses,
       }),
       color: netVal >= 0 ? '#00E5A0' : '#FF4655',
     },

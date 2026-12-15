@@ -1084,13 +1084,37 @@ export function getMatchSeason(match) {
   return '';
 }
 
-export function getAvailableSeasons(matches) {
+export function seasonSortKey(seasonStr) {
+  const s = String(seasonStr || '').trim().toUpperCase();
+  const vm = s.match(/^V(\d+)A(\d+)$/);
+  if (vm) return (2000 + Number(vm[1])) * 100 + Number(vm[2]);
+  const em = s.match(/^E(\d+)A(\d+)$/);
+  if (em) return (1000 + Number(em[1])) * 100 + Number(em[2]);
+  return 0;
+}
+
+export function getAvailableSeasons(matches, { maxSeasons = 2 } = {}) {
   const set = new Set();
   for (const m of matches || []) {
     const s = getMatchSeason(m);
     if (s) set.add(s);
   }
-  return Array.from(set).sort((a, b) => b.localeCompare(a));
+  const sorted = Array.from(set).sort(
+    (a, b) => seasonSortKey(b) - seasonSortKey(a) || b.localeCompare(a)
+  );
+  return maxSeasons > 0 ? sorted.slice(0, maxSeasons) : sorted;
+}
+
+export function filterMatchesToRecentSeasons(matches, maxSeasons = 2) {
+  const recentSeasons = getAvailableSeasons(matches, { maxSeasons });
+  if (recentSeasons.length === 0) {
+    return { recentSeasons, filteredMatches: matches || [] };
+  }
+  const allowed = new Set(recentSeasons);
+  return {
+    recentSeasons,
+    filteredMatches: (matches || []).filter((m) => allowed.has(getMatchSeason(m))),
+  };
 }
 
 export function sanitizePublicSlug(raw, fallbackSuffix = 'kp') {

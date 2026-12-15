@@ -144,6 +144,26 @@ export function parseDateValue(item) {
   return new Date();
 }
 
+function seasonSortKey(seasonStr) {
+  const s = String(seasonStr || '').trim().toUpperCase();
+  const vm = s.match(/^V(\d+)A(\d+)$/);
+  if (vm) return (2000 + Number(vm[1])) * 100 + Number(vm[2]);
+  const em = s.match(/^E(\d+)A(\d+)$/);
+  if (em) return (1000 + Number(em[1])) * 100 + Number(em[2]);
+  return 0;
+}
+
+function getEntrySeason(entry) {
+  if (entry?.season) return normalizeSeasonShort(entry.season);
+  const dt = entry?.dt;
+  if (dt instanceof Date && !Number.isNaN(dt.getTime())) {
+    const yr2 = String(dt.getFullYear()).slice(-2);
+    const act = Math.max(1, Math.min(6, Math.ceil((dt.getMonth() + 1) / 2)));
+    return `V${yr2}A${act}`;
+  }
+  return '';
+}
+
 function normalizeSeasonShort(val) {
   if (!val) return '';
   return String(val).trim().toUpperCase();
@@ -476,7 +496,7 @@ export async function enrichMissingMatchesById({
   };
 }
 
-async function fetchPaginated(buildPath, apiKey, { maxPages = 4, pageSize = 100, allowServerKey = false } = {}) {
+async function fetchPaginated(buildPath, apiKey, { maxPages = 4, pageSize = 100, allowServerKey = false, shouldStop = null } = {}) {
   const all = [];
   for (let page = 1; page <= maxPages; page++) {
     try {
@@ -485,6 +505,7 @@ async function fetchPaginated(buildPath, apiKey, { maxPages = 4, pageSize = 100,
       if (chunk.length === 0) break;
       all.push(...chunk);
       if (chunk.length < pageSize) break;
+      if (typeof shouldStop === 'function' && shouldStop(chunk, all)) break;
     } catch (err) {
       if (page === 1) throw err;
       console.warn(`Sayfa ${page} atlandı:`, err.message);
@@ -552,16 +573,30 @@ export async function syncFromHenrikApi({
     return !mid || !knownSet.has(mid);
   });
 
-  // 2. Fetch Stored MMR History archive (skipped in shared-key incremental mode to save quota)
+  // 2. Fetch Stored MMR History archive (strictly stop once more than MAX_SYNC_SEASONS appear)
+  const MAX_SYNC_SEASONS = 2;
+  const liveSeasonSet = new Set(
+    liveHistoryList.map((raw) => getEntrySeason(extractMmrEntry(raw))).filter(Boolean)
+  );
+  const stopAfterRecentSeasons = (_chunk, all) => {
+    const seen = new Set(liveSeasonSet);
+    for (const raw of all) {
+      const s = getEntrySeason(extractMmrEntry(raw));
+      if (s) seen.add(s);
+      if (seen.size > MAX_SYNC_SEASONS) return true;
+    }
+    return false;
+  };
+
   let storedHistoryList = [];
   if (!isIncremental) {
-    onProgress?.(trEn('Geçmiş KP arşivi taranıyor...', 'Scanning KP match archive...'));
+    onProgress?.(trEn('Son 2 sezon arşivi taranıyor...', 'Scanning last 2 seasons archive...'));
     try {
       storedHistoryList = await fetchPaginated(
         (page, size) =>
           `/valorant/v2/stored-mmr-history/${regEnc}/${platEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
         apiKey,
-        { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
+        { maxPages: archiveMaxPages, pageSize: 100, allowServerKey, shouldStop: stopAfterRecentSeasons }
       );
     } catch (err) {
       console.warn('v2 stored-mmr-history atlandı, v1 deneniyor:', err.message);
@@ -573,13 +608,50 @@ export async function syncFromHenrikApi({
           (page, size) =>
             `/valorant/v1/stored-mmr-history/${regEnc}/${nameEnc}/${tagEnc}?page=${page}&size=${size}`,
           apiKey,
-          { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
+          { maxPages: archiveMaxPages, pageSize: 100, allowServerKey, shouldStop: stopAfterRecentSeasons }
         );
       } catch (err) {
         console.warn('v1 stored-mmr-history atlandı:', err.message);
       }
     }
   }
+
+  // Filter live + stored history strictly to the newest 2 seasons BEFORE fetching stored match details
+  const combinedRaw = [];
+  const seenPreIds = new Set();
+  for (const rawItem of [...liveHistoryList, ...storedHistoryList]) {
+    const extracted = extractMmrEntry(rawItem);
+    extracted.season = getEntrySeason(extracted);
+    if (extracted.matchId) {
+      if (seenPreIds.has(extracted.matchId)) continue;
+      seenPreIds.add(extracted.matchId);
+    }
+    combinedRaw.push(extracted);
+  }
+  const sortedSeasons = Array.from(
+    new Set(combinedRaw.map((e) => e.season).filter(Boolean))
+  ).sort((a, b) => seasonSortKey(b) - seasonSortKey(a) || b.localeCompare(a));
+  const allowedSeasons = new Set(sortedSeasons.slice(0, MAX_SYNC_SEASONS));
+  const minAllowedSeasonKey =
+    sortedSeasons.slice(0, MAX_SYNC_SEASONS).length > 0
+      ? seasonSortKey(sortedSeasons.slice(0, MAX_SYNC_SEASONS)[sortedSeasons.slice(0, MAX_SYNC_SEASONS).length - 1])
+      : 0;
+  const mergedRaw =
+    allowedSeasons.size > 0
+      ? combinedRaw.filter((e) => allowedSeasons.has(e.season))
+      : combinedRaw;
+  const targetMatchIds = new Set(mergedRaw.map((e) => e.matchId).filter(Boolean));
+
+  const stopStoredMatchesIfPastWindow = (chunk) => {
+    if (minAllowedSeasonKey > 0) {
+      for (const m of chunk) {
+        const s = normalizeSeasonShort(m?.meta?.season?.short || m?.metadata?.season?.short || '');
+        const sk = seasonSortKey(s);
+        if (sk > 0 && sk < minAllowedSeasonKey) return true;
+      }
+    }
+    return false;
+  };
 
   // 3. Best-effort enrichment (Agent, Score, KDA) from Stored Matches (PUUID-first) + live v4/v3 Matches
   const puuidEnc = puuid ? encodeURIComponent(puuid) : '';
@@ -595,7 +667,7 @@ export async function syncFromHenrikApi({
           (page, size) =>
             `/valorant/v1/by-puuid/stored-matches/${regEnc}/${puuidEnc}?mode=competitive&page=${page}&size=${size}`,
           apiKey,
-          { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
+          { maxPages: archiveMaxPages, pageSize: 100, allowServerKey, shouldStop: stopStoredMatchesIfPastWindow }
         );
       } catch (err) {
         console.warn('v1/by-puuid/stored-matches atlandı, isim/tag deneniyor:', err.message);
@@ -607,14 +679,17 @@ export async function syncFromHenrikApi({
           (page, size) =>
             `/valorant/v1/stored-matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&page=${page}&size=${size}`,
           apiKey,
-          { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
+          { maxPages: archiveMaxPages, pageSize: 100, allowServerKey, shouldStop: stopStoredMatchesIfPastWindow }
         );
       } catch (err) {
         console.warn('Stored matches detay zenginleştirme atlandı:', err.message);
       }
     }
     for (const match of storedMatches) {
-      mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
+      const det = extractStoredMatchDetails(match, riotName, riotTag, puuid);
+      if (det && (targetMatchIds.size === 0 || targetMatchIds.has(det.matchId))) {
+        mergeDetails(detailsByMatchId, det);
+      }
     }
   }
 
@@ -654,19 +729,6 @@ export async function syncFromHenrikApi({
   const currentRankId = Number(currentData.currenttier) || null;
   const currentKp =
     typeof currentData.ranking_in_tier === 'number' ? currentData.ranking_in_tier : null;
-
-  // 4. Merge live mmr-history (preferred for freshest items) + stored-mmr-history
-  const mergedRaw = [];
-  const seenMatchIds = new Set();
-
-  for (const rawItem of [...liveHistoryList, ...storedHistoryList]) {
-    const extracted = extractMmrEntry(rawItem);
-    if (extracted.matchId) {
-      if (seenMatchIds.has(extracted.matchId)) continue;
-      seenMatchIds.add(extracted.matchId);
-    }
-    mergedRaw.push(extracted);
-  }
 
   // 5. Paced direct per-match lookup for matches missing details (BYOK only to conserve shared quota)
   const skipSet = new Set(unavailableMatchIds || []);
