@@ -800,19 +800,24 @@ export function computeMapAndAgentStats(matches) {
     return list;
   };
 
-  const bestMapPool = pickEligible(knownMaps);
-  const bestMap = bestMapPool.length ? bestMapPool[0] : null;
+  const pickBest = (list) => {
+    const pos = list.filter((x) => x.netKp > 0);
+    const base = pos.length > 0 ? pos : list;
+    const pool = pickEligible(base);
+    return pool.length ? pool[0] : null;
+  };
 
-  const bestAgentPool = pickEligible(knownAgents);
-  const bestAgent = bestAgentPool.length ? bestAgentPool[0] : null;
+  const bestMap = pickBest(knownMaps);
+  const bestAgent = pickBest(knownAgents);
 
   let worstMap = null;
   if (knownMaps.length > 1) {
-    const worstPoolPrimary = pickEligible(knownMaps).filter((x) => x.name !== bestMap?.name);
-    const worstPoolFallback = knownMaps.filter((x) => x.name !== bestMap?.name);
-    const worstPool = worstPoolPrimary.length > 0 ? worstPoolPrimary : worstPoolFallback;
-    if (worstPool.length > 0) {
-      worstMap = [...worstPool].sort(
+    const others = knownMaps.filter((x) => x.name !== bestMap?.name);
+    const neg = others.filter((x) => x.netKp < 0);
+    const base = neg.length > 0 ? neg : others;
+    const pool = pickEligible(base);
+    if (pool.length > 0) {
+      worstMap = [...pool].sort(
         (a, b) => a.netKp - b.netKp || a.winrate - b.winrate || b.matches - a.matches
       )[0];
     }

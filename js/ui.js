@@ -946,7 +946,7 @@ export function renderAnalytics(
 
   const missingBannerEl = document.getElementById('analyticsMissingBanner');
   if (missingBannerEl) {
-    const incompleteCount = profile.matches.filter(isMatchIncomplete).length;
+    const incompleteCount = scopedMatches.filter(isMatchIncomplete).length;
     if (incompleteCount > 0) {
       missingBannerEl.hidden = false;
       if (autoResumeState) {
