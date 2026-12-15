@@ -254,6 +254,7 @@ export default async function handler(req, res) {
           region: canonicalRegion,
           dailyGoal: body.dailyGoal,
           stopLossLimit: body.stopLossLimit,
+          ruleHistory: body.ruleHistory || [],
           targetRankId: body.targetRankId,
           slug: defaultSlug,
           isPublic: Boolean(verifiedSnap?.is_public),

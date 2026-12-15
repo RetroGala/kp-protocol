@@ -289,6 +289,50 @@ function summarizeDay(list, dailyGoal, stopLossLimit) {
   };
 }
 
+export function normalizeServerRuleHistory(rawHistory, fallbackGoal = 25, fallbackStopLoss = 30) {
+  if (!Array.isArray(rawHistory) || rawHistory.length === 0) return [];
+  const defGoal = Math.max(20, Math.min(200, Math.round(Number(fallbackGoal) || 25)));
+  const defStop = Math.max(10, Math.min(30, Math.round(Math.abs(Number(fallbackStopLoss) || 30))));
+  const byFrom = new Map();
+  for (const item of rawHistory) {
+    const from = String(item?.from || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) continue;
+    const gNum = Number(item?.dailyGoal);
+    const sNum = Number(item?.stopLossLimit);
+    byFrom.set(from, {
+      from,
+      dailyGoal: Math.max(
+        20,
+        Math.min(200, Number.isFinite(gNum) && gNum > 0 ? Math.round(gNum) : defGoal)
+      ),
+      stopLossLimit: Math.max(
+        10,
+        Math.min(30, Number.isFinite(sNum) && sNum !== 0 ? Math.round(Math.abs(sNum)) : defStop)
+      ),
+    });
+  }
+  return Array.from(byFrom.values())
+    .sort((a, b) => a.from.localeCompare(b.from))
+    .slice(-120);
+}
+
+export function getServerRuleForDate(history, dateKey, fallbackGoal = 25, fallbackStopLoss = 30) {
+  const defGoal = Math.max(20, Math.min(200, Math.round(Number(fallbackGoal) || 25)));
+  const defStop = Math.max(10, Math.min(30, Math.round(Math.abs(Number(fallbackStopLoss) || 30))));
+  if (!Array.isArray(history) || history.length === 0 || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ''))) {
+    return { dailyGoal: defGoal, stopLossLimit: defStop };
+  }
+  if (dateKey < history[0].from) {
+    return { dailyGoal: history[0].dailyGoal, stopLossLimit: history[0].stopLossLimit };
+  }
+  let matched = history[0];
+  for (const entry of history) {
+    if (entry.from <= dateKey) matched = entry;
+    else break;
+  }
+  return { dailyGoal: matched.dailyGoal, stopLossLimit: matched.stopLossLimit };
+}
+
 export async function computeAndBuildServerSnapshot({
   user,
   existingSnap = null,
@@ -297,6 +341,7 @@ export async function computeAndBuildServerSnapshot({
   region = 'eu',
   dailyGoal = 25,
   stopLossLimit = 30,
+  ruleHistory = [],
   targetRankId = 21,
   slug = '',
   isPublic = false,
@@ -313,6 +358,7 @@ export async function computeAndBuildServerSnapshot({
 
   const goal = Math.max(20, Math.min(200, Math.round(Number(dailyGoal) || 25)));
   const stopLoss = Math.max(10, Math.min(30, Math.round(Math.abs(Number(stopLossLimit) || 30))));
+  const normRuleHistory = normalizeServerRuleHistory(ruleHistory, goal, stopLoss);
   const tgtRank = Math.max(3, Math.min(27, Number(targetRankId) || 21));
 
   const nameEnc = encodeURIComponent(cleanName);
@@ -388,7 +434,8 @@ export async function computeAndBuildServerSnapshot({
   }
 
   const todayKey = toLocalDateKey(new Date(), offsetMin);
-  const todaySum = summarizeDay(byDate.get(todayKey) || [], goal, stopLoss);
+  const todayRule = getServerRuleForDate(normRuleHistory, todayKey, goal, stopLoss);
+  const todaySum = summarizeDay(byDate.get(todayKey) || [], todayRule.dailyGoal, todayRule.stopLossLimit);
 
   // Mon-Sun week
   const [ty, tm, td] = todayKey.split('-').map(Number);
@@ -404,7 +451,8 @@ export async function computeAndBuildServerSnapshot({
     const dk = addDaysToDateKey(mondayKey, i);
     const list = byDate.get(dk) || [];
     if (list.length > 0) {
-      const ds = summarizeDay(list, goal, stopLoss);
+      const dayRule = getServerRuleForDate(normRuleHistory, dk, goal, stopLoss);
+      const ds = summarizeDay(list, dayRule.dailyGoal, dayRule.stopLossLimit);
       weekKp += ds.netKp;
       weekWins += ds.wins;
       weekLosses += ds.losses;
@@ -420,7 +468,8 @@ export async function computeAndBuildServerSnapshot({
   for (const [dk, list] of byDate.entries()) {
     if (!dk.startsWith(monthPrefix)) continue;
     monthPlayedDays += 1;
-    const ds = summarizeDay(list, goal, stopLoss);
+    const dayRule = getServerRuleForDate(normRuleHistory, dk, goal, stopLoss);
+    const ds = summarizeDay(list, dayRule.dailyGoal, dayRule.stopLossLimit);
     monthKp += ds.netKp;
     if (ds.goalReached) monthGoalDays += 1;
   }
@@ -429,7 +478,8 @@ export async function computeAndBuildServerSnapshot({
   const recentDays = [];
   for (let i = 29; i >= 0; i--) {
     const dk = addDaysToDateKey(todayKey, -i);
-    const ds = summarizeDay(byDate.get(dk) || [], goal, stopLoss);
+    const dayRule = getServerRuleForDate(normRuleHistory, dk, goal, stopLoss);
+    const ds = summarizeDay(byDate.get(dk) || [], dayRule.dailyGoal, dayRule.stopLossLimit);
     recentDays.push({
       d: dk,
       kp: ds.netKp,
@@ -469,7 +519,6 @@ export async function computeAndBuildServerSnapshot({
   const sortedChalDates = Array.from(byDate.keys())
     .filter((dk) => dk >= effectiveStartDate && (byDate.get(dk) || []).length > 0)
     .sort();
-  const stopThreshold = -Math.abs(stopLoss);
 
   let running = 0;
   let bestStreak = 0;
@@ -481,11 +530,12 @@ export async function computeAndBuildServerSnapshot({
 
   for (const dk of sortedChalDates) {
     const list = byDate.get(dk) || [];
-    const ds = summarizeDay(list, goal, stopLoss);
+    const dayRule = getServerRuleForDate(normRuleHistory, dk, goal, stopLoss);
+    const ds = summarizeDay(list, dayRule.dailyGoal, dayRule.stopLossLimit);
     if (ds.goalReached) totalGoalDays += 1;
     if (ds.netKp > 0) totalPositiveDays += 1;
 
-    if (ds.netKp > stopThreshold) {
+    if (ds.netKp > -dayRule.stopLossLimit) {
       totalDisciplinedDays += 1;
       running += 1;
       if (running > bestStreak) bestStreak = running;

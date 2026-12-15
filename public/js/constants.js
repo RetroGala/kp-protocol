@@ -158,6 +158,7 @@ export const DEFAULT_SETTINGS = {
   lastDiscordStopLossDate: null,
   lastDiscordMatchId: null,
   challengeStartDate: null,
+  ruleHistory: [],
 };
 
 export function clampDailyGoal(value, fallback = DEFAULT_SETTINGS.dailyGoal) {
@@ -176,6 +177,123 @@ export function clampStopLossLimit(value, fallback = DEFAULT_SETTINGS.stopLossLi
     PROTOCOL_LIMITS.STOP_LOSS_MIN,
     Math.min(PROTOCOL_LIMITS.STOP_LOSS_MAX, base)
   );
+}
+
+export function getNextDateKey(dateKey) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ''))) return String(dateKey || '');
+  const [y, m, d] = String(dateKey).split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + 1));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+    dt.getUTCDate()
+  ).padStart(2, '0')}`;
+}
+
+export function normalizeRuleHistory(
+  rawHistory,
+  fallbackDailyGoal = DEFAULT_SETTINGS.dailyGoal,
+  fallbackStopLossLimit = DEFAULT_SETTINGS.stopLossLimit
+) {
+  if (!Array.isArray(rawHistory) || rawHistory.length === 0) return [];
+  const defGoal = clampDailyGoal(fallbackDailyGoal);
+  const defStop = clampStopLossLimit(fallbackStopLossLimit);
+  const byFrom = new Map();
+  for (const item of rawHistory) {
+    const from = String(item?.from || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) continue;
+    byFrom.set(from, {
+      from,
+      dailyGoal: clampDailyGoal(item?.dailyGoal, defGoal),
+      stopLossLimit: clampStopLossLimit(item?.stopLossLimit, defStop),
+    });
+  }
+  const sorted = Array.from(byFrom.values()).sort((a, b) => a.from.localeCompare(b.from));
+  return sorted.slice(-120);
+}
+
+export function getRuleForDate(
+  settingsOrObj,
+  dateKey,
+  fallbackDailyGoal = DEFAULT_SETTINGS.dailyGoal,
+  fallbackStopLossLimit = DEFAULT_SETTINGS.stopLossLimit
+) {
+  const defaultGoal = clampDailyGoal(settingsOrObj?.dailyGoal, fallbackDailyGoal);
+  const defaultStop = clampStopLossLimit(settingsOrObj?.stopLossLimit, fallbackStopLossLimit);
+  const history = normalizeRuleHistory(settingsOrObj?.ruleHistory, defaultGoal, defaultStop);
+  if (history.length === 0 || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ''))) {
+    return { dailyGoal: defaultGoal, stopLossLimit: defaultStop };
+  }
+  if (dateKey < history[0].from) {
+    return {
+      dailyGoal: history[0].dailyGoal,
+      stopLossLimit: history[0].stopLossLimit,
+    };
+  }
+  let matched = history[0];
+  for (const entry of history) {
+    if (entry.from <= dateKey) matched = entry;
+    else break;
+  }
+  return {
+    dailyGoal: matched.dailyGoal,
+    stopLossLimit: matched.stopLossLimit,
+  };
+}
+
+export function recordRuleChange(
+  settings,
+  { nextDailyGoal, nextStopLossLimit, todayKey, todayMatches = [] }
+) {
+  const newGoal = clampDailyGoal(nextDailyGoal);
+  const newStop = clampStopLossLimit(nextStopLossLimit);
+  const activeToday = getRuleForDate(settings, todayKey);
+  const prevGoal = activeToday.dailyGoal;
+  const prevStop = activeToday.stopLossLimit;
+  const currentDefaultGoal = clampDailyGoal(settings?.dailyGoal);
+  const currentDefaultStop = clampStopLossLimit(settings?.stopLossLimit);
+  let history = normalizeRuleHistory(
+    settings?.ruleHistory,
+    currentDefaultGoal,
+    currentDefaultStop
+  );
+
+  if (
+    currentDefaultGoal === newGoal &&
+    currentDefaultStop === newStop &&
+    history.length > 0
+  ) {
+    return { ruleHistory: history, deferredToTomorrow: false, effectiveFrom: todayKey };
+  }
+
+  if (history.length === 0) {
+    history = [{ from: '1970-01-01', dailyGoal: prevGoal, stopLossLimit: prevStop }];
+  }
+
+  const todayCount = Array.isArray(todayMatches) ? todayMatches.length : 0;
+  const todayNetKp =
+    todayCount > 0 ? todayMatches.reduce((s, m) => s + (Number(m?.kp) || 0), 0) : 0;
+
+  const wouldBreakToday = todayCount > 0 && todayNetKp <= -newStop;
+  const wouldUnbreakToday =
+    todayCount > 0 && todayNetKp <= -prevStop && newStop > prevStop;
+
+  const deferredToTomorrow = wouldBreakToday || wouldUnbreakToday;
+  const effectiveFrom = deferredToTomorrow ? getNextDateKey(todayKey) : todayKey;
+
+  const filtered = history.filter(
+    (entry) => entry.from < effectiveFrom
+  );
+  filtered.push({
+    from: effectiveFrom,
+    dailyGoal: newGoal,
+    stopLossLimit: newStop,
+  });
+
+  const normalized = normalizeRuleHistory(filtered, newGoal, newStop);
+  return {
+    ruleHistory: normalized,
+    deferredToTomorrow,
+    effectiveFrom,
+  };
 }
 
 export function getRankById(id) {

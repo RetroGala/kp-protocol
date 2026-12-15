@@ -5,7 +5,9 @@
 import {
   computeAndBuildServerSnapshot,
   getServerLocalTodayKey,
+  getServerRuleForDate,
   getSupabaseEnv,
+  normalizeServerRuleHistory,
   splitRiotId,
 } from './serverAuth.js';
 
@@ -463,6 +465,10 @@ async function processSingleAccount(acc) {
 
     const dailyGoal = Math.max(20, Math.min(200, Math.round(Number(settings.dailyGoal) || 25)));
     const stopLossLimit = Math.max(10, Math.min(30, Math.round(Math.abs(Number(settings.stopLossLimit) || 30))));
+    const ruleHistory = normalizeServerRuleHistory(settings.ruleHistory, dailyGoal, stopLossLimit);
+    const todayRule = getServerRuleForDate(ruleHistory, todayKey, dailyGoal, stopLossLimit);
+    const todayDailyGoal = todayRule.dailyGoal;
+    const todayStopLossLimit = todayRule.stopLossLimit;
     const newTodayMatches = newMatches.filter((m) => m.date_key === todayKey);
 
     const settingsPatch = {
@@ -491,13 +497,13 @@ async function processSingleAccount(acc) {
 
     if (hadPriorBaseline && newTodayMatches.length > 0 && isValidDiscordWebhook(webhookUrl)) {
       let kindToSend = '';
-      if (allowGoalNotify && todayNetKp >= dailyGoal && lastGoalDate !== todayKey) {
+      if (allowGoalNotify && todayNetKp >= todayDailyGoal && lastGoalDate !== todayKey) {
         kindToSend = 'goal';
         sentGoalDate = todayKey;
         settingsPatch.lastDiscordGoalDate = todayKey;
       } else if (
         allowGoalNotify &&
-        todayNetKp <= -stopLossLimit &&
+        todayNetKp <= -todayStopLossLimit &&
         lastStopLossDate !== todayKey
       ) {
         kindToSend = 'stoploss';
@@ -513,8 +519,8 @@ async function processSingleAccount(acc) {
           lang,
           player: `${riotName}#${riotTag}`,
           todayKey,
-          dailyGoal,
-          stopLossLimit,
+          dailyGoal: todayDailyGoal,
+          stopLossLimit: todayStopLossLimit,
           todayNetKp,
           todayWins,
           todayLosses,
@@ -557,6 +563,7 @@ async function processSingleAccount(acc) {
           region,
           dailyGoal,
           stopLossLimit,
+          ruleHistory,
           targetRankId: Number(settings.targetRankId) || 21,
           slug: '',
           isPublic: Boolean(acc.is_public),

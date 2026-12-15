@@ -5,6 +5,7 @@ import {
   RANKS,
   getAgentRole,
   getRankById,
+  getRuleForDate,
   getTagMeta,
 } from './constants.js';
 import { getMapBannerUrl, renderAgentAvatar, renderRankVisual } from './assets.js';
@@ -211,10 +212,11 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
   const kpToNextRank = rank.id >= 24 ? null : Math.max(0, 100 - (Number(settings.currentKp) || 0));
 
   const todayKey = getTodayKey();
+  const todayRule = getRuleForDate(settings, todayKey);
   const todayMatches = matches.filter((m) => m.date === todayKey);
-  const today = summarizeDay(todayMatches, settings.dailyGoal, settings.stopLossLimit);
+  const today = summarizeDay(todayMatches, todayRule.dailyGoal, todayRule.stopLossLimit);
 
-  const streaks = computeStreaks(matches, settings.dailyGoal, settings.stopLossLimit);
+  const streaks = computeStreaks(matches, settings.dailyGoal, settings.stopLossLimit, settings.ruleHistory);
   const monthSum = computeMonthSummary(matches, viewYear, viewMonth, settings);
   const monthName = getMonthName(viewMonth);
 
@@ -232,7 +234,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
 
   const ringPct =
     today.netKp < 0
-      ? Math.min(100, Math.round((Math.abs(today.netKp) / Math.max(1, settings.stopLossLimit)) * 100))
+      ? Math.min(100, Math.round((Math.abs(today.netKp) / Math.max(1, todayRule.stopLossLimit)) * 100))
       : Math.min(100, Math.max(0, today.progressPct));
   const ringCircumference = 144.51;
   const ringOffset = (ringCircumference * (1 - ringPct / 100)).toFixed(2);
@@ -261,7 +263,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
           month: monthName,
           played: monthSum.playedDays,
           goal: monthSum.goalDays,
-          target: settings.dailyGoal,
+          target: todayRule.dailyGoal,
         })}">${monthSum.goalDays}/${monthSum.playedDays}</span>`
       : `<span>0</span>`;
 
@@ -297,12 +299,12 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
         </div>
         <div class="hero-mission-body">
           <div class="hero-kicker">
-            <span>${t('kpiTodayTitle', { goal: settings.dailyGoal })}</span>
+            <span>${t('kpiTodayTitle', { goal: todayRule.dailyGoal })}</span>
             ${todayBadge}
           </div>
           <div class="hero-mission-nums">
             <span class="hero-big ${today.netKp > 0 ? 'text-green' : today.netKp < 0 ? 'text-red' : ''}">${fmtSigned(today.netKp)}</span>
-            <span class="hero-sub">/ +${settings.dailyGoal} KP</span>
+            <span class="hero-sub">/ +${todayRule.dailyGoal} KP</span>
             ${
               streaks.currentStreak > 0
                 ? `<span class="hero-streak-pill" title="${t('heroStreakTip', { best: streaks.bestStreak })}"><span class="icon-slot" style="width:12px;height:12px;">${ICONS.flame}</span>${t('heroStreakPill', { n: streaks.currentStreak })}</span>`
@@ -311,7 +313,7 @@ export function renderKpiStrip(profile, viewYear, viewMonth) {
           </div>
           <div class="hero-foot-meta">
             <span class="has-tip" data-tip="${wlTip(today.wins, today.losses, today.draws)}">${today.count} (${today.wins}${wChar}-${today.losses}${lChar})</span>
-            <span class="has-tip" data-tip="${t('kpiStopLossTip')}">Stop-Loss -${settings.stopLossLimit}</span>
+            <span class="has-tip" data-tip="${t('kpiStopLossTip')}">Stop-Loss -${todayRule.stopLossLimit}</span>
           </div>
         </div>
       </div>
@@ -345,7 +347,8 @@ export function renderCalendar(profile, viewYear, viewMonth, selectedDate) {
   const gridEl = document.getElementById('calendarGrid');
   if (!gridEl) return;
 
-  const { dailyGoal, stopLossLimit } = profile.settings;
+  const todayKey = getTodayKey();
+  const { dailyGoal, stopLossLimit } = getRuleForDate(profile.settings, todayKey);
   monthLabel.textContent = `${getMonthName(viewMonth)} ${viewYear}`;
 
   legendEl.innerHTML = `
@@ -359,7 +362,6 @@ export function renderCalendar(profile, viewYear, viewMonth, selectedDate) {
 
   const monthMatches = getMonthMatches(profile.matches, viewYear, viewMonth);
   const byDate = groupMatchesByDate(monthMatches);
-  const todayKey = getTodayKey();
 
   const firstDayDate = new Date(viewYear, viewMonth, 1);
   const startOffset = (firstDayDate.getDay() + 6) % 7;
@@ -375,7 +377,8 @@ export function renderCalendar(profile, viewYear, viewMonth, selectedDate) {
     const dateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const isFuture = dateKey > todayKey;
     const list = byDate.get(dateKey) || [];
-    const sum = summarizeDay(list, dailyGoal, stopLossLimit);
+    const dayRule = getRuleForDate(profile.settings, dateKey);
+    const sum = summarizeDay(list, dayRule.dailyGoal, dayRule.stopLossLimit);
 
     const classes = [
       'cal-day',
@@ -405,7 +408,7 @@ export function renderCalendar(profile, viewYear, viewMonth, selectedDate) {
 
     const fillWidth =
       sum.status === 'negative' || sum.status === 'stoploss'
-        ? Math.min(100, Math.round((Math.abs(sum.netKp) / Math.max(1, stopLossLimit)) * 100))
+        ? Math.min(100, Math.round((Math.abs(sum.netKp) / Math.max(1, dayRule.stopLossLimit)) * 100))
         : sum.progressPct;
 
     html += `
@@ -453,7 +456,7 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
   const panel = document.getElementById('dayDetailPanel');
   if (!panel) return;
 
-  const { dailyGoal, stopLossLimit } = profile.settings;
+  const { dailyGoal, stopLossLimit } = getRuleForDate(profile.settings, selectedDate);
   const todayKey = getTodayKey();
   const isToday = selectedDate === todayKey;
   const isFuture = selectedDate > todayKey;

@@ -8,6 +8,8 @@ import {
   clampDailyGoal,
   clampStopLossLimit,
   getAgentRole,
+  getRuleForDate,
+  normalizeRuleHistory,
 } from './constants.js';
 import { createDemoMatches, formatDateKey } from './demoData.js';
 import { getRoleLabel, t } from './i18n.js';
@@ -42,6 +44,11 @@ function makeProfile(id, label, { settings = {}, matches = [], isDemoMode = fals
   delete profileSettings.rsoVerified;
   profileSettings.dailyGoal = clampDailyGoal(profileSettings.dailyGoal);
   profileSettings.stopLossLimit = clampStopLossLimit(profileSettings.stopLossLimit);
+  profileSettings.ruleHistory = normalizeRuleHistory(
+    profileSettings.ruleHistory,
+    profileSettings.dailyGoal,
+    profileSettings.stopLossLimit
+  );
   if (!profileSettings.challengeStartDate) {
     profileSettings.challengeStartDate = getTodayKey();
   }
@@ -360,10 +367,9 @@ export function summarizeDay(matches, dailyGoal, stopLossLimit) {
   };
 }
 
-export function computeStreaks(matches, dailyGoal = 25, stopLossLimit = 30) {
+export function computeStreaks(matches, dailyGoal = 25, stopLossLimit = 30, ruleHistory = []) {
   const byDate = groupMatchesByDate(matches);
-  const goal = clampDailyGoal(dailyGoal);
-  const stopThreshold = -clampStopLossLimit(stopLossLimit);
+  const ruleCtx = { dailyGoal, stopLossLimit, ruleHistory };
   const sortedDates = Array.from(byDate.keys()).sort();
 
   let currentStreak = 0;
@@ -379,11 +385,12 @@ export function computeStreaks(matches, dailyGoal = 25, stopLossLimit = 30) {
     if (list.length === 0) continue;
     totalPlayedDays += 1;
     const netKp = list.reduce((s, m) => s + (Number(m.kp) || 0), 0);
+    const dayRule = getRuleForDate(ruleCtx, dateKey);
 
-    if (netKp >= goal) totalGoalDays += 1;
+    if (netKp >= dayRule.dailyGoal) totalGoalDays += 1;
     if (netKp > 0) totalPositiveDays += 1;
 
-    if (netKp > stopThreshold) {
+    if (netKp > -dayRule.stopLossLimit) {
       totalDisciplinedDays += 1;
       running += 1;
       if (running > bestStreak) bestStreak = running;
@@ -410,8 +417,9 @@ export function computeTiltStatus(matches, settings) {
     .filter((m) => m.date === todayKey)
     .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 
-  const goal = clampDailyGoal(settings?.dailyGoal);
-  const stopLoss = clampStopLossLimit(settings?.stopLossLimit);
+  const todayRule = getRuleForDate(settings, todayKey);
+  const goal = todayRule.dailyGoal;
+  const stopLoss = todayRule.stopLossLimit;
   const summary = summarizeDay(todayMatches, goal, stopLoss);
 
   let consecutiveLosses = 0;
@@ -450,7 +458,7 @@ export function computeTiltStatus(matches, settings) {
       netKp: summary.netKp,
       consecutiveLosses,
       threshold: stopLossThreshold,
-      title: t('goalHitTitle', { goal: settings.dailyGoal }),
+      title: t('goalHitTitle', { goal }),
       message: t('goalHitMsg', { net: summary.netKp }),
     };
   }
@@ -475,8 +483,9 @@ export function computeMonthSummary(matches, year, monthIndex, settings) {
   let playedDays = byDate.size;
   let stopLossDays = 0;
 
-  for (const [, list] of byDate.entries()) {
-    const s = summarizeDay(list, settings.dailyGoal, settings.stopLossLimit);
+  for (const [dateKey, list] of byDate.entries()) {
+    const dayRule = getRuleForDate(settings, dateKey);
+    const s = summarizeDay(list, dayRule.dailyGoal, dayRule.stopLossLimit);
     netKp += s.netKp;
     wins += s.wins;
     losses += s.losses;
@@ -1042,7 +1051,7 @@ export function computeChallengeBadges(matches, settings, { includeDemo = false 
 
   const dailyGoal = clampDailyGoal(settings?.dailyGoal);
   const stopLossLimit = clampStopLossLimit(settings?.stopLossLimit);
-  const streaks = computeStreaks(list, dailyGoal, stopLossLimit);
+  const streaks = computeStreaks(list, dailyGoal, stopLossLimit, settings?.ruleHistory);
 
   // Track peak cumulative net KP climb since challenge start date
   const ordered = [...list].sort(
@@ -1140,7 +1149,8 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
 
   const now = new Date();
   const todayKey = formatDateKey(now);
-  const todaySum = summarizeDay(byDate.get(todayKey) || [], dailyGoal, stopLossLimit);
+  const todayRule = getRuleForDate(s, todayKey);
+  const todaySum = summarizeDay(byDate.get(todayKey) || [], todayRule.dailyGoal, todayRule.stopLossLimit);
 
   // Current Mon-Sun week summary
   const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1156,7 +1166,8 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
     const dk = formatDateKey(cur);
     const list = byDate.get(dk) || [];
     if (list.length > 0) {
-      const ds = summarizeDay(list, dailyGoal, stopLossLimit);
+      const dayRule = getRuleForDate(s, dk);
+      const ds = summarizeDay(list, dayRule.dailyGoal, dayRule.stopLossLimit);
       weekKp += ds.netKp;
       weekWins += ds.wins;
       weekLosses += ds.losses;
@@ -1167,10 +1178,12 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
   const monthSum = computeMonthSummary(realMatches, now.getFullYear(), now.getMonth(), {
     dailyGoal,
     stopLossLimit,
+    ruleHistory: s.ruleHistory,
   });
   const challenge = computeChallengeBadges(realMatches, {
     dailyGoal,
     stopLossLimit,
+    ruleHistory: s.ruleHistory,
     challengeStartDate: s.challengeStartDate,
   });
   const mapAgent = computeMapAndAgentStats(realMatches);
@@ -1180,7 +1193,8 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
     const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
     const dk = formatDateKey(dt);
     const list = byDate.get(dk) || [];
-    const ds = summarizeDay(list, dailyGoal, stopLossLimit);
+    const dayRule = getRuleForDate(s, dk);
+    const ds = summarizeDay(list, dayRule.dailyGoal, dayRule.stopLossLimit);
     recentDays.push({
       d: dk,
       kp: ds.netKp,

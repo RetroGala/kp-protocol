@@ -8,6 +8,8 @@ import {
   clampDailyGoal,
   clampStopLossLimit,
   getRankById,
+  getRuleForDate,
+  recordRuleChange,
 } from './constants.js';
 import { loadValorantAssets } from './assets.js';
 import { initMagneticCursor } from './cursor.js';
@@ -781,6 +783,7 @@ async function syncPublicSnapshotInBackground({ ensureCreated = false, force = f
       region,
       dailyGoal: clampDailyGoal(s.dailyGoal),
       stopLossLimit: clampStopLossLimit(s.stopLossLimit),
+      ruleHistory: s.ruleHistory || [],
       targetRankId: Number(s.targetRankId) || 21,
       slug: myPublicSnapshot?.slug || '',
       isPublic: Boolean(myPublicSnapshot?.is_verified && myPublicSnapshot?.is_public),
@@ -1432,8 +1435,9 @@ function openSettingsModal() {
 function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } = {}) {
   const isEn = getLang() === 'en';
   const todayKey = getTodayKey();
+  const todayRule = getRuleForDate(profile.settings, todayKey);
   const todayMatches = profile.matches.filter((m) => m.date === todayKey);
-  const sum = summarizeDay(todayMatches, profile.settings.dailyGoal, profile.settings.stopLossLimit);
+  const sum = summarizeDay(todayMatches, todayRule.dailyGoal, todayRule.stopLossLimit);
   const rank = getRankById(profile.settings.currentRankId);
   const player =
     profile.settings.riotName && profile.settings.riotTag
@@ -1450,7 +1454,7 @@ function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } =
   const fields = [
     { name: isEn ? 'Player' : 'Oyuncu', value: player, inline: true },
     { name: 'Rank', value: `${getRankLabel(rank)} (${profile.settings.currentKp} KP)`, inline: true },
-    { name: isEn ? 'Today Net KP' : 'Bugün Net KP', value: `${netStr} / +${profile.settings.dailyGoal} KP`, inline: true },
+    { name: isEn ? 'Today Net KP' : 'Bugün Net KP', value: `${netStr} / +${todayRule.dailyGoal} KP`, inline: true },
     { name: isEn ? 'Matches' : 'Maçlar', value: matchCountLabel, inline: true },
   ];
 
@@ -1481,12 +1485,12 @@ function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } =
   return {
     title: goalReached
       ? isEn
-        ? `✅ Daily +${profile.settings.dailyGoal} KP Goal Reached!`
-        : `✅ Günlük +${profile.settings.dailyGoal} KP Hedefi Tamamlandı!`
+        ? `✅ Daily +${todayRule.dailyGoal} KP Goal Reached!`
+        : `✅ Günlük +${todayRule.dailyGoal} KP Hedefi Tamamlandı!`
       : stopLossHit
         ? isEn
-          ? `🛑 Tilt Guard Triggered (-${profile.settings.stopLossLimit} KP Stop-Loss)`
-          : `🛑 Tilt Koruması Tetiklendi (-${profile.settings.stopLossLimit} KP Stop-Loss)`
+          ? `🛑 Tilt Guard Triggered (-${todayRule.stopLossLimit} KP Stop-Loss)`
+          : `🛑 Tilt Koruması Tetiklendi (-${todayRule.stopLossLimit} KP Stop-Loss)`
         : isEn
           ? `📊 Daily Valorant KP Summary (${todayKey})`
           : `📊 Günlük Valorant KP Özeti (${todayKey})`,
@@ -1506,7 +1510,8 @@ async function checkMilestonesAndNotify(
   const todayMatches = profile.matches.filter((m) => m.date === todayKey);
   if (todayMatches.length === 0) return;
 
-  const sum = summarizeDay(todayMatches, profile.settings.dailyGoal, profile.settings.stopLossLimit);
+  const todayRule = getRuleForDate(profile.settings, todayKey);
+  const sum = summarizeDay(todayMatches, todayRule.dailyGoal, todayRule.stopLossLimit);
   const tilt = computeTiltStatus(profile.matches, profile.settings);
 
   // Browser Desktop Notification
@@ -1519,8 +1524,8 @@ async function checkMilestonesAndNotify(
       profile.settings.lastNotifiedGoalDate = todayKey;
       new Notification(
         isEn
-          ? `KP // PROTOCOL — +${profile.settings.dailyGoal} KP Goal Reached!`
-          : `KP // PROTOCOL — +${profile.settings.dailyGoal} KP Hedefi Tamam!`,
+          ? `KP // PROTOCOL — +${todayRule.dailyGoal} KP Goal Reached!`
+          : `KP // PROTOCOL — +${todayRule.dailyGoal} KP Hedefi Tamam!`,
         {
           body: isEn
             ? `You hit your daily goal with net +${sum.netKp} KP today.`
@@ -2213,12 +2218,31 @@ function bindEvents() {
         profile.matches = [];
         revokeVerificationOnIdentitySwitch();
       }
+      const hadPrevRiot = Boolean(prevSettings.riotName && prevSettings.riotTag);
+      const qTodayKey = getTodayKey();
+      const qStopLoss = clampStopLossLimit(profile.settings.stopLossLimit);
+      if (hadDiffIdentity || !hadPrevRiot) {
+        profile.settings.ruleHistory = [
+          { from: qTodayKey, dailyGoal: nextGoal, stopLossLimit: qStopLoss },
+        ];
+      } else {
+        const qTodayMatches = profile.matches.filter(
+          (m) => m && m.source !== 'demo' && m.date === qTodayKey
+        );
+        const { ruleHistory } = recordRuleChange(profile.settings, {
+          nextDailyGoal: nextGoal,
+          nextStopLossLimit: qStopLoss,
+          todayKey: qTodayKey,
+          todayMatches: qTodayMatches,
+        });
+        profile.settings.ruleHistory = ruleHistory;
+      }
       profile.settings.riotName = rName;
       profile.settings.riotTag = rTag;
       profile.settings.region = nextRegion;
       profile.settings.dailyGoal = nextGoal;
       profile.settings.puuid = null;
-      profile.settings.challengeStartDate = getTodayKey();
+      profile.settings.challengeStartDate = qTodayKey;
 
       const btn = document.getElementById('btnQuickStart');
       const btnLabel = btn?.querySelector('[data-i18n]');
@@ -2265,14 +2289,33 @@ function bindEvents() {
     }
 
     // Fallback when neither server key nor user key is configured
+    const hadPrevRiotFallback = Boolean(profile.settings.riotName && profile.settings.riotTag);
+    const fTodayKey = getTodayKey();
+    const fStopLoss = clampStopLossLimit(profile.settings.stopLossLimit);
     profile.matches = profile.matches.filter((m) => m.source !== 'demo');
     profile.isDemoMode = false;
+    if (!hadPrevRiotFallback) {
+      profile.settings.ruleHistory = [
+        { from: fTodayKey, dailyGoal: nextGoal, stopLossLimit: fStopLoss },
+      ];
+    } else {
+      const fTodayMatches = profile.matches.filter(
+        (m) => m && m.source !== 'demo' && m.date === fTodayKey
+      );
+      const { ruleHistory } = recordRuleChange(profile.settings, {
+        nextDailyGoal: nextGoal,
+        nextStopLossLimit: fStopLoss,
+        todayKey: fTodayKey,
+        todayMatches: fTodayMatches,
+      });
+      profile.settings.ruleHistory = ruleHistory;
+    }
     profile.settings.riotName = rName;
     profile.settings.riotTag = rTag;
     profile.settings.region = nextRegion;
     profile.settings.dailyGoal = nextGoal;
     profile.settings.puuid = null;
-    profile.settings.challengeStartDate = getTodayKey();
+    profile.settings.challengeStartDate = fTodayKey;
     if (!profile.label || profile.label === 'Ana Hesap' || profile.label === 'Main Account') {
       profile.label = `${rName}#${rTag}`;
     }
@@ -3232,6 +3275,7 @@ function bindEvents() {
           const checkRes = await checkRiotVerification({
             dailyGoal: clampDailyGoal(s.dailyGoal),
             stopLossLimit: clampStopLossLimit(s.stopLossLimit),
+            ruleHistory: s.ruleHistory || [],
             targetRankId: Number(s.targetRankId) || 21,
             challengeStartDate: s.challengeStartDate || '',
             resetChallenge,
@@ -3296,6 +3340,14 @@ function bindEvents() {
             myPublicSnapshot = snap;
             lastServerSnapshotSyncAt = Date.now();
             syncChallengeStartDateFromSnapshot(snap);
+            profile.settings.ruleHistory = [
+              {
+                from: snap.challenge_start_date || getTodayKey(),
+                dailyGoal: clampDailyGoal(s.dailyGoal),
+                stopLossLimit: clampStopLossLimit(s.stopLossLimit),
+              },
+            ];
+            saveRootState(rootState);
           }
           showToast(t('resetChallengeSuccessToast'), 'success');
           if (myPublicSnapshot?.is_public && !publicSearchQuery) runPublicProfileSearch('');
@@ -3822,8 +3874,31 @@ function bindEvents() {
     const profLabel = document.getElementById('setProfileName').value.trim();
     if (profLabel) profile.label = profLabel;
 
-    profile.settings.dailyGoal = clampDailyGoal(document.getElementById('setDailyGoal').value);
-    profile.settings.stopLossLimit = clampStopLossLimit(document.getElementById('setStopLoss').value);
+    const nextGoal = clampDailyGoal(document.getElementById('setDailyGoal').value);
+    const nextStopLoss = clampStopLossLimit(document.getElementById('setStopLoss').value);
+    const todayKey = getTodayKey();
+    let deferredToTomorrow = false;
+
+    if (riotIdentityChanged && (hadPreviousAccount || (nextName && nextTag))) {
+      profile.settings.ruleHistory = [
+        { from: todayKey, dailyGoal: nextGoal, stopLossLimit: nextStopLoss },
+      ];
+    } else {
+      const todayMatches = profile.matches.filter(
+        (m) => m && m.source !== 'demo' && m.date === todayKey
+      );
+      const resRule = recordRuleChange(profile.settings, {
+        nextDailyGoal: nextGoal,
+        nextStopLossLimit: nextStopLoss,
+        todayKey,
+        todayMatches,
+      });
+      profile.settings.ruleHistory = resRule.ruleHistory;
+      deferredToTomorrow = resRule.deferredToTomorrow;
+    }
+
+    profile.settings.dailyGoal = nextGoal;
+    profile.settings.stopLossLimit = nextStopLoss;
     profile.settings.targetRankId = Number(document.getElementById('setTargetRankValue')?.value) || profile.settings.targetRankId || 21;
     profile.settings.riotName = nextName;
     profile.settings.riotTag = nextTag;
@@ -3865,6 +3940,13 @@ function bindEvents() {
         'info'
       );
       handleApiSync({ silent: false });
+    } else if (deferredToTomorrow) {
+      showToast(
+        isTr
+          ? 'Ayarlar kaydedildi — yeni Stop-Loss limiti yarından itibaren geçerli olacak (bugünkü serin korundu).'
+          : 'Settings saved — new Stop-Loss limit takes effect tomorrow (today’s streak is preserved).',
+        'info'
+      );
     } else if (justConnectedValidKey) {
       showToast(
         formatApiValidationMessage({ ok: true, code: 'VALID' }, isTr),
