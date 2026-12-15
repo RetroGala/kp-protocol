@@ -43,7 +43,7 @@ function copyForLang(isTr, hasRiot) {
           tone: 'emerald',
           icon: 'bell',
           title: 'Bulut, Ekip Ligi & Kapalıyken Discord',
-          desc: 'Discord veya Google ile bulutu açtığında tüm geçmişin kalıcı saklanır. Ücretsiz kendi API anahtarını eklersen site kapalıyken bile her 3 dakikada Discord’a rapor gelir.',
+          desc: 'Discord veya Google ile bulutu açtığında tüm geçmişin kalıcı saklanır. Ücretsiz kendi API anahtarını eklersen site kapalıyken bile her 2 dakikada Discord’a rapor gelir.',
         },
       ],
 
@@ -92,11 +92,11 @@ function copyForLang(isTr, hasRiot) {
         {
           tone: 'emerald',
           icon: 'bell',
-          title: 'Kişisel API & 3 Dk Otomatik Kontrol',
+          title: 'Kişisel API & 2 Dk Otomatik Kontrol',
           desc: 'Kendi ücretsiz HenrikDev API anahtarını girerek paylaşımlı limitleri tamamen kaldırırsın.',
           bullets: [
             'HenrikDev Dashboard üzerinden Discord girişi ile ~30 saniyede ücretsiz alınır',
-            'Her 3 dakikada bir arka plan senkronizasyonu otomatik açılır',
+            'Her 2 dakikada bir arka plan senkronizasyonu otomatik açılır',
             'Maç bitimi, hedef tamamlanma ve Stop-Loss uyarıları site kapalıyken Discord’a gider',
           ],
           action: 'open-settings',
@@ -157,7 +157,7 @@ function copyForLang(isTr, hasRiot) {
             { ok: true, text: 'Tüm maç geçmişi ömür boyu kalıcı saklanır' },
             { ok: true, text: 'Çoklu cihaz senkronizasyonu & çoklu profil' },
             { ok: true, text: 'Ekip (Squad) Ligi, Rozetler & İlk 10 doğrulaması' },
-            { ok: false, text: 'Kendi API anahtarın yoksa 3 dk kapalı Discord kapalıdır' },
+            { ok: false, text: 'Kendi API anahtarın yoksa 2 dk kapalı Discord kapalıdır' },
           ],
           action: 'open-cloud',
           cta: 'Bulut Hesabını Yönet',
@@ -170,7 +170,7 @@ function copyForLang(isTr, hasRiot) {
           items: [
             { ok: true, text: 'Bulut hesabındaki tüm özellikler (kalıcı geçmiş + Ekip)' },
             { ok: true, text: 'Kişisel hızlı API kotası — bekleme / limit sürtünmesi yok' },
-            { ok: true, text: '3 dakikada bir otomatik arka plan maç kontrolü' },
+            { ok: true, text: '2 dakikada bir otomatik arka plan maç kontrolü' },
             { ok: true, text: 'Site kapalıyken bile her maç / hedef / Tilt’te Discord raporu' },
           ],
           action: 'open-settings',
@@ -192,7 +192,7 @@ function copyForLang(isTr, hasRiot) {
         },
         {
           q: 'Tarayıcıyı kapatsam bile Discord bildirimi gerçekten geliyor mu?',
-          a: 'Evet. Bulut hesabınla giriş yaptıktan sonra Ayarlar’dan kendi ücretsiz HenrikDev API anahtarını, Discord Webhook adresini ve 3 dakikalık Arka Plan Otomatik Kontrolü kaydettiğinde sunucu tarafı cron görevimiz her 3 dakikada bir yeni maçlarını kontrol edip Discord kanalına mesaj gönderir.',
+          a: 'Evet. Bulut hesabınla giriş yaptıktan sonra Ayarlar’dan kendi ücretsiz HenrikDev API anahtarını ve Discord Webhook adresini kaydettiğinde sunucu tarafı cron görevimiz her 2 dakikada bir yeni maçlarını kontrol edip Discord kanalına mesaj gönderir.',
         },
         {
           q: 'Başkası benim veya bir yayıncının Riot ID’sini girip En Aktif İlk 10’a çıkabilir mi?',
@@ -214,7 +214,7 @@ function copyForLang(isTr, hasRiot) {
     heroBadge: '30-DAY +25 RR PROTOCOL • GUIDE',
     heroTitle: 'Tracker.gg only shows the past — KP // PROTOCOL guides your climb every day.',
     heroSub:
-      'Daily +25 RR discipline that stops tilt before it wrecks your rank, live Stop-Loss protection, target rank countdown in days, and 3-minute Discord alerts that work even when the tab is closed.',
+      'Daily +25 RR discipline that stops tilt before it wrecks your rank, live Stop-Loss protection, target rank countdown in days, and 2-minute Discord alerts that work even when the tab is closed.',
     ctaWatchIntro: 'Watch 30d Intro',
     ctaStartNow: hasRiot ? 'Manage Settings & API' : 'Connect Riot ID Now',
     ctaGoCal: 'Go to Calendar',
@@ -248,7 +248,7 @@ function copyForLang(isTr, hasRiot) {
         tone: 'emerald',
         icon: 'bell',
         title: 'Cloud, Squad League & Offline Discord',
-        desc: 'Sign in with Discord or Google to store match history forever. Add your free personal API key for 3-minute background checks and Discord alerts even offline.',
+        desc: 'Sign in with Discord or Google to store match history forever. Add your free personal API key for 2-minute background checks and Discord alerts even offline.',
       },
     ],
 
@@ -297,11 +297,11 @@ function copyForLang(isTr, hasRiot) {
       {
         tone: 'emerald',
         icon: 'bell',
-        title: 'Personal API Key & 3-Min Auto-Sync',
+        title: 'Personal API Key & 2-Min Auto-Sync',
         desc: 'Add your own free HenrikDev API key to remove shared rate limits completely.',
         bullets: [
           'Free in ~30 seconds via Discord login on the HenrikDev Dashboard',
-          'Unlocks automatic background checks every 3 minutes',
+          'Unlocks automatic background checks every 2 minutes',
           'Sends Discord Webhook match summaries, goal hits, and Tilt alerts even offline',
         ],
         action: 'open-settings',
@@ -336,7 +336,7 @@ function copyForLang(isTr, hasRiot) {
     ],
 
     compareTitle: 'Usage Modes Compared',
-    compareSub: 'Try instantly without signing up, then unlock permanent cloud storage and 3-minute offline alerts for free.',
+    compareSub: 'Try instantly without signing up, then unlock permanent cloud storage and 2-minute offline alerts for free.',
     currentBadge: 'Active Mode',
     recommendedBadge: 'Recommended (100% Free)',
     tiers: [
@@ -362,7 +362,7 @@ function copyForLang(isTr, hasRiot) {
           { ok: true, text: 'Match history stored permanently in Supabase Cloud' },
           { ok: true, text: 'Cross-device sync & multiple Main/Alt profiles' },
           { ok: true, text: 'Squad League, 1-Year Badges & Verified Top 10' },
-          { ok: false, text: '3-min offline Discord alerts require a personal API key' },
+          { ok: false, text: '2-min offline Discord alerts require a personal API key' },
         ],
         action: 'open-cloud',
         cta: 'Manage Cloud',
@@ -375,7 +375,7 @@ function copyForLang(isTr, hasRiot) {
         items: [
           { ok: true, text: 'Everything in Cloud (permanent history + Squads)' },
           { ok: true, text: 'Dedicated personal API quota — zero shared throttling' },
-          { ok: true, text: 'Automatic 3-minute background match monitoring' },
+          { ok: true, text: 'Automatic 2-minute background match monitoring' },
           { ok: true, text: 'Instant Discord reports per match / goal / Tilt even offline' },
         ],
         action: 'open-settings',
@@ -397,7 +397,7 @@ function copyForLang(isTr, hasRiot) {
       },
       {
         q: 'Do Discord notifications really work when the browser is closed?',
-        a: 'Yes. Once you sign into Cloud and save your personal HenrikDev API key, Discord Webhook URL, and 3-minute Auto-Sync in Settings, our backend cron checks for finished competitive matches every 3 minutes and posts directly to your Discord channel.',
+        a: 'Yes. Once you sign into Cloud and save your personal HenrikDev API key and Discord Webhook URL in Settings, our backend cron checks for finished competitive matches every 2 minutes and posts directly to your Discord channel.',
       },
       {
         q: 'Can someone else enter my Riot ID (or a pro player ID) to enter the Top 10?',

@@ -146,7 +146,7 @@ export const DEFAULT_SETTINGS = {
   apiKey: '',
   puuid: null,
   autoUpdateRank: true,
-  autoSyncMinutes: 0,
+  autoSyncMinutes: 2,
   notificationsEnabled: false,
   discordWebhookUrl: '',
   discordAutoSendOnGoal: false,
