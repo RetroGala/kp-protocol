@@ -2,6 +2,11 @@
 // Uses pinned @supabase/supabase-js ESM build and gracefully degrades when offline/unconfigured.
 
 import { DEFAULT_SETTINGS } from './constants.js';
+import { getLang } from './i18n.js';
+
+const trEn = (tr, en) => (getLang() === 'tr' ? tr : en);
+const notConfiguredErr = () =>
+  new Error(trEn('Supabase istemcisi yapılandırılmamış.', 'Supabase client is not configured.'));
 
 function getLocalTodayKey() {
   const d = new Date();
@@ -149,7 +154,7 @@ export function subscribeAuthState(callback) {
 }
 
 export async function signInWithPassword(email, password) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
   currentSession = data.session || null;
@@ -157,7 +162,7 @@ export async function signInWithPassword(email, password) {
 }
 
 export async function signUpWithPassword(email, password) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const redirectUrl = `${window.location.origin}${window.location.pathname}`;
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -180,7 +185,7 @@ export async function signUpWithPassword(email, password) {
 }
 
 export async function signInWithMagicLink(email) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const redirectUrl = `${window.location.origin}${window.location.pathname}`;
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -193,14 +198,14 @@ export async function signInWithMagicLink(email) {
 }
 
 export async function updateCloudPassword(newPassword) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const { data, error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) throw error;
   return data;
 }
 
 export async function sendPasswordResetEmail(email) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const redirectUrl = `${window.location.origin}${window.location.pathname}`;
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl });
   if (error) throw error;
@@ -208,7 +213,7 @@ export async function sendPasswordResetEmail(email) {
 }
 
 export async function signInWithOAuthProvider(provider) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const redirectUrl = `${window.location.origin}${window.location.pathname}`;
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
@@ -221,7 +226,7 @@ export async function signInWithOAuthProvider(provider) {
 }
 
 export async function linkOAuthIdentity(provider) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const redirectUrl = `${window.location.origin}${window.location.pathname}`;
   const { data, error } = await supabase.auth.linkIdentity({
     provider,
@@ -234,7 +239,7 @@ export async function linkOAuthIdentity(provider) {
 }
 
 export async function unlinkOAuthIdentity(identity) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const { error } = await supabase.auth.unlinkIdentity(identity);
   if (error) throw error;
   const { data } = await supabase.auth.getUser();
@@ -265,7 +270,7 @@ export async function signOutCloud() {
 }
 
 export async function deleteCloudAccount() {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const { error } = await supabase.rpc('delete_own_account');
   if (error) throw error;
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
@@ -279,7 +284,7 @@ export async function deleteCloudAccount() {
 function buildProfilePayload(userId, rootState) {
   return {
     user_id: userId,
-    lang: rootState.lang === 'en' ? 'en' : 'tr',
+    lang: rootState.lang === 'tr' ? 'tr' : 'en',
     active_account_id: rootState.activeProfileId || rootState.profiles[0]?.id || null,
     shared_api_key: rootState.sharedApiKey || '',
   };
@@ -289,7 +294,7 @@ function buildAccountRow(userId, p) {
   return {
     user_id: userId,
     id: p.id,
-    label: p.label || 'Hesap',
+    label: p.label || 'Main Account',
     is_demo_mode: Boolean(p.isDemoMode),
     riot_puuid: p.settings?.puuid || null,
     riot_name: p.settings?.riotName || '',
@@ -488,7 +493,7 @@ export async function pullCloudState(userId) {
     };
     return {
       id: acc.id,
-      label: acc.label || 'Hesap',
+      label: acc.label || 'Main Account',
       isDemoMode: Boolean(acc.is_demo_mode),
       settings: mergedSettings,
       matches: matchesByAccount.get(acc.id) || [],
@@ -506,7 +511,7 @@ export async function pullCloudState(userId) {
 
   const reconstructed = {
     version: 2,
-    lang: userProf?.lang === 'en' ? 'en' : 'tr',
+    lang: userProf?.lang === 'tr' ? 'tr' : 'en',
     sharedApiKey: userProf?.shared_api_key || profiles[0]?.settings?.apiKey || '',
     activeProfileId: activeId,
     profiles,
@@ -715,7 +720,7 @@ export async function pushCloudState(userId, rootState, { forceFull = false } = 
     syncStatus = {
       state: 'error',
       lastSyncAt: syncStatus.lastSyncAt,
-      error: err?.message || 'Bulut senkronizasyon hatası',
+      error: err?.message || trEn('Bulut senkronizasyon hatası', 'Cloud sync error'),
     };
     emitSyncStatus();
     throw err;
@@ -824,7 +829,9 @@ async function resolveBearerToken() {
 async function postVerifiedEndpoint(endpoint, body = {}, userApiKey = '') {
   const token = await resolveBearerToken();
   if (!token) {
-    throw Object.assign(new Error('Bulut oturumu bulunamadı. Önce giriş yap.'), {
+    throw Object.assign(
+      new Error(trEn('Bulut oturumu bulunamadı. Önce giriş yap.', 'Cloud session not found. Please sign in first.')),
+      {
       code: 'NOT_AUTHENTICATED',
       status: 401,
     });
@@ -963,7 +970,7 @@ export async function resetVerifiedChallenge({
 }
 
 export async function updatePublicProfilePrefs({ isPublic, slug = '' } = {}) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const { data, error } = await supabase.rpc('update_public_profile_prefs', {
     p_slug: String(slug || '').trim().toLowerCase(),
     p_is_public: Boolean(isPublic),
@@ -1033,14 +1040,14 @@ export async function fetchMySquadsWithMembers(userId) {
 }
 
 export async function createSquad(name) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const { data, error } = await supabase.rpc('create_squad', { p_name: String(name || '').trim() });
   if (error) throw error;
   return Array.isArray(data) ? data[0] : data;
 }
 
 export async function joinSquadByCode(code) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const { data, error } = await supabase.rpc('join_squad_by_code', {
     p_code: String(code || '').trim().toUpperCase(),
   });
@@ -1049,7 +1056,7 @@ export async function joinSquadByCode(code) {
 }
 
 export async function leaveSquad(squadId) {
-  if (!supabase) throw new Error('Supabase istemcisi yapılandırılmamış.');
+  if (!supabase) throw notConfiguredErr();
   const { data, error } = await supabase.rpc('leave_squad', { p_squad_id: squadId });
   if (error) throw error;
   return Boolean(data);

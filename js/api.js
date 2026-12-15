@@ -3,6 +3,9 @@
 // and performs paced per-match lookup (v2/match & v4/match) with 404 tracking & 429 retry-after hints.
 
 import { formatDateKey } from './demoData.js';
+import { getLang } from './i18n.js';
+
+const trEn = (tr, en) => (getLang() === 'tr' ? tr : en);
 
 const DIRECT_BASE = 'https://api.henrikdev.xyz';
 const PROXY_BASE = '/api/henrik';
@@ -54,8 +57,14 @@ async function henrikFetch(path, apiKey, { allowServerKey = false } = {}) {
     throw new HenrikHttpError(
       400,
       allowServerKey
-        ? 'Sunucu paylaşımlı HenrikDev API anahtarı henüz tanımlı değil. Ayarlar bölümünden kendi anahtarını ekleyebilirsin.'
-        : 'HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.'
+        ? trEn(
+            'Sunucu paylaşımlı HenrikDev API anahtarı henüz tanımlı değil. Ayarlar bölümünden kendi anahtarını ekleyebilirsin.',
+            'Server shared HenrikDev API key is not configured yet. Add your own free key in Settings.'
+          )
+        : trEn(
+            'HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.',
+            'HenrikDev API key is missing. Add your free API key in Settings.'
+          )
     );
   }
 
@@ -75,33 +84,45 @@ async function parseHenrikResponse(res) {
   if (res.status === 400 && json?.code === 'SERVER_KEY_NOT_CONFIGURED') {
     throw new HenrikHttpError(
       400,
-      'HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.'
+      trEn(
+        'HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.',
+        'HenrikDev API key is missing. Add your free API key in Settings.'
+      )
     );
   }
 
   if (res.status === 401 || res.status === 403) {
     throw new HenrikHttpError(
       res.status,
-      'HenrikDev API anahtarı geçersiz veya yetkisiz (401/403). Ayarlardan kontrol et.'
+      trEn(
+        'HenrikDev API anahtarı geçersiz veya yetkisiz (401/403). Ayarlardan kontrol et.',
+        'HenrikDev API key is invalid or unauthorized (401/403). Check it in Settings.'
+      )
     );
   }
   if (res.status === 404) {
     throw new HenrikHttpError(
       404,
-      'Kayıt bulunamadı (404). Riot ID, Etiket (#Tag) ve Bölge bilgisini kontrol et.'
+      trEn(
+        'Kayıt bulunamadı (404). Riot ID, Etiket (#Tag) ve Bölge bilgisini kontrol et.',
+        'Account not found (404). Check your Riot ID, #TAG, and Region.'
+      )
     );
   }
   if (res.status === 429) {
     const retryAfter = parseRetryAfterSeconds(res);
     throw new HenrikHttpError(
       429,
-      `API istek limiti doldu (429). ~${retryAfter} sn sonra devam edilebilir.`,
+      trEn(
+        `API istek limiti doldu (429). ~${retryAfter} sn sonra devam edilebilir.`,
+        `API rate limit reached (429). Retry in ~${retryAfter}s.`
+      ),
       retryAfter
     );
   }
   if (!res.ok) {
     const apiMsg = json?.errors?.[0]?.message || json?.error || `HTTP ${res.status}`;
-    throw new HenrikHttpError(res.status, `API hatası: ${apiMsg}`);
+    throw new HenrikHttpError(res.status, trEn(`API hatası: ${apiMsg}`, `API error: ${apiMsg}`));
   }
 
   return json;
@@ -340,7 +361,12 @@ export async function enrichMissingMatchesById({
   onProgress,
 }) {
   if (!apiKey && !allowServerKey) {
-    throw new Error('HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.');
+    throw new Error(
+      trEn(
+        'HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.',
+        'HenrikDev API key is missing. Add your free API key in Settings.'
+      )
+    );
   }
 
   const uniqueIds = Array.from(new Set((matchIds || []).filter(Boolean)));
@@ -377,7 +403,12 @@ export async function enrichMissingMatchesById({
   let rateLimited = false;
   let retryAfterSeconds = 0;
 
-  onProgress?.(`Eksik detaylar tamamlanıyor (0/${targetIds.length})...`);
+  onProgress?.(
+    trEn(
+      `Eksik detaylar tamamlanıyor (0/${targetIds.length})...`,
+      `Fetching match details (0/${targetIds.length})...`
+    )
+  );
 
   for (let i = 0; i < targetIds.length; i++) {
     const matchId = targetIds[i];
@@ -407,7 +438,12 @@ export async function enrichMissingMatchesById({
       console.warn(`Maç detayı atlandı (${matchId}):`, err.message);
     }
 
-    onProgress?.(`Eksik detaylar tamamlanıyor (${i + 1}/${targetIds.length})...`);
+    onProgress?.(
+      trEn(
+        `Eksik detaylar tamamlanıyor (${i + 1}/${targetIds.length})...`,
+        `Fetching match details (${i + 1}/${targetIds.length})...`
+      )
+    );
 
     if (i < targetIds.length - 1 && delayMs > 0) {
       await new Promise((r) => setTimeout(r, delayMs));
@@ -461,10 +497,20 @@ export async function syncFromHenrikApi({
   onProgress,
 }) {
   if (!riotName || !riotTag) {
-    throw new Error('Senkronizasyon için Ayarlar bölümünden Riot ID ve Etiket (#Tag) girmelisin.');
+    throw new Error(
+      trEn(
+        'Senkronizasyon için Ayarlar bölümünden Riot ID ve Etiket (#Tag) girmelisin.',
+        'Enter your Riot ID and #TAG in Settings before syncing.'
+      )
+    );
   }
   if (!apiKey && !allowServerKey) {
-    throw new Error('HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.');
+    throw new Error(
+      trEn(
+        'HenrikDev API anahtarı eksik. Ayarlar bölümünden ücretsiz API anahtarını ekle.',
+        'HenrikDev API key is missing. Add your free API key in Settings.'
+      )
+    );
   }
 
   const usingSharedKey = !(apiKey || '').trim() && allowServerKey;
@@ -479,7 +525,9 @@ export async function syncFromHenrikApi({
   const platEnc = encodeURIComponent(platform || 'pc');
 
   // 1. Fetch current MMR + live MMR History (~20 newest games) in parallel (2 requests)
-  onProgress?.('Mevcut rank ve son maçlar çekiliyor...');
+  onProgress?.(
+    trEn('Mevcut rank ve son maçlar çekiliyor...', 'Fetching current rank & recent matches...')
+  );
   const [mmrResp, historyResp] = await Promise.all([
     henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
     henrikFetch(`/valorant/v1/mmr-history/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
@@ -495,7 +543,7 @@ export async function syncFromHenrikApi({
   // 2. Fetch Stored MMR History archive (skipped in shared-key incremental mode to save quota)
   let storedHistoryList = [];
   if (!isIncremental) {
-    onProgress?.('Geçmiş KP arşivi taranıyor...');
+    onProgress?.(trEn('Geçmiş KP arşivi taranıyor...', 'Scanning KP match archive...'));
     try {
       storedHistoryList = await fetchPaginated(
         (page, size) =>
@@ -524,7 +572,9 @@ export async function syncFromHenrikApi({
   // 3. Best-effort enrichment (Agent, Score, KDA) from Stored Matches + live v3 Matches
   const detailsByMatchId = new Map();
   if (!isIncremental) {
-    onProgress?.('Ajan, skor ve KDA detayları eşleştiriliyor...');
+    onProgress?.(
+      trEn('Ajan, skor ve KDA detayları eşleştiriliyor...', 'Matching agents, scores & KDA...')
+    );
     try {
       const storedMatches = await fetchPaginated(
         (page, size) =>
@@ -671,7 +721,9 @@ export async function sendDiscordWebhook({ webhookUrl, embed }) {
     !cleanUrl.startsWith('https://discord.com/api/webhooks/') &&
     !cleanUrl.startsWith('https://discordapp.com/api/webhooks/')
   ) {
-    throw new Error('Geçerli bir Discord Webhook URL\'si girilmelidir.');
+    throw new Error(
+      trEn('Geçerli bir Discord Webhook URL\'si girilmelidir.', 'Enter a valid Discord Webhook URL.')
+    );
   }
 
   const payload = {
@@ -691,7 +743,10 @@ export async function sendDiscordWebhook({ webhookUrl, embed }) {
       if (!((res.status === 404 || res.status === 405) && !ct.includes('application/json'))) {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(data.error || `Discord Webhook hatası (${res.status})`);
+          throw new Error(
+            data.error ||
+              trEn(`Discord Webhook hatası (${res.status})`, `Discord Webhook error (${res.status})`)
+          );
         }
         return data;
       }
@@ -709,7 +764,9 @@ export async function sendDiscordWebhook({ webhookUrl, embed }) {
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    throw new Error(`Discord Webhook hatası (${res.status})`);
+    throw new Error(
+      trEn(`Discord Webhook hatası (${res.status})`, `Discord Webhook error (${res.status})`)
+    );
   }
   return { ok: true };
 }
@@ -720,7 +777,9 @@ export async function sendDiscordImage({ webhookUrl, blob, filename, content = '
     !cleanUrl.startsWith('https://discord.com/api/webhooks/') &&
     !cleanUrl.startsWith('https://discordapp.com/api/webhooks/')
   ) {
-    throw new Error('Geçerli bir Discord Webhook URL\'si girilmelidir.');
+    throw new Error(
+      trEn('Geçerli bir Discord Webhook URL\'si girilmelidir.', 'Enter a valid Discord Webhook URL.')
+    );
   }
 
   const form = new FormData();
@@ -752,7 +811,10 @@ export async function sendDiscordImage({ webhookUrl, blob, filename, content = '
       if (!((pres.status === 404 || pres.status === 405) && !ct.includes('application/json'))) {
         if (pres.ok) return;
         const data = await pres.json().catch(() => ({}));
-        throw new Error(data.error || `Discord Webhook hatası (${pres.status})`);
+        throw new Error(
+          data.error ||
+            trEn(`Discord Webhook hatası (${pres.status})`, `Discord Webhook error (${pres.status})`)
+        );
       }
     } catch (err) {
       if (err instanceof Error && err.message.startsWith('Discord Webhook')) throw err;
@@ -764,10 +826,17 @@ export async function sendDiscordImage({ webhookUrl, blob, filename, content = '
   try {
     res = await fetch(cleanUrl, { method: 'POST', body: form });
   } catch (err) {
-    throw new Error('Discord\'a bağlanılamadı (ağ veya tarayıcı CORS engeli).');
+    throw new Error(
+      trEn(
+        'Discord\'a bağlanılamadı (ağ veya tarayıcı CORS engeli).',
+        'Could not connect to Discord (network or browser CORS block).'
+      )
+    );
   }
   if (!res.ok) {
-    throw new Error(`Discord Webhook hatası (${res.status})`);
+    throw new Error(
+      trEn(`Discord Webhook hatası (${res.status})`, `Discord Webhook error (${res.status})`)
+    );
   }
 }
 

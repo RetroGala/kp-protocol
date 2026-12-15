@@ -2,7 +2,7 @@
 // and returns it as a Blob so the UI can preview, download or send it to Discord.
 
 import { getRankById } from './constants.js';
-import { getMonthName, getRankLabel, t } from './i18n.js';
+import { getLang, getMonthName, getRankLabel, t } from './i18n.js';
 import {
   computeMapAndAgentStats,
   computeMonthSummary,
@@ -338,7 +338,13 @@ export async function buildShareCard({
   ctx.fillText(`${getRankLabel(rank)} (${settings.currentKp} KP)`, width - 64, height - 46);
 
   const blob = await new Promise((resolve, reject) => {
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG oluşturulamadı.'))), 'image/png');
+    canvas.toBlob(
+      (b) =>
+        b
+          ? resolve(b)
+          : reject(new Error(getLang() === 'tr' ? 'PNG oluşturulamadı.' : 'Could not generate PNG.')),
+      'image/png'
+    );
   });
   return {
     blob,
