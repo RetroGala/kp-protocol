@@ -149,6 +149,16 @@ function normalizeSeasonShort(val) {
   return String(val).trim().toUpperCase();
 }
 
+export function isRecentDateKey(dateKey, maxAgeDays = 2) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ''))) return false;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = (today.getTime() - dt.getTime()) / 86_400_000;
+  return diffDays >= -1 && diffDays <= maxAgeDays;
+}
+
 export function extractMmrEntry(item) {
   const matchId = item?.match_id || item?.matches_id || null;
   const kp = Number(
@@ -278,7 +288,9 @@ export function extractStoredMatchDetails(match, riotName, riotTag, puuid = null
     typeof match.metadata.map === 'string'
       ? match.metadata.map
       : match.metadata.map?.name || '';
-  const season = normalizeSeasonShort(match.metadata.season?.short || '');
+  const season = normalizeSeasonShort(
+    match.metadata.season?.short || match.metadata.season_short || ''
+  );
 
   return {
     matchId: mid,
@@ -569,40 +581,71 @@ export async function syncFromHenrikApi({
     }
   }
 
-  // 3. Best-effort enrichment (Agent, Score, KDA) from Stored Matches + live v3 Matches
+  // 3. Best-effort enrichment (Agent, Score, KDA) from Stored Matches (PUUID-first) + live v4/v3 Matches
+  const puuidEnc = puuid ? encodeURIComponent(puuid) : '';
   const detailsByMatchId = new Map();
   if (!isIncremental) {
     onProgress?.(
       trEn('Ajan, skor ve KDA detayları eşleştiriliyor...', 'Matching agents, scores & KDA...')
     );
-    try {
-      const storedMatches = await fetchPaginated(
-        (page, size) =>
-          `/valorant/v1/stored-matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&page=${page}&size=${size}`,
-        apiKey,
-        { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
-      );
-      for (const match of storedMatches) {
-        mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
+    let storedMatches = [];
+    if (puuidEnc) {
+      try {
+        storedMatches = await fetchPaginated(
+          (page, size) =>
+            `/valorant/v1/by-puuid/stored-matches/${regEnc}/${puuidEnc}?mode=competitive&page=${page}&size=${size}`,
+          apiKey,
+          { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
+        );
+      } catch (err) {
+        console.warn('v1/by-puuid/stored-matches atlandı, isim/tag deneniyor:', err.message);
       }
-    } catch (err) {
-      console.warn('Stored matches detay zenginleştirme atlandı:', err.message);
+    }
+    if (storedMatches.length === 0) {
+      try {
+        storedMatches = await fetchPaginated(
+          (page, size) =>
+            `/valorant/v1/stored-matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&page=${page}&size=${size}`,
+          apiKey,
+          { maxPages: archiveMaxPages, pageSize: 100, allowServerKey }
+        );
+      } catch (err) {
+        console.warn('Stored matches detay zenginleştirme atlandı:', err.message);
+      }
+    }
+    for (const match of storedMatches) {
+      mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
     }
   }
 
   if (!isIncremental || hasNewLiveMatches) {
-    try {
-      const matchResp = await henrikFetch(
-        `/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`,
-        apiKey,
-        { allowServerKey }
-      );
-      const list = Array.isArray(matchResp?.data) ? matchResp.data : [];
-      for (const match of list) {
-        mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
+    let liveList = [];
+    if (puuidEnc) {
+      try {
+        const v4Resp = await henrikFetch(
+          `/valorant/v4/by-puuid/matches/${regEnc}/${platEnc}/${puuidEnc}?mode=competitive&size=10`,
+          apiKey,
+          { allowServerKey }
+        );
+        if (Array.isArray(v4Resp?.data)) liveList = v4Resp.data;
+      } catch (err) {
+        console.warn('v4/by-puuid/matches atlandı, v3 deneniyor:', err.message);
       }
-    } catch (err) {
-      console.warn('Canlı maç detay zenginleştirme atlandı:', err.message);
+    }
+    if (liveList.length === 0) {
+      try {
+        const matchResp = await henrikFetch(
+          `/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`,
+          apiKey,
+          { allowServerKey }
+        );
+        if (Array.isArray(matchResp?.data)) liveList = matchResp.data;
+      } catch (err) {
+        console.warn('Canlı maç detay zenginleştirme atlandı:', err.message);
+      }
+    }
+    for (const match of liveList) {
+      mergeDetails(detailsByMatchId, extractStoredMatchDetails(match, riotName, riotTag, puuid));
     }
   }
 
@@ -678,7 +721,11 @@ export async function syncFromHenrikApi({
     const kpChange = Number(entry.kp) || 0;
     const result = kpChange > 0 ? 'win' : kpChange < 0 ? 'loss' : 'draw';
     const extra = entry.matchId ? detailsByMatchId.get(entry.matchId) || {} : {};
-    const isUnavailable = Boolean(entry.matchId && unavailableIds.has(entry.matchId));
+    const isUnavailable = Boolean(
+      entry.matchId &&
+        unavailableIds.has(entry.matchId) &&
+        !isRecentDateKey(dateKey, 2)
+    );
 
     return {
       id: `henrik_${entry.matchId || `${dateKey}_${timeStr}_${kpChange}`}`,

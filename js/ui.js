@@ -816,9 +816,11 @@ export function renderAnalytics(
   profile,
   viewYear,
   viewMonth,
-  { scope = 'month', selectedSeason = 'all', autoResumeState = null }
+  { scope = 'month', selectedSeason = 'all', autoResumeState = null, hasPersonalApi = false }
 ) {
   const monthLabel = document.getElementById('analyticsMonthLabel');
+  const gateEl = document.getElementById('mapsAgentsApiGate');
+  const contentEl = document.getElementById('mapsAgentsContent');
   const highlightsEl = document.getElementById('analyticsHighlights');
   const mapEl = document.getElementById('mapStatsContainer');
   const agentEl = document.getElementById('agentStatsContainer');
@@ -904,6 +906,42 @@ export function renderAnalytics(
       : profile.matches;
 
   renderSessionFatigue(scopedMatches);
+
+  const hasRiotIdentity = Boolean(
+    profile?.settings?.riotName?.trim() && profile?.settings?.riotTag?.trim()
+  );
+  const isMapsAgentsGated = !hasPersonalApi || Boolean(profile?.isDemoMode) || !hasRiotIdentity;
+
+  if (isMapsAgentsGated) {
+    if (gateEl) {
+      gateEl.hidden = false;
+      gateEl.innerHTML = `
+        <div class="maps-agents-gate-icon">${ICONS.lock}</div>
+        <h3 class="maps-agents-gate-title">${escapeHtml(t('mapsAgentsGateTitle'))}</h3>
+        <p class="maps-agents-gate-desc">${escapeHtml(t('mapsAgentsGateDesc'))}</p>
+        <div class="maps-agents-gate-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-open-api-settings>
+            <span class="icon-slot" style="width:15px;height:15px;">${ICONS.lock}</span>
+            <span>${escapeHtml(t('mapsAgentsGateBtnConnect'))}</span>
+          </button>
+          <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+            <span class="icon-slot" style="width:15px;height:15px;">${ICONS.externalLink}</span>
+            <span>${escapeHtml(t('btnGetApiKey'))}</span>
+          </a>
+        </div>
+      `;
+    }
+    if (contentEl) contentEl.hidden = true;
+    renderInsightsSection(profile, scopedMatches);
+    return;
+  }
+
+  if (gateEl) {
+    gateEl.hidden = true;
+    gateEl.innerHTML = '';
+  }
+  if (contentEl) contentEl.hidden = false;
+
   const stats = computeMapAndAgentStats(scopedMatches);
 
   const missingBannerEl = document.getElementById('analyticsMissingBanner');
@@ -978,7 +1016,11 @@ export function renderAnalytics(
           <div class="highlight-name">${escapeHtml(stats.bestAgent ? stats.bestAgent.name : '—')}</div>
           <div class="highlight-meta">${
             stats.bestAgent
-              ? `${escapeHtml(stats.bestAgent.roleLabel)} • <span class="has-tip" data-tip="${t('winRateTip')}">${t('kpiWinBadge', { wr: stats.bestAgent.winrate })}</span>`
+              ? `${escapeHtml(stats.bestAgent.roleLabel)} • <span class="has-tip" data-tip="${t('winRateTip')}">${t('kpiWinBadge', { wr: stats.bestAgent.winrate })}</span>${
+                  stats.bestAgent.kdaText
+                    ? ` • <span class="has-tip" data-tip="${escapeHtml(t('avgKdaTip', { kda: stats.bestAgent.kdaText, kd: stats.bestAgent.kdRatio }))}">${escapeHtml(stats.bestAgent.kdaText)} KDA</span>`
+                    : ''
+                }`
               : t('noData')
           }</div>
         </div>
@@ -1004,22 +1046,31 @@ export function renderAnalytics(
     </article>
   `;
 
-  if (!stats.maps.length) {
-    mapEl.innerHTML = `<div class="empty-state"><p>${t('noMapStats')}</p></div>`;
+  if (!stats.knownMaps.length) {
+    mapEl.innerHTML = `<div class="empty-state"><p>${t('noMapStats')}</p></div>${
+      stats.unknownMapCount > 0
+        ? `<div class="stats-unknown-note has-tip tip-left" data-tip="${escapeHtml(unknownReason)}">${escapeHtml(t('unknownMapFootnote', { n: stats.unknownMapCount }))}</div>`
+        : ''
+    }`;
   } else {
     mapEl.innerHTML = `
       <div class="stat-table">
-        ${stats.maps
+        ${stats.knownMaps
           .map((m) => {
-            const isUnknown = m.name === 'Bilinmiyor';
-            const thumb = isUnknown ? null : getMapBannerUrl(m.name);
+            const thumb = getMapBannerUrl(m.name);
             return `
           <div class="stat-row">
             <div class="stat-name-col stat-visual-col">
               ${thumb ? `<img class="map-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(m.name)}" loading="lazy" />` : ''}
               <div>
-                <span class="stat-name ${isUnknown ? 'has-tip text-muted' : ''}" ${isUnknown ? `data-tip="${unknownReason}"` : ''}>${escapeHtml(isUnknown ? t('unknownWord') : m.name)}</span>
-                <span class="stat-sub has-tip" data-tip="${t('avgMatchTip')}">${t('avgMatchSub', { n: m.matches, avg: fmtSigned(m.avgKp) })}</span>
+                <span class="stat-name">${escapeHtml(m.name)}</span>
+                <span class="stat-sub">
+                  <span class="has-tip" data-tip="${t('avgMatchTip')}">${t('avgMatchSub', { n: m.matches, avg: fmtSigned(m.avgKp) })}</span>${
+                    m.kdaText
+                      ? ` • <span class="has-tip" data-tip="${escapeHtml(t('avgKdaTip', { kda: m.kdaText, kd: m.kdRatio }))}">${escapeHtml(m.kdaText)}</span>`
+                      : ''
+                  }
+                </span>
               </div>
             </div>
             <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(m.wins, m.losses)}">${wlShort(m.wins, m.losses)}</span></div>
@@ -1035,6 +1086,11 @@ export function renderAnalytics(
           })
           .join('')}
       </div>
+      ${
+        stats.unknownMapCount > 0
+          ? `<div class="stats-unknown-note has-tip tip-left" data-tip="${escapeHtml(unknownReason)}">${escapeHtml(t('unknownMapFootnote', { n: stats.unknownMapCount }))}</div>`
+          : ''
+      }
     `;
   }
 
@@ -1055,21 +1111,28 @@ export function renderAnalytics(
     )
     .join('');
 
-  if (!stats.agents.length) {
-    agentEl.innerHTML = `<div class="empty-state"><p>${t('noAgentStats')}</p></div>`;
+  if (!stats.knownAgents.length) {
+    agentEl.innerHTML = `<div class="empty-state"><p>${t('noAgentStats')}</p></div>${
+      stats.unknownAgentCount > 0
+        ? `<div class="stats-unknown-note has-tip tip-left" data-tip="${escapeHtml(unknownReason)}">${escapeHtml(t('unknownAgentFootnote', { n: stats.unknownAgentCount }))}</div>`
+        : ''
+    }`;
   } else {
     agentEl.innerHTML = `
       <div class="stat-table">
-        ${stats.agents
+        ${stats.knownAgents
           .map((a) => {
-            const isUnknown = a.name === 'Bilinmiyor';
             return `
           <div class="stat-row">
             <div class="stat-name-col stat-visual-col">
-              ${renderAgentAvatar(isUnknown ? '?' : a.name, a.roleColor || '#66788E', 32)}
+              ${renderAgentAvatar(a.name, a.roleColor || '#66788E', 32)}
               <div>
-                <span class="stat-name ${isUnknown ? 'has-tip text-muted' : ''}" ${isUnknown ? `data-tip="${unknownReason}"` : ''}>${escapeHtml(isUnknown ? t('unknownWord') : a.name)}</span>
-                <span class="stat-sub" style="color:${a.roleColor};">${escapeHtml(a.roleLabel)} • ${a.matches}</span>
+                <span class="stat-name">${escapeHtml(a.name)}</span>
+                <span class="stat-sub" style="color:${a.roleColor};">${escapeHtml(a.roleLabel)} • ${a.matches}${
+                  a.kdaText
+                    ? ` • <span class="has-tip" data-tip="${escapeHtml(t('avgKdaTip', { kda: a.kdaText, kd: a.kdRatio }))}">${escapeHtml(a.kdaText)}</span>`
+                    : ''
+                }</span>
               </div>
             </div>
             <div class="stat-wl"><span class="has-tip" data-tip="${wlTip(a.wins, a.losses)}">${wlShort(a.wins, a.losses)}</span></div>
@@ -1085,6 +1148,11 @@ export function renderAnalytics(
           })
           .join('')}
       </div>
+      ${
+        stats.unknownAgentCount > 0
+          ? `<div class="stats-unknown-note has-tip tip-left" data-tip="${escapeHtml(unknownReason)}">${escapeHtml(t('unknownAgentFootnote', { n: stats.unknownAgentCount }))}</div>`
+          : ''
+      }
     `;
   }
 

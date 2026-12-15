@@ -264,31 +264,36 @@
       </div>
 
       <div class="ana-pane" data-ana-pane="maps_agents" hidden>
-        <!-- Missing Details Backfill Banner -->
-        <div id="analyticsMissingBanner" class="missing-banner" hidden></div>
+        <!-- API Key Gate for Map & Agent Stats -->
+        <div id="mapsAgentsApiGate" class="panel maps-agents-gate" hidden></div>
 
-        <!-- Highlights Row -->
-        <div id="analyticsHighlights" class="highlights-grid"></div>
+        <div id="mapsAgentsContent">
+          <!-- Missing Details Backfill Banner -->
+          <div id="analyticsMissingBanner" class="missing-banner" hidden></div>
 
-        <!-- Map & Agent Stats Grid -->
-        <div class="stats-two-col">
-          <div class="panel">
-            <div class="panel-header">
-              <div>
-                <h3 class="panel-title has-tip tip-left" data-i18n="mapStatsTitle" data-i18n-tip="mapStatsSub" data-tip="Net KP ve kazanma oranına göre harita performansın">Harita Bazlı İstatistikler</h3>
+          <!-- Highlights Row -->
+          <div id="analyticsHighlights" class="highlights-grid"></div>
+
+          <!-- Map & Agent Stats Grid -->
+          <div class="stats-two-col">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title has-tip tip-left" data-i18n="mapStatsTitle" data-i18n-tip="mapStatsSub" data-tip="Net KP ve kazanma oranına göre harita performansın">Harita Bazlı İstatistikler</h3>
+                </div>
               </div>
+              <div id="mapStatsContainer"></div>
             </div>
-            <div id="mapStatsContainer"></div>
-          </div>
 
-          <div class="panel">
-            <div class="panel-header">
-              <div>
-                <h3 class="panel-title has-tip tip-left" data-i18n="agentStatsTitle" data-i18n-tip="agentStatsSub" data-tip="En çok KP kazandıran ajanların ve rol dağılımın">Ajan &amp; Rol İstatistikleri</h3>
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title has-tip tip-left" data-i18n="agentStatsTitle" data-i18n-tip="agentStatsSub" data-tip="En çok KP kazandıran ajanların ve rol dağılımın">Ajan &amp; Rol İstatistikleri</h3>
+                </div>
               </div>
+              <div id="rolePillsContainer" class="role-pills"></div>
+              <div id="agentStatsContainer"></div>
             </div>
-            <div id="rolePillsContainer" class="role-pills"></div>
-            <div id="agentStatsContainer"></div>
           </div>
         </div>
       </div>

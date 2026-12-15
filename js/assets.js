@@ -3,13 +3,14 @@
 
 import { renderRankEmblem } from './icons.js';
 
-const ASSET_CACHE_KEY = 'val_kp_assets_v1';
+const ASSET_CACHE_KEY = 'val_kp_assets_v2';
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const DEFAULT_TIER_UUID = '03621f52-342b-cf4e-4f86-9350a49c6d04';
 
 let assetStore = {
   tierUuid: DEFAULT_TIER_UUID,
   agents: {},
+  agentRoles: {},
   maps: {},
   loaded: false,
 };
@@ -31,6 +32,7 @@ function hydrateFromStorage() {
     const fresh = Date.now() - Number(parsed.fetchedAt || 0) < CACHE_TTL_MS;
     if (parsed.tierUuid) assetStore.tierUuid = parsed.tierUuid;
     if (parsed.agents && typeof parsed.agents === 'object') assetStore.agents = parsed.agents;
+    if (parsed.agentRoles && typeof parsed.agentRoles === 'object') assetStore.agentRoles = parsed.agentRoles;
     if (parsed.maps && typeof parsed.maps === 'object') assetStore.maps = parsed.maps;
     assetStore.loaded = fresh && Object.keys(assetStore.agents).length > 0;
     return assetStore.loaded;
@@ -52,9 +54,14 @@ export function loadValorantAssets(onReady) {
   ])
     .then(([agentsRes, mapsRes, tiersRes]) => {
       const agents = { ...assetStore.agents };
+      const agentRoles = { ...assetStore.agentRoles };
       for (const a of agentsRes?.data || []) {
         const key = normKey(a?.displayName);
         if (key && a?.displayIcon) agents[key] = a.displayIcon;
+        const roleName = String(a?.role?.displayName || '').toLowerCase();
+        if (key && (roleName === 'duelist' || roleName === 'initiator' || roleName === 'controller' || roleName === 'sentinel')) {
+          agentRoles[key] = roleName;
+        }
       }
 
       const maps = { ...assetStore.maps };
@@ -71,11 +78,11 @@ export function loadValorantAssets(onReady) {
         if (latest?.uuid) tierUuid = latest.uuid;
       }
 
-      assetStore = { tierUuid, agents, maps, loaded: true };
+      assetStore = { tierUuid, agents, agentRoles, maps, loaded: true };
       try {
         localStorage.setItem(
           ASSET_CACHE_KEY,
-          JSON.stringify({ fetchedAt: Date.now(), tierUuid, agents, maps })
+          JSON.stringify({ fetchedAt: Date.now(), tierUuid, agents, agentRoles, maps })
         );
       } catch {
         // Ignore storage quota errors
@@ -93,6 +100,14 @@ export function getRankIconUrl(rankId) {
   if (!id || id < 3) return null;
   const uuid = assetStore.tierUuid || DEFAULT_TIER_UUID;
   return `https://media.valorant-api.com/competitivetiers/${uuid}/${id}/largeicon.png`;
+}
+
+export function getDynamicAgentRoleKey(agentName) {
+  const key = normKey(agentName);
+  if (!key || key === 'bilinmiyor' || key === 'unknown' || key === 'diger' || key === 'other') {
+    return null;
+  }
+  return assetStore.agentRoles[key] || null;
 }
 
 export function getAgentIconUrl(agentName) {

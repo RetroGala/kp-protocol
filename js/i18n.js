@@ -168,6 +168,12 @@ const DICT = {
     netKpAgentTip: 'Bu ajanla kazanılan/kaybedilen toplam net KP',
     rolePillTip: '{label} rolünde {wl} ({n} maç)',
     unknownReason: 'API’de bulunamayan harita veya ajan detayları için eksik veri olarak gösterilir',
+    mapsAgentsGateTitle: 'Harita & Ajan Analizi İçin Kişisel API Anahtarı Gerekli',
+    mapsAgentsGateDesc: 'Tüm geçmiş maçlarının ajan, harita ve KDA detaylarını eksiksiz ve doğru hesaplamak için ücretsiz HenrikDev API anahtarını bağlaman gerekir (~30 sn).',
+    mapsAgentsGateBtnConnect: 'API Anahtarı Ekle',
+    avgKdaTip: 'Ortalama K/D/A: {kda} • K/D oranı: {kd}',
+    unknownMapFootnote: '{n} maçta harita bilgisi eksik',
+    unknownAgentFootnote: '{n} maçta ajan bilgisi eksik',
 
     // Target Rank Planner
     plannerTitle: 'Hedef Rank Planlayıcı',
@@ -722,6 +728,12 @@ const DICT = {
     netKpAgentTip: 'Total net KP gained/lost with this agent',
     rolePillTip: '{label}: {wl} ({n} matches)',
     unknownReason: 'Shown as missing data when map or agent metadata is unavailable from the API',
+    mapsAgentsGateTitle: 'Personal API Key Required for Map & Agent Stats',
+    mapsAgentsGateDesc: 'Connect your free personal HenrikDev API key (~30s) to sync your full match archive with accurate agent, map, and KDA breakdowns.',
+    mapsAgentsGateBtnConnect: 'Add API Key',
+    avgKdaTip: 'Average K/D/A: {kda} • K/D ratio: {kd}',
+    unknownMapFootnote: '{n} match(es) missing map detail',
+    unknownAgentFootnote: '{n} match(es) missing agent detail',
 
     plannerTitle: 'Target Rank Planner',
     plannerTargetShort: 'Target Rank',

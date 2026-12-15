@@ -5,12 +5,14 @@ import {
   DEFAULT_SETTINGS,
   MATCH_TAGS,
   RANKS,
+  ROLES,
   clampDailyGoal,
   clampStopLossLimit,
   getAgentRole,
   getRuleForDate,
   normalizeRuleHistory,
 } from './constants.js';
+import { getDynamicAgentRoleKey } from './assets.js';
 import { createDemoMatches, formatDateKey } from './demoData.js';
 import { getRoleLabel, t } from './i18n.js';
 
@@ -640,24 +642,59 @@ export function computeMapAndAgentStats(matches) {
   const mapAcc = new Map();
   const agentAcc = new Map();
   const roleAcc = new Map();
+  let unknownMapCount = 0;
+  let unknownAgentCount = 0;
+
+  const parseKdaParts = (rawKda) => {
+    const m = String(rawKda || '').trim().match(/^(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)$/);
+    if (!m) return null;
+    return {
+      k: Number(m[1]) || 0,
+      d: Number(m[2]) || 0,
+      a: Number(m[3]) || 0,
+    };
+  };
 
   for (const m of matches) {
     const kp = Number(m.kp) || 0;
     const isWin = m.result === 'win';
     const isLoss = m.result === 'loss';
+    const kda = parseKdaParts(m.kda);
 
-    const mapName = m.map || 'Bilinmiyor';
+    const rawMap = String(m.map || '').trim();
+    const mapName = !rawMap || rawMap === 'Bilinmiyor' || rawMap === 'Unknown' ? 'Bilinmiyor' : rawMap;
+    if (mapName === 'Bilinmiyor') unknownMapCount += 1;
     if (!mapAcc.has(mapName)) {
-      mapAcc.set(mapName, { name: mapName, matches: 0, wins: 0, losses: 0, netKp: 0 });
+      mapAcc.set(mapName, {
+        name: mapName,
+        matches: 0,
+        wins: 0,
+        losses: 0,
+        netKp: 0,
+        kills: 0,
+        deaths: 0,
+        assists: 0,
+        kdaMatches: 0,
+      });
     }
     const ms = mapAcc.get(mapName);
     ms.matches += 1;
     if (isWin) ms.wins += 1;
     if (isLoss) ms.losses += 1;
     ms.netKp += kp;
+    if (kda) {
+      ms.kills += kda.k;
+      ms.deaths += kda.d;
+      ms.assists += kda.a;
+      ms.kdaMatches += 1;
+    }
 
-    const agentName = m.agent || 'Bilinmiyor';
-    const roleInfo = getAgentRole(agentName);
+    const rawAgent = String(m.agent || '').trim();
+    const agentName =
+      !rawAgent || rawAgent === 'Bilinmiyor' || rawAgent === 'Unknown' ? 'Bilinmiyor' : rawAgent;
+    if (agentName === 'Bilinmiyor') unknownAgentCount += 1;
+    const dynRoleKey = getDynamicAgentRoleKey(agentName);
+    const roleInfo = getAgentRole(agentName) || (dynRoleKey ? ROLES[dynRoleKey] : null);
     if (!agentAcc.has(agentName)) {
       agentAcc.set(agentName, {
         name: agentName,
@@ -672,6 +709,10 @@ export function computeMapAndAgentStats(matches) {
         wins: 0,
         losses: 0,
         netKp: 0,
+        kills: 0,
+        deaths: 0,
+        assists: 0,
+        kdaMatches: 0,
       });
     }
     const as = agentAcc.get(agentName);
@@ -679,6 +720,12 @@ export function computeMapAndAgentStats(matches) {
     if (isWin) as.wins += 1;
     if (isLoss) as.losses += 1;
     as.netKp += kp;
+    if (kda) {
+      as.kills += kda.k;
+      as.deaths += kda.d;
+      as.assists += kda.a;
+      as.kdaMatches += 1;
+    }
 
     if (roleInfo) {
       const roleKey = roleInfo.key;
@@ -703,12 +750,37 @@ export function computeMapAndAgentStats(matches) {
 
   const finalize = (arr) =>
     arr
-      .map((item) => ({
-        ...item,
-        winrate: item.wins + item.losses > 0 ? Math.round((item.wins / (item.wins + item.losses)) * 100) : 0,
-        avgKp: item.matches > 0 ? Math.round((item.netKp / item.matches) * 10) / 10 : 0,
-      }))
-      .sort((a, b) => b.netKp - a.netKp || b.winrate - a.winrate);
+      .map((item) => {
+        const km = Number(item.kdaMatches) || 0;
+        const avgK = km > 0 ? Math.round((item.kills / km) * 10) / 10 : null;
+        const avgD = km > 0 ? Math.round((item.deaths / km) * 10) / 10 : null;
+        const avgA = km > 0 ? Math.round((item.assists / km) * 10) / 10 : null;
+        const kdaText = km > 0 ? `${avgK}/${avgD}/${avgA}` : '';
+        const kdRatio =
+          km > 0
+            ? item.deaths > 0
+              ? Math.round((item.kills / item.deaths) * 100) / 100
+              : item.kills
+            : null;
+        const kdaRatio =
+          km > 0
+            ? item.deaths > 0
+              ? Math.round(((item.kills + item.assists) / item.deaths) * 100) / 100
+              : Math.round((item.kills + item.assists) * 100) / 100
+            : null;
+        return {
+          ...item,
+          winrate:
+            item.wins + item.losses > 0
+              ? Math.round((item.wins / (item.wins + item.losses)) * 100)
+              : 0,
+          avgKp: item.matches > 0 ? Math.round((item.netKp / item.matches) * 10) / 10 : 0,
+          kdaText,
+          kdRatio,
+          kdaRatio,
+        };
+      })
+      .sort((a, b) => b.netKp - a.netKp || b.winrate - a.winrate || b.matches - a.matches);
 
   const maps = finalize(Array.from(mapAcc.values()));
   const agents = finalize(Array.from(agentAcc.values()));
@@ -720,13 +792,43 @@ export function computeMapAndAgentStats(matches) {
     (m) => !m.agent || m.agent === 'Bilinmiyor' || !m.map || m.map === 'Bilinmiyor'
   ).length;
 
+  const pickEligible = (list) => {
+    const m3 = list.filter((x) => x.matches >= 3);
+    if (m3.length > 0) return m3;
+    const m2 = list.filter((x) => x.matches >= 2);
+    if (m2.length > 0) return m2;
+    return list;
+  };
+
+  const bestMapPool = pickEligible(knownMaps);
+  const bestMap = bestMapPool.length ? bestMapPool[0] : null;
+
+  const bestAgentPool = pickEligible(knownAgents);
+  const bestAgent = bestAgentPool.length ? bestAgentPool[0] : null;
+
+  let worstMap = null;
+  if (knownMaps.length > 1) {
+    const worstPoolPrimary = pickEligible(knownMaps).filter((x) => x.name !== bestMap?.name);
+    const worstPoolFallback = knownMaps.filter((x) => x.name !== bestMap?.name);
+    const worstPool = worstPoolPrimary.length > 0 ? worstPoolPrimary : worstPoolFallback;
+    if (worstPool.length > 0) {
+      worstMap = [...worstPool].sort(
+        (a, b) => a.netKp - b.netKp || a.winrate - b.winrate || b.matches - a.matches
+      )[0];
+    }
+  }
+
   return {
     maps,
     agents,
     roles,
-    bestMap: knownMaps.length ? knownMaps[0] : null,
-    worstMap: knownMaps.length > 1 ? knownMaps[knownMaps.length - 1] : null,
-    bestAgent: knownAgents.length ? knownAgents[0] : null,
+    knownMaps,
+    knownAgents,
+    unknownMapCount,
+    unknownAgentCount,
+    bestMap,
+    worstMap,
+    bestAgent,
     unknownCount,
   };
 }

@@ -302,7 +302,9 @@ export function getRankById(id) {
 
 export function getAgentRole(agentName) {
   if (!agentName) return null;
-  const found = AGENTS.find((a) => a.name.toLowerCase() === agentName.toLowerCase());
+  const target = String(agentName).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!target) return null;
+  const found = AGENTS.find((a) => a.name.toLowerCase().replace(/[^a-z0-9]/g, '') === target);
   return found ? ROLES[found.role] : null;
 }
 
