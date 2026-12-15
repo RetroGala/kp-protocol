@@ -25,14 +25,64 @@ function getBaseShareUrl() {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
+const ROADMAP_NODES = [3, 29, 67, 127, 199, 277, 359];
+
+function computeRoadmapFillPct(done, nodes = ROADMAP_NODES) {
+  const n = nodes.length;
+  const val = Math.max(0, Number(done) || 0);
+  if (!n || val <= 0) return 0;
+  if (val >= nodes[n - 1]) return 100;
+  if (val <= nodes[0]) {
+    return Number(((((val / nodes[0]) * 0.5) / n) * 100).toFixed(2));
+  }
+  for (let i = 1; i < n; i++) {
+    if (val <= nodes[i]) {
+      const seg = (val - nodes[i - 1]) / (nodes[i] - nodes[i - 1]);
+      return Number((((i - 0.5 + seg) / n) * 100).toFixed(2));
+    }
+  }
+  return 100;
+}
+
+function renderProtocolRoadmapHtml(doneDays) {
+  const done = Math.max(0, Number(doneDays) || 0);
+  const fillPct = computeRoadmapFillPct(done, ROADMAP_NODES);
+  const nextNode = ROADMAP_NODES.find((n) => done < n) || null;
+  const unitChar = (t('dayUnitShort') || 'G').charAt(0).toLowerCase();
+
+  const nodesHtml = ROADMAP_NODES.map((n) => {
+    const isDone = done >= n;
+    const isNext = nextNode === n;
+    const cls = isDone ? 'is-done' : isNext ? 'is-next' : 'is-future';
+    return `
+      <div class="roadmap-node ${cls}" title="${n} ${esc(t('dayUnitShort'))}">
+        <span class="roadmap-dot"></span>
+        <span class="roadmap-label">${n}${esc(unitChar)}</span>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="protocol-roadmap" role="region" aria-label="${esc(t('challengeTitle'))}">
+      <div class="roadmap-track">
+        <div class="roadmap-fill" style="width:${fillPct}%;"></div>
+      </div>
+      <div class="roadmap-nodes">${nodesHtml}</div>
+    </div>
+  `;
+}
+
 function renderBadgesHtml(unlockedSet, progressMap = null) {
   const badgeOrder = [
-    { id: 'streak_3', icon: ICONS.flame },
-    { id: 'iron_mental', icon: ICONS.shield },
-    { id: 'streak_7', icon: ICONS.target },
-    { id: 'streak_14', icon: ICONS.chart },
-    { id: 'climber_200', icon: ICONS.award },
-    { id: 'goal_30', icon: ICONS.trophy },
+    { id: 'streak_3', tier: 'tier-bronze', rank: 'I', target: 3, icon: ICONS.flame },
+    { id: 'iron_mental', tier: 'tier-silver', rank: 'II', target: 7, icon: ICONS.shield },
+    { id: 'streak_7', tier: 'tier-silver', rank: 'III', target: 13, icon: ICONS.target },
+    { id: 'streak_14', tier: 'tier-gold', rank: 'IV', target: 29, icon: ICONS.chart },
+    { id: 'disc_67', tier: 'tier-gold', rank: 'V', target: 67, icon: ICONS.check },
+    { id: 'disc_127', tier: 'tier-cyan', rank: 'VI', target: 127, icon: ICONS.sparkles },
+    { id: 'disc_199', tier: 'tier-purple', rank: 'VII', target: 199, icon: ICONS.award },
+    { id: 'disc_277', tier: 'tier-crimson', rank: 'VIII', target: 277, icon: ICONS.crown },
+    { id: 'goal_30', tier: 'tier-radiant', rank: 'IX', target: 359, icon: ICONS.trophy },
   ];
 
   return badgeOrder
@@ -47,21 +97,28 @@ function renderBadgesHtml(unlockedSet, progressMap = null) {
             : 0;
       const inProgress = !unlocked && pct > 0;
       const progText = prog ? `${prog.progress}/${prog.target}` : unlocked ? t('badgeUnlocked') : t('badgeLocked');
+      const dayLabel = `${b.target} ${t('dayUnitShort')}`;
       return `
-        <div class="badge-card ${unlocked ? 'is-unlocked' : inProgress ? 'is-progress' : 'is-locked'}">
-          <div class="badge-icon-wrap">${b.icon}</div>
-          <div class="badge-body">
-            <div class="badge-title-row">
-              <span class="badge-title">${esc(t(`badge_${b.id}_title`))}</span>
-              <span class="badge-state-pill">${esc(progText)}</span>
-            </div>
-            <div class="badge-desc">${esc(t(`badge_${b.id}_desc`))}</div>
-            ${
-              prog
-                ? `<div class="badge-mini-track"><div class="badge-mini-fill" style="width:${pct}%;"></div></div>`
-                : ''
-            }
+        <div class="badge-card ${b.tier} ${unlocked ? 'is-unlocked' : inProgress ? 'is-progress' : 'is-locked'}">
+          <div class="badge-card-top">
+            <span class="badge-tier-tag">${b.rank}</span>
+            <span class="badge-day-chip">${esc(dayLabel)}</span>
+            <span class="badge-state-pill">${esc(progText)}</span>
           </div>
+          <div class="badge-card-main">
+            <div class="badge-icon-wrap">${b.icon}</div>
+            <div class="badge-body">
+              <div class="badge-title-row">
+                <span class="badge-title">${esc(t(`badge_${b.id}_title`))}</span>
+              </div>
+              <div class="badge-desc">${esc(t(`badge_${b.id}_desc`))}</div>
+            </div>
+          </div>
+          ${
+            prog
+              ? `<div class="badge-mini-track"><div class="badge-mini-fill" style="width:${pct}%;"></div></div>`
+              : ''
+          }
         </div>
       `;
     })
@@ -419,7 +476,7 @@ export function renderSquadView({
 
   container.innerHTML = `
     <div class="squad-layout">
-      <!-- Band 1: Full-width 30-Day Challenge & Badges -->
+      <!-- Band 1: Full-width 1-Year Discipline Protocol & Milestone Board -->
       <div class="panel challenge-panel">
         <div class="panel-header">
           <div>
@@ -431,6 +488,17 @@ export function renderSquadView({
             )}</p>
           </div>
           <div class="challenge-pills-wrap">
+            <span class="challenge-next-pill">${esc(
+              challenge.nextMilestone
+                ? t('challengeNextTarget', {
+                    next: challenge.nextMilestone,
+                    left: Math.max(0, challenge.nextMilestone - (challenge.totalDisciplinedDays || 0)),
+                  })
+                : t('challengeAllDone')
+            )}</span>
+            <span class="challenge-meta-pill">${esc(
+              t('challengeBadgeRatio', { unlocked: challenge.unlockedCount || 0 })
+            )}</span>
             <span class="challenge-meta-pill">${esc(
               t('challengeMetaPill', {
                 goals: challenge.totalGoalDays || 0,
@@ -442,9 +510,7 @@ export function renderSquadView({
             )}</span>
           </div>
         </div>
-        <div class="challenge-progress-track">
-          <div class="challenge-progress-fill" style="width:${challenge.challenge30Pct}%;"></div>
-        </div>
+        ${renderProtocolRoadmapHtml(challenge.totalDisciplinedDays || 0)}
         <div class="badges-grid">
           ${renderBadgesHtml(unlockedSet, progressMap)}
         </div>
