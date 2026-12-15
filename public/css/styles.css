@@ -8384,8 +8384,8 @@ body {
 .roadmap-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #FF4655 0%, #F59E0B 45%, #38BDF8 78%, #A855F7 100%);
-  box-shadow: 0 0 12px rgba(255, 70, 85, 0.35);
+  background: linear-gradient(90deg, #8B939C 0%, #F5B700 24%, #38BDF8 42%, #C084FC 58%, #22E58A 74%, #FF3B6B 88%, #FFF099 100%);
+  box-shadow: 0 0 12px rgba(255, 240, 153, 0.25);
   transition: width 0.35s ease;
 }
 
@@ -8450,47 +8450,50 @@ body {
   gap: 8px;
   padding: 12px 13px;
   border-radius: 12px;
-  background: linear-gradient(145deg, rgba(var(--tier-rgb), 0.06), rgba(15, 25, 35, 0.9) 62%);
-  border: 1px solid rgba(var(--tier-rgb), 0.22);
-  opacity: 0.92;
+  background: linear-gradient(145deg, rgba(var(--tier-rgb), 0.1), rgba(15, 25, 35, 0.9) 62%);
+  border: 1px solid rgba(var(--tier-rgb), 0.28);
+  opacity: 0.94;
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
 }
 
 .badges-grid .badge-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(var(--tier-rgb), 0.48);
+  border-color: rgba(var(--tier-rgb), 0.56);
   opacity: 1;
 }
 
-.badges-grid .badge-card.tier-bronze { --tier-rgb: 205, 127, 50; }
-.badges-grid .badge-card.tier-silver { --tier-rgb: 148, 163, 184; }
-.badges-grid .badge-card.tier-gold { --tier-rgb: 245, 158, 11; }
-.badges-grid .badge-card.tier-cyan { --tier-rgb: 56, 189, 248; }
-.badges-grid .badge-card.tier-purple { --tier-rgb: 168, 85, 247; }
-.badges-grid .badge-card.tier-crimson { --tier-rgb: 255, 70, 85; }
-.badges-grid .badge-card.tier-radiant { --tier-rgb: 250, 204, 21; }
+.badges-grid .badge-card.tier-iron { --tier-rgb: 139, 147, 156; }
+.badges-grid .badge-card.tier-bronze { --tier-rgb: 205, 139, 91; }
+.badges-grid .badge-card.tier-silver { --tier-rgb: 214, 224, 235; }
+.badges-grid .badge-card.tier-gold { --tier-rgb: 245, 183, 0; }
+.badges-grid .badge-card.tier-platinum { --tier-rgb: 56, 189, 248; }
+.badges-grid .badge-card.tier-diamond { --tier-rgb: 192, 132, 252; }
+.badges-grid .badge-card.tier-ascendant { --tier-rgb: 34, 229, 138; }
+.badges-grid .badge-card.tier-immortal { --tier-rgb: 255, 59, 107; }
+.badges-grid .badge-card.tier-radiant { --tier-rgb: 255, 240, 153; }
 
 .badges-grid .badge-card.is-progress {
   opacity: 1;
-  background: linear-gradient(145deg, rgba(var(--tier-rgb), 0.13), rgba(15, 25, 35, 0.9) 65%);
-  border-color: rgba(var(--tier-rgb), 0.42);
+  background: linear-gradient(145deg, rgba(var(--tier-rgb), 0.16), rgba(15, 25, 35, 0.9) 65%);
+  border-color: rgba(var(--tier-rgb), 0.48);
 }
 
 .badges-grid .badge-card.is-unlocked {
   opacity: 1;
-  background: linear-gradient(145deg, rgba(var(--tier-rgb), 0.2), rgba(15, 25, 35, 0.92) 70%);
-  border-color: rgba(var(--tier-rgb), 0.65);
-  box-shadow: 0 6px 20px -10px rgba(var(--tier-rgb), 0.55);
+  background: linear-gradient(145deg, rgba(var(--tier-rgb), 0.22), rgba(15, 25, 35, 0.92) 70%);
+  border-color: rgba(var(--tier-rgb), 0.7);
+  box-shadow: 0 6px 20px -10px rgba(var(--tier-rgb), 0.58);
 }
 
 .badges-grid .badge-card.tier-radiant {
-  background: linear-gradient(140deg, rgba(255, 70, 85, 0.12), rgba(250, 204, 21, 0.1) 48%, rgba(15, 25, 35, 0.94));
-  border-color: rgba(250, 204, 21, 0.34);
+  background: linear-gradient(140deg, rgba(255, 251, 235, 0.16), rgba(255, 240, 153, 0.12) 48%, rgba(15, 25, 35, 0.93));
+  border-color: rgba(255, 240, 153, 0.42);
 }
 
 .badges-grid .badge-card.tier-radiant.is-unlocked {
-  border-color: rgba(250, 204, 21, 0.78);
-  box-shadow: 0 8px 24px -8px rgba(250, 204, 21, 0.45), 0 0 18px -6px rgba(255, 70, 85, 0.35);
+  background: linear-gradient(140deg, rgba(255, 251, 235, 0.26), rgba(255, 240, 153, 0.2) 50%, rgba(15, 25, 35, 0.91));
+  border-color: rgba(255, 240, 153, 0.85);
+  box-shadow: 0 8px 24px -8px rgba(255, 240, 153, 0.52), 0 0 18px -6px rgba(255, 251, 235, 0.4);
 }
 
 .badge-card-top {
