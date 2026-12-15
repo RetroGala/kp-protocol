@@ -173,6 +173,7 @@ const DICT = {
     avgKdaTip: 'Ortalama K/D/A: {kda} • K/D oranı: {kd}',
     unknownMapFootnote: '{n} maçta harita bilgisi eksik',
     unknownAgentFootnote: '{n} maçta ajan bilgisi eksik',
+    mainAgentTip: 'En çok oynanan ana ajanın ({n} maç)',
 
     // Target Rank Planner
     plannerTitle: 'Hedef Rank Planlayıcı',
@@ -732,6 +733,7 @@ const DICT = {
     avgKdaTip: 'Average K/D/A: {kda} • K/D ratio: {kd}',
     unknownMapFootnote: '{n} match(es) missing map detail',
     unknownAgentFootnote: '{n} match(es) missing agent detail',
+    mainAgentTip: 'Most-played main agent ({n} matches)',
 
     plannerTitle: 'Target Rank Planner',
     plannerTargetShort: 'Target Rank',
