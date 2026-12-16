@@ -305,7 +305,7 @@ const DICT = {
 
     secHenrik: 'Riot Hesabı & API',
     henrikInfo: 'Kendi anahtarını eklediğinde maçların <strong>2 dakikada bir otomatik güncellenir</strong> ve paylaşımlı limitlere takılmazsın. <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ~30 saniyede ücretsiz alınır.',
-    btnGetApiKey: 'HenrikDev Panelini Aç',
+    btnGetApiKey: 'Ücretsiz API Anahtarı Al (HenrikDev)',
     btnDiscordKey: 'Discord (#get-a-key)',
     lblRiotId: 'Riot ID',
     lblTag: 'Etiket (#Tag)',
@@ -850,7 +850,7 @@ const DICT = {
 
     secHenrik: 'Riot Account & API',
     henrikInfo: 'When you connect your own free key, matches <strong>auto-update every 2 minutes</strong> with zero shared rate limits. Get yours in ~30 seconds from the <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a>.',
-    btnGetApiKey: 'Open HenrikDev Portal',
+    btnGetApiKey: 'Get Free API Key (HenrikDev)',
     btnDiscordKey: 'Discord (#get-a-key)',
     lblRiotId: 'Riot ID',
     lblTag: 'Tag (#Tag)',
