@@ -18,7 +18,7 @@ function copyForLang(isTr, hasRiot) {
       ctaSecondaryIcon: hasRiot ? 'chart' : 'cloud',
 
       hud: [
-        { tone: 'red', val: '-30 KP', label: 'Stop-Loss', note: 'Kayıp büyümeden oturumu kapat' },
+        { tone: 'red', val: '-30 KP', label: 'Stop-Loss', note: 'Kendi kayıp sınırını belirle' },
         { tone: 'emerald', val: '+25 KP', label: 'Günlük Hedef', note: 'Kârda kalıp masadan kalk' },
         { tone: 'amber', val: '2 dk', label: 'Otomatik Takip', note: 'Site kapalıyken bile Discord özeti' },
       ],
@@ -94,7 +94,7 @@ function copyForLang(isTr, hasRiot) {
     ctaSecondaryIcon: hasRiot ? 'chart' : 'cloud',
 
     hud: [
-      { tone: 'red', val: '-30 RR', label: 'Stop-Loss', note: 'Cut bad sessions before tilt spirals' },
+      { tone: 'red', val: '-30 RR', label: 'Stop-Loss', note: 'Set your own daily loss cap' },
       { tone: 'emerald', val: '+25 RR', label: 'Daily Goal', note: 'Lock in gains & end on a high note' },
       { tone: 'amber', val: '2 min', label: 'Auto-Sync', note: 'Discord recaps even when closed' },
     ],

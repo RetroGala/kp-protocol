@@ -292,7 +292,7 @@ function summarizeDay(list, dailyGoal, stopLossLimit) {
 export function normalizeServerRuleHistory(rawHistory, fallbackGoal = 25, fallbackStopLoss = 30) {
   if (!Array.isArray(rawHistory) || rawHistory.length === 0) return [];
   const defGoal = Math.max(20, Math.min(200, Math.round(Number(fallbackGoal) || 25)));
-  const defStop = Math.max(10, Math.min(30, Math.round(Math.abs(Number(fallbackStopLoss) || 30))));
+  const defStop = Math.max(10, Math.min(100, Math.round(Math.abs(Number(fallbackStopLoss) || 30))));
   const byFrom = new Map();
   for (const item of rawHistory) {
     const from = String(item?.from || '').trim();
@@ -307,7 +307,7 @@ export function normalizeServerRuleHistory(rawHistory, fallbackGoal = 25, fallba
       ),
       stopLossLimit: Math.max(
         10,
-        Math.min(30, Number.isFinite(sNum) && sNum !== 0 ? Math.round(Math.abs(sNum)) : defStop)
+        Math.min(100, Number.isFinite(sNum) && sNum !== 0 ? Math.round(Math.abs(sNum)) : defStop)
       ),
     });
   }
@@ -318,7 +318,7 @@ export function normalizeServerRuleHistory(rawHistory, fallbackGoal = 25, fallba
 
 export function getServerRuleForDate(history, dateKey, fallbackGoal = 25, fallbackStopLoss = 30) {
   const defGoal = Math.max(20, Math.min(200, Math.round(Number(fallbackGoal) || 25)));
-  const defStop = Math.max(10, Math.min(30, Math.round(Math.abs(Number(fallbackStopLoss) || 30))));
+  const defStop = Math.max(10, Math.min(100, Math.round(Math.abs(Number(fallbackStopLoss) || 30))));
   if (!Array.isArray(history) || history.length === 0 || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ''))) {
     return { dailyGoal: defGoal, stopLossLimit: defStop };
   }
@@ -357,7 +357,7 @@ export async function computeAndBuildServerSnapshot({
     : -180;
 
   const goal = Math.max(20, Math.min(200, Math.round(Number(dailyGoal) || 25)));
-  const stopLoss = Math.max(10, Math.min(30, Math.round(Math.abs(Number(stopLossLimit) || 30))));
+  const stopLoss = Math.max(10, Math.min(100, Math.round(Math.abs(Number(stopLossLimit) || 30))));
   const normRuleHistory = normalizeServerRuleHistory(ruleHistory, goal, stopLoss);
   const tgtRank = Math.max(3, Math.min(27, Number(targetRankId) || 21));
 
