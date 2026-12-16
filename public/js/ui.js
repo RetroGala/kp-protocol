@@ -644,12 +644,6 @@ export function renderTargetRankPlanner(profile) {
     etaHtml = `
       <div class="target-strip-eta">
         <span class="planner-chip has-tip" data-tip="${escapeHtml(t('plannerKpNeededTip', { kp: plan.kpNeeded }))}">+${plan.kpNeeded} ${getKpUnit()}</span>
-        <span class="planner-chip highlight has-tip" data-tip="${escapeHtml(
-          t('plannerGoalEtaTip', {
-            goal: profile.settings.dailyGoal,
-            days: plan.daysAtDailyGoal,
-          })
-        )}">~${plan.daysAtDailyGoal}${isEn ? 'd' : 'g'}</span>
         ${paceHtml}
       </div>
     `;
