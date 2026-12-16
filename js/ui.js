@@ -9,6 +9,7 @@ import {
   getTagMeta,
 } from './constants.js';
 import { getMapBannerUrl, renderAgentAvatar, renderRankVisual } from './assets.js';
+import { localizeDemoNote } from './demoData.js';
 import { ICONS } from './icons.js';
 import {
   getDayFull,
@@ -542,7 +543,7 @@ export function renderDayDetail(profile, selectedDate, { autoResumeState = null 
                     </div>
                   </div>
                   ${tagsHtml}
-                  ${m.note ? `<div class="match-note">"${escapeHtml(m.note)}"</div>` : ''}
+                  ${m.note ? `<div class="match-note">"${escapeHtml(m.source === 'demo' ? localizeDemoNote(m.note, getLang() === 'tr') : m.note)}"</div>` : ''}
                 </article>
               `;
             })
