@@ -4778,24 +4778,46 @@ body {
 .welcome-connect-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 8px;
+  padding: 12px 14px;
   border-radius: 12px;
   background: rgba(10, 17, 24, 0.72);
   border: 1px solid rgba(236, 232, 225, 0.09);
 }
 
-.welcome-connect-grid {
-  display: grid;
-  grid-template-columns: minmax(160px, 1.5fr) minmax(90px, 0.8fr) minmax(140px, 1fr) minmax(100px, 0.8fr);
-  gap: 10px;
-}
-
-.welcome-connect-actions {
+.welcome-search-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.welcome-search-input-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+}
+
+.welcome-search-icon {
+  position: absolute;
+  left: 13px;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.welcome-search-input {
+  width: 100%;
+  padding-left: 38px !important;
+  height: 40px;
+  font-size: 14px;
+}
+
+.welcome-search-row .btn {
+  height: 40px;
+  white-space: nowrap;
 }
 
 /* ==================== SERVER HENRIK STATUS & BYOK DETAILS ==================== */
@@ -6431,11 +6453,14 @@ body {
   .welcome-connect-card {
     padding: 12px;
   }
-  .welcome-connect-actions {
+  .welcome-search-row {
     flex-direction: column;
     align-items: stretch;
   }
-  .welcome-connect-actions .btn {
+  .welcome-search-input-wrap {
+    flex: 1 1 auto;
+  }
+  .welcome-search-row .btn {
     width: 100%;
     justify-content: center;
   }

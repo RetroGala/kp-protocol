@@ -63,6 +63,18 @@ function makeProfile(id, label, { settings = {}, matches = [], isDemoMode = fals
   };
 }
 
+function detectInitialLang() {
+  try {
+    const langs =
+      Array.isArray(navigator?.languages) && navigator.languages.length
+        ? navigator.languages
+        : [navigator?.language || ''];
+    return langs.some((l) => String(l || '').toLowerCase().startsWith('tr')) ? 'tr' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
 export function loadRootState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -114,7 +126,7 @@ export function loadRootState() {
           s.riotName && s.riotTag ? `${s.riotName}#${s.riotTag}` : 'Main Account';
         const migrated = {
           version: 2,
-          lang: 'en',
+          lang: detectInitialLang(),
           sharedApiKey: s.apiKey || '',
           activeProfileId: 'prof_main',
           profiles: [
@@ -134,13 +146,14 @@ export function loadRootState() {
   }
 
   // First launch: load rich demo data
+  const initialLang = detectInitialLang();
   const initial = {
     version: 2,
-    lang: 'en',
+    lang: initialLang,
     sharedApiKey: '',
     activeProfileId: 'prof_main',
     profiles: [
-      makeProfile('prof_main', 'Main Account', {
+      makeProfile('prof_main', initialLang === 'tr' ? 'Ana Hesap' : 'Main Account', {
         settings: { ...DEFAULT_SETTINGS },
         matches: createDemoMatches(),
         isDemoMode: true,

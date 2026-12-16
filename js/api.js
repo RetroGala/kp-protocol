@@ -559,19 +559,58 @@ export async function syncFromHenrikApi({
 
   const nameEnc = encodeURIComponent(riotName.trim());
   const tagEnc = encodeURIComponent(riotTag.trim().replace(/^#/, ''));
-  const regEnc = encodeURIComponent(region || 'eu');
+  let resolvedRegion = String(region || '').trim().toLowerCase();
+  let accountPuuid = null;
   const platEnc = encodeURIComponent(platform || 'pc');
+
+  // Auto-detect region via /valorant/v1/account/{name}/{tag} when region is unset or 'auto'
+  if (!resolvedRegion || resolvedRegion === 'auto') {
+    onProgress?.(trEn('Hesap ve bölge bulunuyor...', 'Finding account & region...'));
+    const accResp = await henrikFetch(`/valorant/v1/account/${nameEnc}/${tagEnc}`, apiKey, {
+      allowServerKey,
+    });
+    const detected = String(accResp?.data?.region || '').trim().toLowerCase();
+    resolvedRegion = detected || 'eu';
+    accountPuuid = accResp?.data?.puuid || null;
+  }
+
+  let regEnc = encodeURIComponent(resolvedRegion);
 
   // 1. Fetch current MMR + live MMR History (~20 newest games) in parallel (2 requests)
   onProgress?.(
     trEn('Mevcut rank ve son maçlar çekiliyor...', 'Fetching current rank & recent matches...')
   );
-  const [mmrResp, historyResp] = await Promise.all([
-    henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
-    henrikFetch(`/valorant/v1/mmr-history/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
-  ]);
+  let mmrResp;
+  let historyResp;
+  try {
+    [mmrResp, historyResp] = await Promise.all([
+      henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
+      henrikFetch(`/valorant/v1/mmr-history/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
+    ]);
+  } catch (err) {
+    // If region was manually set to the wrong shard (404), auto-detect once via v1/account
+    if (err?.status === 404 && !accountPuuid) {
+      const accResp = await henrikFetch(`/valorant/v1/account/${nameEnc}/${tagEnc}`, apiKey, {
+        allowServerKey,
+      });
+      const detected = String(accResp?.data?.region || '').trim().toLowerCase();
+      if (detected && detected !== resolvedRegion) {
+        resolvedRegion = detected;
+        regEnc = encodeURIComponent(resolvedRegion);
+        accountPuuid = accResp?.data?.puuid || null;
+        [mmrResp, historyResp] = await Promise.all([
+          henrikFetch(`/valorant/v2/mmr/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
+          henrikFetch(`/valorant/v1/mmr-history/${regEnc}/${nameEnc}/${tagEnc}`, apiKey, { allowServerKey }),
+        ]);
+      } else {
+        throw err;
+      }
+    } else {
+      throw err;
+    }
+  }
 
-  const puuid = mmrResp?.data?.puuid || null;
+  const puuid = mmrResp?.data?.puuid || accountPuuid || null;
   const liveHistoryList = Array.isArray(historyResp?.data) ? historyResp.data : [];
   const hasNewLiveMatches = liveHistoryList.some((item) => {
     const mid = item?.match_id || item?.matches_id;
@@ -819,6 +858,7 @@ export async function syncFromHenrikApi({
 
   return {
     puuid,
+    region: resolvedRegion,
     currentRankId,
     currentKp,
     matches: syncedMatches,
