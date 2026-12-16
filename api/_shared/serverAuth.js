@@ -371,13 +371,20 @@ export async function computeAndBuildServerSnapshot({
     fetchHenrikJson(`/valorant/v1/mmr-history/${regEnc}/${nameEnc}/${tagEnc}`, userHenrikKey),
   ]);
 
-  // Best-effort archive & recent match details
-  const [storedRes, liveMatchesRes] = await Promise.allSettled([
+  const puuid = mmrResp?.data?.puuid || existingSnap?.verified_puuid || null;
+
+  // Best-effort archive & full match details (stored-matches gives agent/KDA/season for up to 100 games)
+  const [storedRes, storedMatchesRes, liveMatchesRes] = await Promise.allSettled([
     fetchHenrikJson(`/valorant/v1/stored-mmr-history/${regEnc}/${nameEnc}/${tagEnc}?page=1&size=100`, userHenrikKey),
+    puuid
+      ? fetchHenrikJson(
+          `/valorant/v1/by-puuid/stored-matches/${regEnc}/${encodeURIComponent(puuid)}?mode=competitive&size=100`,
+          userHenrikKey
+        )
+      : Promise.resolve({ data: [] }),
     fetchHenrikJson(`/valorant/v3/matches/${regEnc}/${nameEnc}/${tagEnc}?mode=competitive&size=10`, userHenrikKey),
   ]);
 
-  const puuid = mmrResp?.data?.puuid || existingSnap?.verified_puuid || null;
   const currentData = mmrResp?.data?.current_data || mmrResp?.data || {};
   const currentRankId = Number(currentData.currenttier) || existingSnap?.current_rank_id || 19;
   const currentKp =
@@ -391,8 +398,24 @@ export async function computeAndBuildServerSnapshot({
       ? storedRes.value.data
       : [];
 
-  // Map recent agents by match_id from v3/matches
-  const agentByMatchId = new Map();
+  // Map agent, KDA, map & season by match_id from stored-matches + live v3/matches
+  const detailsByMatchId = new Map();
+  if (storedMatchesRes.status === 'fulfilled' && Array.isArray(storedMatchesRes.value?.data)) {
+    for (const item of storedMatchesRes.value.data) {
+      const mid = item?.meta?.id;
+      if (!mid) continue;
+      const stats = item?.stats || {};
+      const rawAgent = stats.character ?? stats.agent;
+      const agent = typeof rawAgent === 'string' ? rawAgent : rawAgent?.name || '';
+      const kda =
+        typeof stats.kills === 'number'
+          ? `${stats.kills}/${stats.deaths ?? 0}/${stats.assists ?? 0}`
+          : '';
+      const map = typeof item?.meta?.map === 'string' ? item.meta.map : item?.meta?.map?.name || '';
+      const season = item?.meta?.season?.short || '';
+      detailsByMatchId.set(mid, { agent, kda, map, season });
+    }
+  }
   if (liveMatchesRes.status === 'fulfilled' && Array.isArray(liveMatchesRes.value?.data)) {
     const lcName = cleanName.toLowerCase();
     const lcTag = cleanTag.toLowerCase();
@@ -406,7 +429,20 @@ export async function computeAndBuildServerSnapshot({
           (p?.name?.toLowerCase() === lcName && p?.tag?.toLowerCase() === lcTag)
       );
       const agent = me?.character || (typeof me?.agent === 'string' ? me.agent : me?.agent?.name) || '';
-      if (agent) agentByMatchId.set(mid, agent);
+      const stats = me?.stats || {};
+      const kda =
+        typeof stats.kills === 'number'
+          ? `${stats.kills}/${stats.deaths ?? 0}/${stats.assists ?? 0}`
+          : '';
+      const map = typeof m?.metadata?.map === 'string' ? m.metadata.map : m?.metadata?.map?.name || '';
+      const season = m?.metadata?.season_short || m?.metadata?.season?.short || '';
+      const prev = detailsByMatchId.get(mid) || {};
+      detailsByMatchId.set(mid, {
+        agent: agent || prev.agent || '',
+        kda: kda || prev.kda || '',
+        map: map || prev.map || '',
+        season: season || prev.season || '',
+      });
     }
   }
 
@@ -418,13 +454,18 @@ export async function computeAndBuildServerSnapshot({
       if (seenIds.has(mid)) continue;
       seenIds.add(mid);
     }
-    const kp = Number(raw?.last_change ?? raw?.mmr_change_to_last_game ?? raw?.rr_change ?? 0);
-    const map = typeof raw?.map === 'string' ? raw.map : raw?.map?.name || '';
+    const kp = Number(
+      raw?.last_change ?? raw?.last_mmr_change ?? raw?.mmr_change_to_last_game ?? raw?.rr_change ?? 0
+    );
+    const det = (mid && detailsByMatchId.get(mid)) || {};
+    const map = det.map || (typeof raw?.map === 'string' ? raw.map : raw?.map?.name || '');
     const dt = parseEntryDate(raw);
     const dateKey = toLocalDateKey(dt, offsetMin);
     const result = kp > 0 ? 'win' : kp < 0 ? 'loss' : 'draw';
-    const agent = (mid && agentByMatchId.get(mid)) || '';
-    matches.push({ matchId: mid, date: dateKey, kp, map, agent, result });
+    const agent = det.agent || '';
+    const kda = det.kda || '';
+    const season = det.season || raw?.season?.short || raw?.season_id || '';
+    matches.push({ matchId: mid, date: dateKey, kp, map, agent, kda, season, result });
   }
 
   const byDate = new Map();
