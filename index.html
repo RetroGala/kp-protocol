@@ -114,9 +114,11 @@
 
       <form id="quickConnectForm" class="welcome-connect-card">
         <div class="welcome-search-row">
-          <div class="welcome-search-input-wrap">
+          <div class="welcome-riot-combo">
             <span class="icon-slot welcome-search-icon" data-icon="search"></span>
-            <input type="text" id="quickRiotName" class="input input-rounded welcome-search-input" data-i18n-placeholder="phQuickRiotName" placeholder="Riot ID#TAG (örn. TenZ#4821)" autocomplete="off" required />
+            <input type="text" id="quickRiotName" class="welcome-combo-name" data-i18n-placeholder="phQuickRiotName" placeholder="Riot ID (örn. TenZ)" autocomplete="off" required />
+            <span class="welcome-combo-hash" aria-hidden="true">#</span>
+            <input type="text" id="quickRiotTag" class="welcome-combo-tag" placeholder="4821" autocomplete="off" aria-label="Tag" />
           </div>
           <button type="submit" id="btnQuickStart" class="btn btn-primary btn-rounded">
             <span class="icon-slot" data-icon="sync"></span>
