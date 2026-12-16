@@ -64,15 +64,15 @@
       </nav>
 
       <div class="topbar-actions">
-        <button id="btnSync" class="btn btn-primary topbar-sync-btn" title="HenrikDev API ile son dereceli maçları çek">
-          <span class="sync-live-dot" id="autoSyncDot" hidden title="Arka plan otomatik kontrol aktif"></span>
+        <button id="btnSync" class="btn btn-primary topbar-sync-btn" data-i18n-title="btnSyncTitle" title="HenrikDev API ile son dereceli maçları çek">
+          <span class="sync-live-dot" id="autoSyncDot" hidden data-i18n-title="autoSyncDotTitle" title="Arka plan otomatik kontrol aktif"></span>
           <span class="icon-slot" data-icon="sync"></span>
           <span class="btn-label" data-i18n="btnSync">API Senkronize</span>
           <span class="sync-warn-badge" id="syncWarnBadge" hidden aria-live="polite">!</span>
         </button>
 
         <div class="profile-menu-wrap" id="profileMenuWrap">
-          <button type="button" id="profileMenuBtn" class="profile-pill-btn" aria-haspopup="true" aria-expanded="false" title="Account Profile (Main / Alt)">
+          <button type="button" id="profileMenuBtn" class="profile-pill-btn" aria-haspopup="true" aria-expanded="false" data-i18n-title="profileMenuBtnTitle" title="Account Profile (Main / Alt)">
             <span class="profile-pill-dot" id="profilePillDot"></span>
             <span class="profile-pill-name" id="profilePillName">Main Account</span>
             <span class="icon-slot profile-pill-chevron" data-icon="chevronDown"></span>
@@ -115,7 +115,7 @@
         <div class="welcome-connect-grid">
           <div class="form-group">
             <label class="form-label" for="quickRiotName">Riot ID</label>
-            <input type="text" id="quickRiotName" class="input input-rounded" placeholder="TenZ veya TenZ#TR1" autocomplete="off" required />
+            <input type="text" id="quickRiotName" class="input input-rounded" data-i18n-placeholder="phQuickRiotName" placeholder="TenZ veya TenZ#TR1" autocomplete="off" required />
           </div>
           <div class="form-group">
             <label class="form-label" for="quickRiotTag">#TAG</label>
@@ -530,14 +530,14 @@
       <form id="profileForm" class="modal-body">
         <div class="form-group">
           <label class="form-label" for="newProfName" data-i18n="lblProfileName">Profil Adı</label>
-          <input type="text" id="newProfName" class="input input-rounded" maxlength="30" required placeholder="örn. Alt Hesap, Smurf, Solo..." />
+          <input type="text" id="newProfName" class="input input-rounded" maxlength="30" required data-i18n-placeholder="phNewProfName" placeholder="örn. Alt Hesap, Smurf, Solo..." />
           <div class="preset-row-wrap">
             <span class="form-hint" data-i18n="quickPresetsLabel">Hızlı İsim Önerileri</span>
             <div class="tag-chips-row" id="newProfPresets">
-              <button type="button" class="tag-chip" data-prof-preset="Alt Hesap">Alt Hesap</button>
+              <button type="button" class="tag-chip" data-prof-preset="Alt Hesap" data-i18n="presetAlt">Alt Hesap</button>
               <button type="button" class="tag-chip" data-prof-preset="Smurf">Smurf</button>
               <button type="button" class="tag-chip" data-prof-preset="Solo Grind">Solo Grind</button>
-              <button type="button" class="tag-chip" data-prof-preset="Duo Hesap">Duo Hesap</button>
+              <button type="button" class="tag-chip" data-prof-preset="Duo Hesap" data-i18n="presetDuo">Duo Hesap</button>
             </div>
           </div>
         </div>
@@ -549,12 +549,12 @@
 
         <div class="form-row-2">
           <div class="form-group">
-            <label class="form-label" for="newProfRiotName">Riot ID (İsteğe Bağlı)</label>
-            <input type="text" id="newProfRiotName" class="input input-rounded" placeholder="örn. Player" />
+            <label class="form-label" for="newProfRiotName" data-i18n="lblRiotIdOptional">Riot ID (İsteğe Bağlı)</label>
+            <input type="text" id="newProfRiotName" class="input input-rounded" data-i18n-placeholder="phRiotName" placeholder="örn. Oyuncu" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="newProfRiotTag">Etiket (#Tag)</label>
-            <input type="text" id="newProfRiotTag" class="input input-rounded" placeholder="örn. TR1" />
+            <label class="form-label" for="newProfRiotTag" data-i18n="lblRiotTagOptional">Etiket (#Tag)</label>
+            <input type="text" id="newProfRiotTag" class="input input-rounded" data-i18n-placeholder="phRiotTag" placeholder="örn. TR1" />
           </div>
         </div>
 

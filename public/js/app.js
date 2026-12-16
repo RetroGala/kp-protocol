@@ -1142,12 +1142,18 @@ function closeCustomSelectPopovers(exceptId = null) {
 function populateSelects() {
   const regionSelect = document.getElementById('setRegion');
   const quickRegionSelect = document.getElementById('quickRegion');
+  const prevSetRegion = regionSelect?.value || activeProfile()?.settings?.region || 'eu';
+  const prevQuickRegion = quickRegionSelect?.value || activeProfile()?.settings?.region || 'eu';
   const isEn = getLang() === 'en';
   const regionHtml = REGIONS.map(
     (r) => `<option value="${r.id}">${isEn ? r.labelEn : r.label}</option>`
   ).join('');
   regionSelect.innerHTML = regionHtml;
-  if (quickRegionSelect) quickRegionSelect.innerHTML = regionHtml;
+  regionSelect.value = prevSetRegion;
+  if (quickRegionSelect) {
+    quickRegionSelect.innerHTML = regionHtml;
+    quickRegionSelect.value = prevQuickRegion;
+  }
   syncAllCustomSelects();
 }
 
@@ -2220,6 +2226,7 @@ function bindEvents() {
     rootState.lang = next;
     setLang(next);
     populateSelects();
+    renderTagChipsPicker();
     persistAndRender();
   });
 
@@ -2349,7 +2356,7 @@ function bindEvents() {
     const chip = e.target.closest('[data-prof-preset]');
     if (!chip) return;
     const input = document.getElementById('newProfName');
-    input.value = chip.dataset.profPreset;
+    input.value = chip.textContent.trim();
     input.focus();
   });
 
@@ -2713,7 +2720,7 @@ function bindEvents() {
       await pushCloudState(user.id, rootState, { forceFull: true });
       showToast(isTr ? 'Veriler Supabase bulutuna kaydedildi!' : 'Saved to Supabase Cloud!', 'success');
     } catch (err) {
-      showToast(err?.message || 'Bulut kaydı başarısız.', 'error');
+      showToast(err?.message || t('cloudSaveErr'), 'error');
     }
   });
 
@@ -2733,7 +2740,7 @@ function bindEvents() {
       renderAll();
       showToast(isTr ? 'Bulut oturumundan çıkış yapıldı.' : 'Signed out of Supabase Cloud.', 'info');
     } catch (err) {
-      showToast(err?.message || 'Çıkış yapılamadı.', 'error');
+      showToast(err?.message || t('cloudSignOutErr'), 'error');
     }
   });
 
