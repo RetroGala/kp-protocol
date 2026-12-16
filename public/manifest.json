@@ -1,7 +1,7 @@
 {
-  "name": "KP // PROTOCOL — Valorant Günlük KP Takipçisi",
-  "short_name": "KP Protocol",
-  "description": "Valorant günlük +25 KP hedefi, takvim takibi, mental koruması ve harita/ajan analitiği.",
+  "name": "PROTOCOL // RR — Valorant Daily RR Tracker",
+  "short_name": "Protocol RR",
+  "description": "Valorant daily +25 RR goal, calendar discipline, Tilt Guard, and Map/Agent analytics.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0B1219",

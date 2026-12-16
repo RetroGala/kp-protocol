@@ -226,7 +226,7 @@ async function postDiscordEmbed(webhookUrl, embed) {
       'User-Agent': 'ValKPTracker-BgSync/1.0',
     },
     body: JSON.stringify({
-      username: 'KP // PROTOCOL',
+      username: 'PROTOCOL // RR',
       embeds: [embed],
     }),
   });
@@ -352,8 +352,8 @@ function buildBackgroundDiscordEmbed({
     fields,
     footer: {
       text: isEn
-        ? 'KP // PROTOCOL • Background Cloud Auto-Check'
-        : 'KP // PROTOCOL • Bulut Arka Plan Otomatik Kontrol',
+        ? 'PROTOCOL // RR • Background Cloud Auto-Check'
+        : 'PROTOCOL // RR • Bulut Arka Plan Otomatik Kontrol',
     },
     timestamp: new Date().toISOString(),
   };

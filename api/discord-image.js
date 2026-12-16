@@ -43,7 +43,7 @@ export default async function handler(req, res) {
   const form = new FormData();
   form.append(
     'payload_json',
-    JSON.stringify({ username: 'KP // PROTOCOL', content: String(body.content || ''), attachments: [{ id: 0, filename }] })
+    JSON.stringify({ username: 'PROTOCOL // RR', content: String(body.content || ''), attachments: [{ id: 0, filename }] })
   );
   form.append('files[0]', new Blob([imgBuf], { type: 'image/png' }), filename);
 

@@ -1,4 +1,4 @@
-// Smart Magnetic Cursor (Alternatif D3) for KP // PROTOCOL.
+// Smart Magnetic Cursor (Alternatif D3) for PROTOCOL // RR.
 // Zero-lag native center dot (via CSS) + GPU-composited magnetic target outline
 // that snaps its corner radius immediately on hover (zero round-corner lag).
 

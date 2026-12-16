@@ -116,12 +116,12 @@ export async function buildShareCard({
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '800 26px "Barlow Condensed", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('KP', 92, 99);
+  ctx.fillText('RR', 92, 99);
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ECE8E1';
   ctx.font = '800 34px "Barlow Condensed", sans-serif';
-  ctx.fillText('KP // PROTOCOL', 138, 88);
+  ctx.fillText('PROTOCOL // RR', 138, 88);
 
   ctx.fillStyle = '#98A8BD';
   ctx.font = '600 16px Inter, sans-serif';
@@ -130,7 +130,7 @@ export async function buildShareCard({
   const playerBadge =
     settings.riotName && settings.riotTag
       ? `${settings.riotName}#${settings.riotTag}`
-      : profile.label || 'KP Player';
+      : profile.label || 'RR Player';
 
   ctx.font = '700 18px Inter, sans-serif';
   const badgeW = Math.max(180, ctx.measureText(playerBadge).width + 44);
@@ -333,7 +333,7 @@ export async function buildShareCard({
   ctx.textAlign = 'left';
   ctx.fillStyle = '#66788E';
   ctx.font = '600 13px Inter, sans-serif';
-  ctx.fillText(`KP // PROTOCOL • VALORANT DAILY ${getKpUnit()} & RANK TRACKER`, 64, height - 46);
+  ctx.fillText(`PROTOCOL // RR • VALORANT DAILY ${getKpUnit()} & RANK TRACKER`, 64, height - 46);
 
   ctx.textAlign = 'right';
   ctx.fillText(`${getRankLabel(rank)} (${settings.currentKp} ${getKpUnit()})`, width - 64, height - 46);
