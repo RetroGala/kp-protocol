@@ -489,25 +489,72 @@ export async function computeAndBuildServerSnapshot({
     });
   }
 
-  // Best map & best agent
+  // Best map & best agent — aligned 1:1 with Analytics (newest season + Bayesian perfScore)
+  const normSeason = (raw) => {
+    const s = String(raw || '').trim().toUpperCase();
+    const em = s.match(/^E(\d+)A(\d+)$/);
+    if (em && Number(em[1]) >= 10) return `V${15 + Number(em[1])}A${Number(em[2])}`;
+    return s;
+  };
+  const seasonScore = (s) => {
+    const vm = s.match(/^V(\d+)A(\d+)$/);
+    if (vm) return (2000 + Number(vm[1])) * 100 + Number(vm[2]);
+    const em = s.match(/^E(\d+)A(\d+)$/);
+    if (em) return (1000 + Number(em[1])) * 100 + Number(em[2]);
+    return 0;
+  };
+  const seasonSet = new Set(matches.map((m) => normSeason(m.season)).filter(Boolean));
+  const newestSeason = Array.from(seasonSet).sort((a, b) => seasonScore(b) - seasonScore(a))[0] || '';
+  const statsPool = newestSeason
+    ? matches.filter((m) => normSeason(m.season) === newestSeason)
+    : matches;
+
+  const parseKda = (raw) => {
+    const mm = String(raw || '').trim().match(/^(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)$/);
+    return mm ? { k: Number(mm[1]) || 0, d: Number(mm[2]) || 0, a: Number(mm[3]) || 0 } : null;
+  };
+  const addAcc = (acc, name, m, kda) => {
+    const cur = acc.get(name) || { name, matches: 0, wins: 0, losses: 0, netKp: 0, kills: 0, deaths: 0, kdaMatches: 0 };
+    cur.matches += 1;
+    if (m.result === 'win') cur.wins += 1;
+    else if (m.result === 'loss') cur.losses += 1;
+    cur.netKp += Number(m.kp) || 0;
+    if (kda) {
+      cur.kills += kda.k;
+      cur.deaths += kda.d;
+      cur.kdaMatches += 1;
+    }
+    acc.set(name, cur);
+  };
   const mapAcc = new Map();
   const agentAcc = new Map();
-  for (const m of matches) {
-    if (m.map && m.map !== 'Bilinmiyor') {
-      const cur = mapAcc.get(m.map) || { name: m.map, netKp: 0, n: 0 };
-      cur.netKp += m.kp;
-      cur.n += 1;
-      mapAcc.set(m.map, cur);
-    }
-    if (m.agent && m.agent !== 'Bilinmiyor') {
-      const cur = agentAcc.get(m.agent) || { name: m.agent, netKp: 0, n: 0 };
-      cur.netKp += m.kp;
-      cur.n += 1;
-      agentAcc.set(m.agent, cur);
-    }
+  for (const m of statsPool) {
+    const kda = parseKda(m.kda);
+    if (m.map && m.map !== 'Bilinmiyor' && m.map !== 'Unknown') addAcc(mapAcc, m.map, m, kda);
+    if (m.agent && m.agent !== 'Bilinmiyor' && m.agent !== 'Unknown') addAcc(agentAcc, m.agent, m, kda);
   }
-  const bestMap = Array.from(mapAcc.values()).sort((a, b) => b.netKp - a.netKp || b.n - a.n)[0]?.name || '';
-  const bestAgent = Array.from(agentAcc.values()).sort((a, b) => b.netKp - a.netKp || b.n - a.n)[0]?.name || '';
+  const rankBest = (acc) => {
+    const scored = Array.from(acc.values())
+      .map((item) => {
+        const winrate = item.wins + item.losses > 0 ? Math.round((item.wins / (item.wins + item.losses)) * 100) : 0;
+        const avgKp = item.matches > 0 ? Math.round((item.netKp / item.matches) * 10) / 10 : 0;
+        const conf = item.matches / (item.matches + 8);
+        const kdRatio =
+          item.kdaMatches > 0
+            ? item.deaths > 0
+              ? Math.round((item.kills / item.deaths) * 100) / 100
+              : item.kills
+            : null;
+        const kdBonus = kdRatio !== null ? (kdRatio - 1.0) * 8 : 0;
+        const perfScore = Math.round(conf * (avgKp + (winrate - 50) * 0.15 + kdBonus) * 100) / 100;
+        return { ...item, winrate, perfScore };
+      })
+      .sort((a, b) => b.perfScore - a.perfScore || b.netKp - a.netKp || b.winrate - a.winrate || b.matches - a.matches);
+    const pos = scored.filter((x) => x.netKp > 0);
+    return (pos.length > 0 ? pos : scored)[0]?.name || '';
+  };
+  const bestMap = rankBest(mapAcc);
+  const bestAgent = rankBest(agentAcc);
 
   // Challenge badges & streaks anchored strictly >= effectiveStartDate
   const effectiveStartDate =

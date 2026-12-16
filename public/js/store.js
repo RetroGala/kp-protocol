@@ -1351,7 +1351,12 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
     ruleHistory: s.ruleHistory,
     challengeStartDate: s.challengeStartDate,
   });
-  const mapAgent = computeMapAndAgentStats(realMatches);
+  const { recentSeasons, filteredMatches: recentSeasonMatches } = filterMatchesToRecentSeasons(realMatches, 2);
+  const newestSeason = recentSeasons[0] || '';
+  const statsPool = newestSeason
+    ? recentSeasonMatches.filter((m) => getMatchSeason(m) === newestSeason)
+    : recentSeasonMatches;
+  const mapAgent = computeMapAndAgentStats(statsPool);
 
   const recentDays = [];
   for (let i = 29; i >= 0; i--) {
