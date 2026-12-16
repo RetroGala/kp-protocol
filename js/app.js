@@ -2705,7 +2705,8 @@ function bindEvents() {
     if (contactInput && !contactInput.value && prof?.settings?.riotName && prof?.settings?.riotTag) {
       contactInput.value = `${prof.settings.riotName}#${prof.settings.riotTag}`;
     }
-    openModal('feedbackModal');
+    const feedbackModal = document.getElementById('feedbackModal');
+    if (feedbackModal) feedbackModal.hidden = false;
     setTimeout(() => document.getElementById('feedbackMessage')?.focus(), 60);
   });
 
