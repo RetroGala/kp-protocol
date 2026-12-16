@@ -956,7 +956,10 @@ function renderAll() {
   }
 
   if (pubSection) pubSection.hidden = true;
-  const showHeroBar = currentView !== 'analytics' && currentView !== 'guide';
+  const isUnconnectedEmpty =
+    !profile?.settings?.riotName && (!profile?.matches || profile.matches.length === 0);
+  const showHeroBar =
+    currentView !== 'analytics' && currentView !== 'guide' && !isUnconnectedEmpty;
   kpiSection.hidden = !showHeroBar;
 
   renderWelcomeHero(profile);
@@ -970,7 +973,7 @@ function renderAll() {
   if (showHeroBar) renderKpiStrip(profile, viewYear, viewMonth);
 
   if (targetStrip) {
-    const showTargetStrip = currentView === 'calendar';
+    const showTargetStrip = currentView === 'calendar' && !isUnconnectedEmpty;
     targetStrip.hidden = !showTargetStrip;
     if (showTargetStrip) renderTargetRankPlanner(profile);
   }
