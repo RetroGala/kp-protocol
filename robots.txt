@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://protocolrr.com/
+Sitemap: https://protocolrr.com/sitemap.xml
