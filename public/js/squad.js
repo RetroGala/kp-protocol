@@ -21,7 +21,7 @@ function fmtSigned(num) {
 }
 
 function getBaseShareUrl() {
-  if (typeof window === 'undefined') return 'https://kp-protocol.vercel.app';
+  if (typeof window === 'undefined') return 'https://protocolrr.com';
   return `${window.location.origin}${window.location.pathname}`;
 }
 
