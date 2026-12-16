@@ -2687,6 +2687,77 @@ function bindEvents() {
       closeModal('profileModal');
       closeModal('authModal');
       closeModal('shareModal');
+      closeModal('feedbackModal');
+    }
+  });
+
+  // Feedback modal wiring
+  let feedbackCategory = 'idea';
+  document.getElementById('btnOpenFeedback')?.addEventListener('click', () => {
+    const form = document.getElementById('feedbackForm');
+    if (form) form.reset();
+    feedbackCategory = 'idea';
+    document.querySelectorAll('#feedbackCategoryChips [data-feedback-cat]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.feedbackCat === 'idea');
+    });
+    const prof = activeProfile();
+    const contactInput = document.getElementById('feedbackContact');
+    if (contactInput && !contactInput.value && prof?.settings?.riotName && prof?.settings?.riotTag) {
+      contactInput.value = `${prof.settings.riotName}#${prof.settings.riotTag}`;
+    }
+    openModal('feedbackModal');
+    setTimeout(() => document.getElementById('feedbackMessage')?.focus(), 60);
+  });
+
+  document.getElementById('feedbackCategoryChips')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-feedback-cat]');
+    if (!chip) return;
+    feedbackCategory = chip.dataset.feedbackCat || 'idea';
+    document.querySelectorAll('#feedbackCategoryChips [data-feedback-cat]').forEach((btn) => {
+      btn.classList.toggle('active', btn === chip);
+    });
+  });
+
+  document.getElementById('feedbackForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById('feedbackMessage');
+    const contactEl = document.getElementById('feedbackContact');
+    const trapEl = document.getElementById('feedbackWebsite');
+    const submitBtn = document.getElementById('btnSubmitFeedback');
+    const submitLabel = submitBtn?.querySelector('[data-i18n="btnFeedbackSend"]');
+    const message = String(msgEl?.value || '').trim();
+    if (message.length < 5) {
+      showToast(t('feedbackShortToast'), 'warn');
+      msgEl?.focus();
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (submitLabel) submitLabel.textContent = t('feedbackSending');
+    try {
+      const resp = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: feedbackCategory,
+          message,
+          contact: String(contactEl?.value || '').trim(),
+          website: String(trapEl?.value || ''),
+          lang: getLang(),
+          view: currentView,
+        }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(json.error || t('feedbackErrToast'));
+      }
+      closeModal('feedbackModal');
+      showToast(t('feedbackSentToast'), 'success');
+    } catch (err) {
+      showToast(err?.message || t('feedbackErrToast'), 'error');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+      if (submitLabel) submitLabel.textContent = t('btnFeedbackSend');
     }
   });
 

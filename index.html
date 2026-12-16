@@ -314,6 +314,12 @@
 
   <footer class="site-footer" role="contentinfo">
     <div class="site-footer-inner">
+      <div class="site-footer-actions">
+        <button type="button" id="btnOpenFeedback" class="btn btn-xs btn-secondary btn-rounded footer-feedback-btn">
+          <span class="icon-slot" data-icon="send"></span>
+          <span data-i18n="btnFeedback">Geri Bildirim</span>
+        </button>
+      </div>
       <p class="site-footer-legal" data-i18n="footerRiotDisclaimer">PROTOCOL // RR, Riot Games tarafından desteklenmez; Riot Games veya Valorant'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.'in ticari markalarıdır.</p>
     </div>
   </footer>
@@ -671,6 +677,47 @@
       <div class="modal-body share-preview-wrap">
         <img id="sharePreviewImg" class="share-preview-img" alt="PROTOCOL // RR performance card" hidden />
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: User Feedback -->
+  <div id="feedbackModal" class="modal-backdrop" hidden>
+    <div class="modal modal-rounded" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="feedbackModalTitle" class="modal-title" data-i18n="feedbackTitle">Geri Bildirim Gönder</h3>
+          <p class="modal-sub" data-i18n="feedbackSub">Hata, öneri veya fikrini doğrudan geliştiriciye ilet.</p>
+        </div>
+        <button class="btn btn-icon-sm btn-rounded-sm modal-close" data-close="feedbackModal" aria-label="Close">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <form id="feedbackForm" class="modal-body">
+        <input type="text" id="feedbackWebsite" name="website" class="feedback-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <div class="form-group">
+          <label class="form-label" data-i18n="feedbackCatLabel">Konu</label>
+          <div class="tag-chips-row" id="feedbackCategoryChips">
+            <button type="button" class="tag-chip active" data-feedback-cat="idea" data-i18n="feedbackCatIdea">Öneri</button>
+            <button type="button" class="tag-chip" data-feedback-cat="bug" data-i18n="feedbackCatBug">Hata</button>
+            <button type="button" class="tag-chip" data-feedback-cat="other" data-i18n="feedbackCatOther">Diğer</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="feedbackMessage" data-i18n="feedbackMsgLabel">Mesajın</label>
+          <textarea id="feedbackMessage" class="input input-rounded feedback-textarea" rows="4" minlength="5" maxlength="1000" required data-i18n-placeholder="feedbackMsgPlaceholder" placeholder="Gördüğün bir hata veya eklenmesini istediğin bir özellik..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="feedbackContact" data-i18n="feedbackContactLabel">Discord / Riot ID (İsteğe Bağlı)</label>
+          <input type="text" id="feedbackContact" class="input input-rounded" maxlength="80" data-i18n-placeholder="feedbackContactPlaceholder" placeholder="örn. kullanici veya TenZ#4821" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-rounded" data-close="feedbackModal" data-i18n="btnCancel">Vazgeç</button>
+          <button type="submit" id="btnSubmitFeedback" class="btn btn-primary btn-rounded">
+            <span class="icon-slot" style="width:14px;height:14px;" data-icon="send"></span>
+            <span data-i18n="btnFeedbackSend">Gönder</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
