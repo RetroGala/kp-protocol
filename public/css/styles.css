@@ -4792,27 +4792,66 @@ body {
   flex-wrap: wrap;
 }
 
-.welcome-search-input-wrap {
-  position: relative;
-  flex: 1 1 260px;
+.welcome-riot-combo {
+  flex: 1 1 290px;
   display: flex;
   align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  gap: 8px;
+  border-radius: 999px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-strong);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.welcome-riot-combo:focus-within {
+  border-color: var(--val-red);
+  box-shadow: 0 0 0 3px rgba(255, 70, 85, 0.14);
 }
 
 .welcome-search-icon {
-  position: absolute;
-  left: 13px;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   color: var(--text-muted);
+  flex-shrink: 0;
   pointer-events: none;
 }
 
-.welcome-search-input {
-  width: 100%;
-  padding-left: 38px !important;
-  height: 40px;
+.welcome-combo-name,
+.welcome-combo-tag {
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-body);
   font-size: 14px;
+  height: 100%;
+  min-width: 0;
+}
+
+.welcome-combo-name {
+  flex: 1 1 auto;
+}
+
+.welcome-combo-hash {
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 15px;
+  padding: 0 2px 0 6px;
+  border-left: 1px solid var(--border-strong);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.welcome-combo-tag {
+  width: 82px;
+  flex-shrink: 0;
+}
+
+.welcome-combo-name::placeholder,
+.welcome-combo-tag::placeholder {
+  color: var(--text-muted);
 }
 
 .welcome-search-row .btn {
@@ -6457,7 +6496,7 @@ body {
     flex-direction: column;
     align-items: stretch;
   }
-  .welcome-search-input-wrap {
+  .welcome-riot-combo {
     flex: 1 1 auto;
   }
   .welcome-search-row .btn {

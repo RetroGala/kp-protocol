@@ -2062,26 +2062,42 @@ function bindEvents() {
 
   quickForm?.addEventListener('input', () => setQuickErr(''));
 
+  // Smart UX: if user types or pastes "Name#TAG" into Riot ID box, auto-split into the Tag box
+  document.getElementById('quickRiotName')?.addEventListener('input', (e) => {
+    const val = String(e.target.value || '');
+    if (val.includes('#')) {
+      const idx = val.indexOf('#');
+      const namePart = val.slice(0, idx).trim();
+      const tagPart = val.slice(idx + 1).replace(/#/g, '').trim();
+      e.target.value = namePart;
+      const tagEl = document.getElementById('quickRiotTag');
+      if (tagEl) {
+        if (tagPart) tagEl.value = tagPart;
+        tagEl.focus();
+      }
+    }
+  });
+
   quickForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     setQuickErr('');
     const isTr = getLang() === 'tr';
     const nameInput = document.getElementById('quickRiotName');
-    const rawInput = String(nameInput?.value || '').trim();
-    let rName = '';
-    let rTag = '';
-    if (rawInput.includes('#')) {
-      const idx = rawInput.lastIndexOf('#');
-      rName = rawInput.slice(0, idx).trim();
-      rTag = rawInput.slice(idx + 1).trim();
+    const tagInput = document.getElementById('quickRiotTag');
+    let rName = String(nameInput?.value || '').trim();
+    let rTag = String(tagInput?.value || '').trim().replace(/^#/, '');
+    if (rName.includes('#') && !rTag) {
+      const idx = rName.lastIndexOf('#');
+      rTag = rName.slice(idx + 1).trim();
+      rName = rName.slice(0, idx).trim();
     }
     if (!rName || !rTag) {
       const msg = isTr
-        ? 'Riot ID ve #TAG birlikte gir (örn. TenZ#4821).'
-        : 'Enter your Riot ID#TAG (e.g. TenZ#4821).';
+        ? 'Riot ID ve Tag alanlarının ikisini de gir (örn. TenZ ve 4821).'
+        : 'Enter both your Riot ID and Tag (e.g. TenZ and 4821).';
       setQuickErr(msg);
       showToast(msg, 'warn');
-      nameInput?.focus();
+      (!rName ? nameInput : tagInput)?.focus();
       return;
     }
 
