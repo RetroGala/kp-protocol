@@ -846,7 +846,7 @@ export async function sendDiscordWebhook({ webhookUrl, embed }) {
   }
 
   const payload = {
-    username: 'KP // PROTOCOL',
+    username: 'PROTOCOL // RR',
     embeds: [embed],
   };
 
@@ -905,7 +905,7 @@ export async function sendDiscordImage({ webhookUrl, blob, filename, content = '
   form.append(
     'payload_json',
     JSON.stringify({
-      username: 'KP // PROTOCOL',
+      username: 'PROTOCOL // RR',
       content,
       attachments: [{ id: 0, filename }],
     })

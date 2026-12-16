@@ -492,7 +492,7 @@ const DICT = {
     squadEmptySub: 'Yukarıdan yeni bir ekip oluştur veya arkadaşının 6 haneli davet kodunu gir.',
     squadMembersCount: '{n} Üye',
     squadWeekGoalDays: '{n} hedef günü',
-    pubViewHeader: 'KP // PROTOCOL — Oyuncu Profili',
+    pubViewHeader: 'PROTOCOL // RR — Oyuncu Profili',
     btnExitPublic: 'Kendi KP Takibine Dön / Başla',
     pubViewNotFound: 'Herkese açık profil bulunamadı',
     pubViewNotFoundSub: 'Bu link devre dışı bırakılmış veya kullanıcı adını henüz yayınlamamış olabilir.',
@@ -545,8 +545,8 @@ const DICT = {
     verifyNotMatchedYet: 'Riot API\'de hâlâ önceki kartın görünüyor. Sadece menüden seçmek yetmez — Riot yeni kartı ancak bu kartla 1 kısa maç (Ölüm Kalım / Tam Gaz / Dereceli) tamamladığında işler.',
     btnFactoryReset: 'Önbelleği & Tarayıcı Verisini Sıfırla',
     factoryResetConfirm: 'Bu tarayıcıdaki tüm yerel ayarlar, kayıtlı API anahtarı, önbellek ve bulut oturumu temizlenecek (Supabase bulutundaki verilerin silinmez, tekrar giriş yapınca geri gelir). Devam edilsin mi?',
-    footerPrivacyNote: 'KP // PROTOCOL • 1 Yıllık Disiplin & Rank Planlayıcı • Kişisel API ve Discord ayarların yalnızca senin hesabına özeldir.',
-    footerRiotDisclaimer: 'KP // PROTOCOL, Riot Games tarafından desteklenmez; Riot Games veya Valorant\'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.\'in ticari markalarıdır.',
+    footerPrivacyNote: 'PROTOCOL // RR • 1 Yıllık Disiplin & Rank Planlayıcı • Kişisel API ve Discord ayarların yalnızca senin hesabına özeldir.',
+    footerRiotDisclaimer: 'PROTOCOL // RR, Riot Games tarafından desteklenmez; Riot Games veya Valorant\'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.\'in ticari markalarıdır.',
   },
 
   en: {
@@ -1016,7 +1016,7 @@ const DICT = {
     squadEmptySub: 'Create a new squad above or paste a friend\'s 6-character invite code.',
     squadMembersCount: '{n} Members',
     squadWeekGoalDays: '{n} goal days',
-    pubViewHeader: 'KP // PROTOCOL — Player Profile',
+    pubViewHeader: 'PROTOCOL // RR — Player Profile',
     btnExitPublic: 'Back to My Tracker / Start',
     pubViewNotFound: 'Public profile not found',
     pubViewNotFoundSub: 'This link may be disabled or the player has not published their snapshot yet.',
@@ -1070,8 +1070,8 @@ const DICT = {
     verifyNotMatchedYet: 'Riot API still shows your previous card. Equipping in the menu alone is not flushed by Riot until you finish 1 quick match (Deathmatch / Swiftplay / Ranked) with this card.',
     btnFactoryReset: 'Reset Cache & Browser Data',
     factoryResetConfirm: 'This will clear local settings, saved API key, browser caches, and sign out on this device (your Supabase cloud data stays safe). Continue?',
-    footerPrivacyNote: 'KP // PROTOCOL • 1-Year Discipline & Rank Planner • Personal API keys and Discord webhooks stay scoped to your own account.',
-    footerRiotDisclaimer: 'KP // PROTOCOL isn\'t endorsed by Riot Games and doesn\'t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Valorant and Riot Games are trademarks or registered trademarks of Riot Games, Inc.',
+    footerPrivacyNote: 'PROTOCOL // RR • 1-Year Discipline & Rank Planner • Personal API keys and Discord webhooks stay scoped to your own account.',
+    footerRiotDisclaimer: 'PROTOCOL // RR isn\'t endorsed by Riot Games and doesn\'t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Valorant and Riot Games are trademarks or registered trademarks of Riot Games, Inc.',
   },
 };
 

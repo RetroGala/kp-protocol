@@ -6,10 +6,10 @@ import { ICONS } from './icons.js';
 function copyForLang(isTr, hasRiot) {
   if (isTr) {
     return {
-      heroBadge: 'KP // PROTOCOL',
+      heroBadge: 'PROTOCOL // RR',
       heroTitle: 'Mentalin bozulmadan istikrarlı rank çık.',
       heroSub:
-        'Tracker.gg sadece geçmişi gösterir — KP // PROTOCOL günlük hedef ve Stop-Loss disipliniyle kayıpları sınırlayıp tırmanışını ölçülebilir kılar.',
+        'Tracker.gg sadece geçmişi gösterir — PROTOCOL // RR günlük hedef ve Stop-Loss disipliniyle kayıpları sınırlayıp tırmanışını ölçülebilir kılar.',
       ctaPrimary: hasRiot ? 'Takvime Git' : 'Hemen Başla',
       ctaPrimaryAction: hasRiot ? 'go-calendar' : 'start-now',
       ctaPrimaryIcon: hasRiot ? 'calendar' : 'sync',
@@ -82,10 +82,10 @@ function copyForLang(isTr, hasRiot) {
   }
 
   return {
-    heroBadge: 'KP // PROTOCOL',
+    heroBadge: 'PROTOCOL // RR',
     heroTitle: 'Climb ranked steadily without tilting.',
     heroSub:
-      'Tracker.gg only shows the past — KP // PROTOCOL pairs daily goals with Stop-Loss discipline to protect your rank and track real progress.',
+      'Tracker.gg only shows the past — PROTOCOL // RR pairs daily goals with Stop-Loss discipline to protect your rank and track real progress.',
     ctaPrimary: hasRiot ? 'Open Calendar' : 'Get Started',
     ctaPrimaryAction: hasRiot ? 'go-calendar' : 'start-now',
     ctaPrimaryIcon: hasRiot ? 'calendar' : 'sync',

@@ -1365,7 +1365,7 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
     user?.user_metadata?.name ||
     (user?.email ? user.email.split('@')[0] : '') ||
     profile?.label ||
-    'KP Agent';
+    'RR Agent';
 
   const finalSlug = slug
     ? sanitizePublicSlug(slug, String(user?.id || '001').slice(0, 4))
@@ -1374,7 +1374,7 @@ export function buildPublicSnapshotPayload(profile, user, { slug = '', isPublic 
   return {
     user_id: user.id,
     slug: finalSlug,
-    display_name: String(displayNameRaw).trim().slice(0, 48) || 'KP Agent',
+    display_name: String(displayNameRaw).trim().slice(0, 48) || 'RR Agent',
     is_public: Boolean(isPublic),
     current_rank_id: Number(s.currentRankId) || 19,
     current_kp: Math.max(0, Number(s.currentKp) || 0),

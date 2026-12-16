@@ -275,7 +275,7 @@ function formatAuthError(err, isTr) {
   }
   if (code.includes('identity_already_exists') || msg.includes('already linked')) {
     return isTr
-      ? 'Bu Discord/Google hesabı zaten başka bir KP // PROTOCOL kullanıcısına bağlı. Çözüm: Çıkış yap → o boş hesaba gir → "Bu Bulut Hesabını Kalıcı Olarak Sil" de → ana hesabına dönüp yeniden "Bağla"ya bas.'
+      ? 'Bu Discord/Google hesabı zaten başka bir PROTOCOL // RR kullanıcısına bağlı. Çözüm: Çıkış yap → o boş hesaba gir → "Bu Bulut Hesabını Kalıcı Olarak Sil" de → ana hesabına dönüp yeniden "Bağla"ya bas.'
       : 'This Discord/Google account is already linked to another user. Fix: Sign out → sign into that extra account → click "Delete This Cloud Account Permanently" → return to your main account and link again.';
   }
   if (code.includes('single_identity_not_deletable') || msg.includes('at least one identity')) {
@@ -610,8 +610,8 @@ function formatVerifyError(err, isTr) {
   const msg = String(err?.message || '').toUpperCase();
   if (code.includes('PUUID_ALREADY_CLAIMED') || msg.includes('PUUID_ALREADY_CLAIMED')) {
     return isTr
-      ? 'Bu Valorant hesabı başka bir KP // PROTOCOL kullanıcısı tarafından zaten doğrulanmış.'
-      : 'This Valorant account is already verified by another KP // PROTOCOL user.';
+      ? 'Bu Valorant hesabı başka bir PROTOCOL // RR kullanıcısı tarafından zaten doğrulanmış.'
+      : 'This Valorant account is already verified by another PROTOCOL // RR user.';
   }
   if (code.includes('CHALLENGE_EXPIRED') || msg.includes('CHALLENGE_EXPIRED')) {
     return isTr
@@ -907,8 +907,8 @@ function renderAll() {
 
   document.title =
     activeLang === 'tr'
-      ? 'KP // PROTOCOL — Valorant Günlük KP Takipçisi'
-      : 'KP // PROTOCOL — Valorant Daily RR Tracker';
+      ? 'PROTOCOL // RR — Valorant Günlük KP Takipçisi'
+      : 'PROTOCOL // RR — Valorant Daily RR Tracker';
 
   const langLabel = document.getElementById('langToggleLabel');
   if (langLabel) {
@@ -1379,7 +1379,7 @@ function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } =
         : `${isWin ? '🟢' : '🔴'} Yeni Maç İşlendi (${mKp > 0 ? `+${mKp}` : mKp} KP)`,
       color: isWin ? 0x00e5a0 : 0xff4655,
       fields,
-      footer: { text: 'KP // PROTOCOL • Valorant Rank Tracker' },
+      footer: { text: 'PROTOCOL // RR • Valorant Rank Tracker' },
       timestamp: new Date().toISOString(),
     };
   }
@@ -1398,7 +1398,7 @@ function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } =
           : `📊 Günlük Valorant KP Özeti (${todayKey})`,
     color: goalReached ? 0x00e5a0 : stopLossHit || sum.netKp < 0 ? 0xff4655 : 0xffb800,
     fields,
-    footer: { text: 'KP // PROTOCOL • Valorant Rank Tracker' },
+    footer: { text: 'PROTOCOL // RR • Valorant Rank Tracker' },
     timestamp: new Date().toISOString(),
   };
 }
@@ -1426,8 +1426,8 @@ async function checkMilestonesAndNotify(
       profile.settings.lastNotifiedGoalDate = todayKey;
       new Notification(
         isEn
-          ? `KP // PROTOCOL — +${todayRule.dailyGoal} RR Goal Reached!`
-          : `KP // PROTOCOL — +${todayRule.dailyGoal} KP Hedefi Tamam!`,
+          ? `PROTOCOL // RR — +${todayRule.dailyGoal} RR Goal Reached!`
+          : `PROTOCOL // RR — +${todayRule.dailyGoal} KP Hedefi Tamam!`,
         {
           body: isEn
             ? `You hit your daily goal with net +${sum.netKp} RR today.`
@@ -1442,8 +1442,8 @@ async function checkMilestonesAndNotify(
       profile.settings.lastNotifiedStopLossDate = todayKey;
       new Notification(
         isEn
-          ? 'KP // PROTOCOL — Tilt Guard (Stop-Loss)'
-          : 'KP // PROTOCOL — Mental Koruması (Stop-Loss)',
+          ? 'PROTOCOL // RR — Tilt Guard (Stop-Loss)'
+          : 'PROTOCOL // RR — Mental Koruması (Stop-Loss)',
         {
           body: isEn
             ? `Today's net RR dropped to ${sum.netKp}. Take a break before queueing again.`
@@ -2507,7 +2507,7 @@ function bindEvents() {
     if (!shareCardData) return;
     try {
       const file = new File([shareCardData.blob], shareCardData.filename, { type: 'image/png' });
-      await navigator.share({ files: [file], title: 'KP // PROTOCOL' });
+      await navigator.share({ files: [file], title: 'PROTOCOL // RR' });
     } catch (err) {
       if (err?.name !== 'AbortError') {
         const isTr = getLang() === 'tr';
@@ -3309,7 +3309,7 @@ function bindEvents() {
 
     try {
       new Notification(
-        isTr ? 'KP // PROTOCOL — Deneme Bildirimi' : 'KP // PROTOCOL — Test Notification',
+        isTr ? 'PROTOCOL // RR — Deneme Bildirimi' : 'PROTOCOL // RR — Test Notification',
         {
           body: isTr
             ? `Bildirimler aktif! Günlük hedefin +${goal} KP, stop-loss limitin -${stopLoss} KP.`
