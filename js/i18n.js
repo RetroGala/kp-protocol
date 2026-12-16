@@ -217,6 +217,19 @@ const DICT = {
     btnResumeNow: 'Şimdi Devam Et',
     btnStop: 'Durdur',
     btnSyncTitle: 'HenrikDev API ile son dereceli maçları çek',
+    autoSyncDotTitle: 'Arka plan otomatik kontrol aktif',
+    profileMenuBtnTitle: 'Hesap Profili (Ana / Alt)',
+    defaultMainProfile: 'Ana Hesap',
+    phQuickRiotName: 'TenZ veya TenZ#TR1',
+    phNewProfName: 'örn. Alt Hesap, Smurf, Solo...',
+    presetAlt: 'Alt Hesap',
+    presetDuo: 'Duo Hesap',
+    lblRiotIdOptional: 'Riot ID (İsteğe Bağlı)',
+    lblRiotTagOptional: 'Etiket (#Tag)',
+    phRiotName: 'örn. Oyuncu',
+    phRiotTag: 'örn. TR1',
+    cloudSaveErr: 'Bulut kaydı başarısız.',
+    cloudSignOutErr: 'Çıkış yapılamadı.',
     syncWarnEnriching: 'Kalan {n} maçın detayı arka planda otomatik tamamlanıyor...',
     syncWarnRateLimit: 'API limiti nedeniyle kısa mola — {sec} sn sonra kalan {n} maç otomatik tamamlanacak',
     syncWarnCooldown: 'Kalan {n} maç {sec} sn sonra otomatik tamamlanacak',
@@ -734,6 +747,19 @@ const DICT = {
     btnResumeNow: 'Resume Now',
     btnStop: 'Stop',
     btnSyncTitle: 'Fetch latest ranked matches from HenrikDev API',
+    autoSyncDotTitle: 'Background auto-sync active',
+    profileMenuBtnTitle: 'Account Profile (Main / Alt)',
+    defaultMainProfile: 'Main Account',
+    phQuickRiotName: 'TenZ or TenZ#EUW',
+    phNewProfName: 'e.g. Alt Account, Smurf, Solo...',
+    presetAlt: 'Alt Account',
+    presetDuo: 'Duo Account',
+    lblRiotIdOptional: 'Riot ID (Optional)',
+    lblRiotTagOptional: 'Tag (#Tag)',
+    phRiotName: 'e.g. Player',
+    phRiotTag: 'e.g. EUW',
+    cloudSaveErr: 'Cloud save failed.',
+    cloudSignOutErr: 'Sign out failed.',
     syncWarnEnriching: 'Auto-completing {n} remaining match details in the background...',
     syncWarnRateLimit: 'API rate limit pause — {n} remaining matches auto-resuming in {sec}s',
     syncWarnCooldown: '{n} remaining matches auto-resuming in {sec}s',
@@ -1114,5 +1140,9 @@ export function applyStaticTranslations() {
 
   document.querySelectorAll('[data-i18n-tip]').forEach((el) => {
     el.setAttribute('data-tip', t(el.dataset.i18nTip));
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder));
   });
 }

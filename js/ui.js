@@ -93,13 +93,20 @@ export function hydrateStaticIcons() {
   });
 }
 
+function displayProfileLabel(label) {
+  const clean = String(label || '').trim();
+  if (clean === 'Main Account' || clean === 'Ana Hesap') return t('defaultMainProfile');
+  return clean;
+}
+
 function buildProfileRowHtml(p, rootState) {
   const rank = getRankById(p.settings?.currentRankId);
   const isActive = p.id === rootState.activeProfileId;
   const canDelete = rootState.profiles.length > 1;
   const hasRiot = p.settings?.riotName && p.settings?.riotTag;
   const riotStr = hasRiot ? `${p.settings.riotName}#${p.settings.riotTag}` : '';
-  const showRiotSub = riotStr && riotStr.toLowerCase() !== (p.label || '').toLowerCase();
+  const shownLabel = displayProfileLabel(p.label);
+  const showRiotSub = riotStr && riotStr.toLowerCase() !== shownLabel.toLowerCase();
 
   const subParts = [
     `${getRankLabel(rank)} (${p.settings?.currentKp ?? 0} ${getKpUnit()})`,
@@ -113,7 +120,7 @@ function buildProfileRowHtml(p, rootState) {
         <span class="profile-row-dot" style="background:${rank.color}; box-shadow:0 0 8px ${rank.color}66;"></span>
         <div class="profile-row-text">
           <div class="profile-row-title">
-            <span>${escapeHtml(p.label)}</span>
+            <span>${escapeHtml(shownLabel)}</span>
             ${isActive ? `<span class="profile-active-badge">${t('activeBadge')}</span>` : ''}
           </div>
           <div class="profile-row-sub">${escapeHtml(subParts.join(' • '))}</div>
@@ -137,7 +144,7 @@ export function renderProfileMenu(rootState) {
   const popover = document.getElementById('profilePopover');
 
   if (active && pillName) {
-    pillName.textContent = active.label;
+    pillName.textContent = displayProfileLabel(active.label);
   }
   if (active && pillDot) {
     const rank = getRankById(active.settings?.currentRankId);
