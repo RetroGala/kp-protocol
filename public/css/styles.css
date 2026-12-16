@@ -7707,8 +7707,8 @@ body {
 .roadmap-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #8B939C 0%, #F5B700 24%, #38BDF8 42%, #C084FC 58%, #22E58A 74%, #FF3B6B 88%, #FFF099 100%);
-  box-shadow: 0 0 12px rgba(255, 240, 153, 0.25);
+  background: linear-gradient(90deg, #059669 0%, #00E5A0 100%);
+  box-shadow: 0 0 10px rgba(0, 229, 160, 0.35);
   transition: width 0.35s ease;
 }
 
