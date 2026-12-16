@@ -7,9 +7,9 @@ function copyForLang(isTr, hasRiot) {
   if (isTr) {
     return {
       heroBadge: 'KP // PROTOCOL',
-      heroTitle: 'Mentalin bozulmadan her gün rank çık.',
+      heroTitle: 'Mentalin bozulmadan istikrarlı rank çık.',
       heroSub:
-        'Tracker.gg sadece geçmişi gösterir — KP // PROTOCOL seni günde +25 KP hedefiyle adım adım hedefine taşır.',
+        'Tracker.gg sadece geçmişi gösterir — KP // PROTOCOL günlük hedef ve Stop-Loss disipliniyle kayıpları sınırlayıp tırmanışını ölçülebilir kılar.',
       ctaPrimary: hasRiot ? 'Takvime Git' : 'Hemen Başla',
       ctaPrimaryAction: hasRiot ? 'go-calendar' : 'start-now',
       ctaPrimaryIcon: hasRiot ? 'calendar' : 'sync',
@@ -18,9 +18,9 @@ function copyForLang(isTr, hasRiot) {
       ctaSecondaryIcon: hasRiot ? 'chart' : 'cloud',
 
       hud: [
-        { tone: 'emerald', val: '+25 KP', label: 'Günlük Hedef', note: 'Yeşil gün & seri' },
-        { tone: 'red', val: '-30 KP', label: 'Stop-Loss', note: 'Mental kırılmadan dur' },
-        { tone: 'amber', val: '+750 KP', label: '30 Günde', note: 'Altın 1 → Elmas 2' },
+        { tone: 'emerald', val: '+25 KP', label: 'Günlük Hedef', note: 'Hedefi tuttur, masadan kârla kalk' },
+        { tone: 'red', val: '-30 KP', label: 'Stop-Loss', note: 'Mental kırılmadan seriyi koru' },
+        { tone: 'amber', val: '2 dk', label: 'Otomatik Takip', note: 'Site kapalıyken bile Discord özeti' },
       ],
 
       pillars: [
@@ -83,9 +83,9 @@ function copyForLang(isTr, hasRiot) {
 
   return {
     heroBadge: 'KP // PROTOCOL',
-    heroTitle: 'Climb ranked daily without tilting.',
+    heroTitle: 'Climb ranked steadily without tilting.',
     heroSub:
-      'Tracker.gg only shows the past — KP // PROTOCOL keeps you on a disciplined +25 RR daily climb.',
+      'Tracker.gg only shows the past — KP // PROTOCOL pairs daily goals with Stop-Loss discipline to protect your rank and track real progress.',
     ctaPrimary: hasRiot ? 'Open Calendar' : 'Get Started',
     ctaPrimaryAction: hasRiot ? 'go-calendar' : 'start-now',
     ctaPrimaryIcon: hasRiot ? 'calendar' : 'sync',
@@ -94,9 +94,9 @@ function copyForLang(isTr, hasRiot) {
     ctaSecondaryIcon: hasRiot ? 'chart' : 'cloud',
 
     hud: [
-      { tone: 'emerald', val: '+25 RR', label: 'Daily Goal', note: 'Lock green day' },
-      { tone: 'red', val: '-30 RR', label: 'Stop-Loss', note: 'Cut losses early' },
-      { tone: 'amber', val: '+750 RR', label: 'In 30 Days', note: 'Gold 1 → Diamond 2' },
+      { tone: 'emerald', val: '+25 RR', label: 'Daily Goal', note: 'Lock gains & end on a high note' },
+      { tone: 'red', val: '-30 RR', label: 'Stop-Loss', note: 'Cut losses before tilt kicks in' },
+      { tone: 'amber', val: '2 min', label: 'Auto-Sync', note: 'Discord alerts even when closed' },
     ],
 
     pillars: [
