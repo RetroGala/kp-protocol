@@ -296,7 +296,7 @@ const DICT = {
     lblDailyGoal: 'Günlük KP Hedefi',
     hintDailyGoal: '1 Yıllık Protokol için en az +20 KP hedef gerekir (20–200 KP).',
     lblStopLoss: 'Günlük Stop-Loss Limiti (-KP)',
-    hintStopLoss: '10–30 KP arası (maks. -30 KP). 30 üstünde mental bozulur; sınırı aşarsan disiplin serisi sıfırlanır.',
+    hintStopLoss: 'Kendi günlük kayıp sınırını belirle (10–100 KP, önerilen: 25–30 KP). Sınırı aşarsan disiplin serisi sıfırlanır.',
     lblCurrentKp: 'Mevcut KP (0-100)',
     rankPickerTitle: 'Hedef Rankını Seç',
 
@@ -841,7 +841,7 @@ const DICT = {
     lblDailyGoal: 'Daily RR Goal',
     hintDailyGoal: 'Requires at least +20 RR daily for the 1-Year Protocol (20–200 RR).',
     lblStopLoss: 'Daily Stop-Loss Limit (-RR)',
-    hintStopLoss: 'Between 10–30 RR (max -30 RR). Tilt kicks in past -30; crossing it resets your discipline streak.',
+    hintStopLoss: 'Set your own daily loss cap (10–100 RR, suggested: 25–30 RR). Crossing your limit resets your discipline streak.',
     lblCurrentKp: 'Current RR (0-100)',
     rankPickerTitle: 'Choose Target Rank',
 
