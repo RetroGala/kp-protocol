@@ -7882,3 +7882,37 @@ body {
     font-size: 10px;
   }
 }
+
+/* ─── Footer Feedback Trigger & Modal ─── */
+.site-footer-actions {
+  margin-bottom: 10px;
+}
+
+.footer-feedback-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.footer-feedback-btn .icon-slot {
+  width: 13px;
+  height: 13px;
+}
+
+.feedback-textarea {
+  resize: vertical;
+  min-height: 96px;
+  line-height: 1.5;
+  font-family: var(--font-body);
+}
+
+.feedback-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
