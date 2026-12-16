@@ -8,6 +8,25 @@ export function formatDateKey(date) {
   return `${y}-${m}-${d}`;
 }
 
+const DEMO_NOTE_PAIRS = [
+  ['İlk maç çok temiz geçti.', 'Super clean opening match.'],
+  ['Savunmada ekonomi kırıldı.', 'Lost economy control on defense.'],
+  ['Son round clutch!', 'Final round clutch!'],
+  ['Maç MVP + performans bonusu', 'Match MVP + performance bonus'],
+  ['Uzatmada aldık', 'Closed it out in OT'],
+  ['Tek maçta günlük hedef bitti!', 'Hit the daily goal in one game!'],
+  ['Yorgunken girmemeliydim.', "Shouldn't have queued tired."],
+];
+
+export function localizeDemoNote(note, isTr) {
+  const clean = String(note || '').trim();
+  if (!clean) return '';
+  for (const [tr, en] of DEMO_NOTE_PAIRS) {
+    if (clean === tr || clean === en) return isTr ? tr : en;
+  }
+  return clean;
+}
+
 export function createDemoMatches() {
   const today = new Date();
   const year = today.getFullYear();
