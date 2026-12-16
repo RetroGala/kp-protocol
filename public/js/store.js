@@ -92,16 +92,22 @@ export function loadRootState() {
             Number(p?.settings?.dailyGoal) !== clampDailyGoal(p?.settings?.dailyGoal) ||
             Number(p?.settings?.stopLossLimit) !== clampStopLossLimit(p?.settings?.stopLossLimit)
         );
-        const profiles = parsed.profiles.map((p, idx) =>
-          makeProfile(p.id || `prof_${idx + 1}`, p.label || `Hesap ${idx + 1}`, {
+        let strippedDemo = false;
+        const profiles = parsed.profiles.map((p, idx) => {
+          const rawMatches = Array.isArray(p.matches) ? p.matches : [];
+          const cleanMatches = rawMatches.filter((m) => m && m.source !== 'demo');
+          if (p.isDemoMode || cleanMatches.length !== rawMatches.length) {
+            strippedDemo = true;
+          }
+          return makeProfile(p.id || `prof_${idx + 1}`, p.label || `Hesap ${idx + 1}`, {
             settings: {
               ...p.settings,
               apiKey: p.settings?.apiKey || parsed.sharedApiKey || '',
             },
-            matches: p.matches,
-            isDemoMode: p.isDemoMode,
-          })
-        );
+            matches: cleanMatches,
+            isDemoMode: false,
+          });
+        });
         const activeId = profiles.some((p) => p.id === parsed.activeProfileId)
           ? parsed.activeProfileId
           : profiles[0].id;
@@ -113,7 +119,7 @@ export function loadRootState() {
           activeProfileId: activeId,
           profiles,
         };
-        if (hadRsoState || hadMissingChallengeDate || hadOutOfBoundsLimits) {
+        if (hadRsoState || hadMissingChallengeDate || hadOutOfBoundsLimits || strippedDemo) {
           saveRootState(state, { skipCloudSync: true });
         }
         return state;
@@ -145,7 +151,7 @@ export function loadRootState() {
     console.warn('LocalStorage okuma hatası:', err);
   }
 
-  // First launch: load rich demo data
+  // First launch: start clean with no demo matches
   const initialLang = detectInitialLang();
   const initial = {
     version: 2,
@@ -155,8 +161,8 @@ export function loadRootState() {
     profiles: [
       makeProfile('prof_main', initialLang === 'tr' ? 'Ana Hesap' : 'Main Account', {
         settings: { ...DEFAULT_SETTINGS },
-        matches: createDemoMatches(),
-        isDemoMode: true,
+        matches: [],
+        isDemoMode: false,
       }),
     ],
   };
