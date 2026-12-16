@@ -909,17 +909,17 @@ export function renderAnalytics(
     if (gateEl) {
       gateEl.hidden = false;
       gateEl.innerHTML = `
-        <div class="maps-agents-gate-icon">${ICONS.lock}</div>
+        <span class="maps-agents-free-pill">${ICONS.sparkles}<span>${escapeHtml(t('mapsAgentsGateFreeBadge'))}</span></span>
         <h3 class="maps-agents-gate-title">${escapeHtml(t('mapsAgentsGateTitle'))}</h3>
         <p class="maps-agents-gate-desc">${escapeHtml(t('mapsAgentsGateDesc'))}</p>
         <div class="maps-agents-gate-actions">
           <button type="button" class="btn btn-primary btn-sm" data-open-api-settings>
-            <span class="icon-slot" style="width:15px;height:15px;">${ICONS.lock}</span>
+            <span class="icon-slot" style="width:15px;height:15px;">${ICONS.sync}</span>
             <span>${escapeHtml(t('mapsAgentsGateBtnConnect'))}</span>
           </button>
           <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
             <span class="icon-slot" style="width:15px;height:15px;">${ICONS.externalLink}</span>
-            <span>${escapeHtml(t('btnGetApiKey'))}</span>
+            <span>${escapeHtml(t('mapsAgentsGateBtnGetFree'))}</span>
           </a>
         </div>
       `;
