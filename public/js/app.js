@@ -1775,6 +1775,9 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
       profile.matches = profile.matches.filter((m) => !m.puuid || m.puuid === result.puuid);
       profile.settings.puuid = result.puuid;
     }
+    if (result.region) {
+      profile.settings.region = result.region;
+    }
     if (result.currentRankId) profile.settings.currentRankId = result.currentRankId;
     if (typeof result.currentKp === 'number') profile.settings.currentKp = result.currentKp;
     profile.settings.lastSyncAt = result.syncedAt;
@@ -2064,29 +2067,29 @@ function bindEvents() {
     setQuickErr('');
     const isTr = getLang() === 'tr';
     const nameInput = document.getElementById('quickRiotName');
-    const tagInput = document.getElementById('quickRiotTag');
-    let rName = nameInput.value.trim();
-    let rTag = tagInput.value.trim().replace(/^#/, '');
-    if (rName.includes('#') && !rTag) {
-      const idx = rName.lastIndexOf('#');
-      rTag = rName.slice(idx + 1).trim();
-      rName = rName.slice(0, idx).trim();
+    const rawInput = String(nameInput?.value || '').trim();
+    let rName = '';
+    let rTag = '';
+    if (rawInput.includes('#')) {
+      const idx = rawInput.lastIndexOf('#');
+      rName = rawInput.slice(0, idx).trim();
+      rTag = rawInput.slice(idx + 1).trim();
     }
     if (!rName || !rTag) {
       const msg = isTr
-        ? 'Riot ID ve #TAG bilgini gir (ör. Oyuncu ve TR1).'
-        : 'Enter both your Riot ID and #TAG (e.g. Player and EUW).';
+        ? 'Riot ID ve #TAG birlikte gir (örn. TenZ#4821).'
+        : 'Enter your Riot ID#TAG (e.g. TenZ#4821).';
       setQuickErr(msg);
       showToast(msg, 'warn');
-      (!rName ? nameInput : tagInput).focus();
+      nameInput?.focus();
       return;
     }
 
     const profile = activeProfile();
     const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
     const canUseServerKey = getCloudConfig().hasServerHenrikKey;
-    const nextRegion = document.getElementById('quickRegion')?.value || 'eu';
-    const nextGoal = clampDailyGoal(document.getElementById('quickDailyGoal')?.value);
+    const nextRegion = 'auto';
+    const nextGoal = clampDailyGoal(profile.settings.dailyGoal || 25);
 
     if (apiKey || canUseServerKey) {
       const prevSettings = { ...profile.settings };

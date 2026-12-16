@@ -113,32 +113,18 @@
       </div>
 
       <form id="quickConnectForm" class="welcome-connect-card">
-        <div class="welcome-connect-grid">
-          <div class="form-group">
-            <label class="form-label" for="quickRiotName">Riot ID</label>
-            <input type="text" id="quickRiotName" class="input input-rounded" data-i18n-placeholder="phQuickRiotName" placeholder="TenZ veya TenZ#4821" autocomplete="off" required />
+        <div class="welcome-search-row">
+          <div class="welcome-search-input-wrap">
+            <span class="icon-slot welcome-search-icon" data-icon="search"></span>
+            <input type="text" id="quickRiotName" class="input input-rounded welcome-search-input" data-i18n-placeholder="phQuickRiotName" placeholder="Riot ID#TAG (örn. TenZ#4821)" autocomplete="off" required />
           </div>
-          <div class="form-group">
-            <label class="form-label" for="quickRiotTag">#TAG</label>
-            <input type="text" id="quickRiotTag" class="input input-rounded" placeholder="4821" autocomplete="off" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="quickRegion" data-i18n="lblRegion">Bölge</label>
-            <select id="quickRegion" class="input input-rounded"></select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="quickDailyGoal" data-i18n="quickGoalLabel">Günlük Hedef</label>
-            <input type="number" id="quickDailyGoal" class="input input-rounded" value="25" min="20" max="200" required />
-          </div>
-        </div>
-        <div class="welcome-connect-actions">
           <button type="submit" id="btnQuickStart" class="btn btn-primary btn-rounded">
             <span class="icon-slot" data-icon="sync"></span>
-            <span data-i18n="btnQuickStart">Hemen Başla &amp; Maçlarımı Çek</span>
+            <span data-i18n="btnQuickStart">Maçlarımı Getir</span>
           </button>
           <button type="button" id="btnQuickCloudAuth" class="btn btn-secondary btn-rounded">
             <span class="icon-slot" data-icon="cloud"></span>
-            <span data-i18n="btnQuickCloudAuth">Discord / Google ile Bulut Aç</span>
+            <span data-i18n="btnQuickCloudAuth">Discord / Google</span>
           </button>
         </div>
         <p id="quickConnectError" class="auth-inline-msg is-error" hidden></p>
