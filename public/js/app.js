@@ -13,6 +13,7 @@ import {
 } from './constants.js';
 import { loadValorantAssets } from './assets.js';
 import { initMagneticCursor } from './cursor.js';
+import { TENZ_SHOWCASE, isTenzShowcaseIdentity } from './showcaseTenz.js';
 import {
   enrichMissingMatchesById,
   formatApiValidationMessage,
@@ -988,7 +989,9 @@ function renderAll() {
     renderAnalytics(profile, viewYear, viewMonth, {
       selectedSeason,
       autoResumeState,
-      hasPersonalApi: hasPersonalApiKey(profile),
+      hasPersonalApi:
+        hasPersonalApiKey(profile) ||
+        isTenzShowcaseIdentity(profile?.settings?.riotName, profile?.settings?.riotTag),
     });
   } else if (currentView === 'squad' && squadSection) {
     renderSquadView({
@@ -1653,6 +1656,42 @@ async function handleApiSync({ silent = false, forceClean = false } = {}) {
   const btn = document.getElementById('btnSync');
   const labelEl = btn.querySelector('.btn-label');
   const { riotName, riotTag, region, platform } = profile.settings;
+
+  // API-exempt static showcase for T1 TenZ#2001 so anyone can explore real Radiant/Immortal stats with 0 API usage
+  if (isTenzShowcaseIdentity(riotName, riotTag)) {
+    const isTr = getLang() === 'tr';
+    profile.settings.riotName = TENZ_SHOWCASE.riotName;
+    profile.settings.riotTag = TENZ_SHOWCASE.riotTag;
+    profile.settings.region = TENZ_SHOWCASE.region;
+    profile.settings.puuid = TENZ_SHOWCASE.puuid;
+    profile.settings.currentRankId = TENZ_SHOWCASE.currentRankId;
+    profile.settings.currentKp = TENZ_SHOWCASE.currentKp;
+    profile.settings.targetRankId = 27;
+    profile.settings.lastSyncAt = TENZ_SHOWCASE.syncedAt;
+    profile.isDemoMode = false;
+    profile.matches = TENZ_SHOWCASE.matches.map((m) => ({ ...m, tags: [...(m.tags || [])] }));
+    const latestDate = TENZ_SHOWCASE.matches[0]?.date;
+    if (latestDate) {
+      const [yy, mm] = latestDate.split('-').map(Number);
+      if (yy && mm) {
+        viewYear = yy;
+        viewMonth = mm - 1;
+        selectedDate = latestDate;
+      }
+    }
+    dismissedBannerLevel = null;
+    persistAndRender();
+    if (!silent) {
+      showToast(
+        isTr
+          ? `${TENZ_SHOWCASE.riotName}#${TENZ_SHOWCASE.riotTag} verileri API limiti olmadan yüklendi (${TENZ_SHOWCASE.matches.length} maç).`
+          : `Loaded ${TENZ_SHOWCASE.riotName}#${TENZ_SHOWCASE.riotTag} showcase without API limits (${TENZ_SHOWCASE.matches.length} matches).`,
+        'success'
+      );
+    }
+    return { ok: true, addedCount: TENZ_SHOWCASE.matches.length, totalFetched: TENZ_SHOWCASE.matches.length };
+  }
+
   const apiKey = profile.settings.apiKey || rootState.sharedApiKey;
   if (silent && !apiKey) {
     return { ok: false, error: 'byok_required' };
