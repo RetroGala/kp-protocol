@@ -178,7 +178,7 @@ const DICT = {
     // Target Rank Planner
     plannerTitle: 'Hedef Rank Planlayıcı',
     plannerTargetShort: 'Hedef Rank',
-    plannerSub: 'Mevcut KP durumun ve günlük hedefine göre tahmini varış süresi',
+    plannerSub: 'Son 30 günlük gerçek tempona göre tahmini süre',
     plannerReached: 'Hedef Ranka Ulaşıldı!',
     plannerKpNeeded: 'Hedefe <strong>{kp} KP</strong> kaldı',
     plannerAtGoal: 'Günde +{goal} KP ile: <strong>~{days} aktif gün</strong>',
@@ -256,7 +256,7 @@ const DICT = {
     tiltStreakTitle: 'DİKKAT — ÜST ÜSTE {n} MAĞLUBİYET',
     tiltStreakMsg: 'Arka arkaya kayıplar mentalin kırılmasına yol açar. Bir sonraki maça girmeden önce 15 dakika mola veya kısa bir ölüm kalım maçı iyi gelecektir.',
     goalHitTitle: 'GÜNLÜK +{goal} KP HEDEFİ TAMAMLANDI!',
-    goalHitMsg: 'Bugün net +{net} KP ile hedefi yakaladın. Zirvede kapatmak istikrarlı rank atlamanın en sağlam yoludur.',
+    goalHitMsg: 'Bugün net +{net} KP ile hedefi yakaladın. Kârda bırakıp masadan kalkmak kazandığın KP\'yi korumanın en iyi yoludur.',
     btnDismiss: 'Kapat',
 
     // Match Tags
@@ -435,8 +435,8 @@ const DICT = {
 
     // Welcome Hero & Zero-Friction Quick Start
     welcomeBadge: '30 GÜNLÜK +25 KP PROTOKOLÜ',
-    welcomeTitle: 'Günlük +25 KP hedefi ile mentalini bozmadan rank kas.',
-    welcomeSub: 'Riot ID’ni gir, günlük disiplin takvimini ve hedef rank geri sayımını anında gör.',
+    welcomeTitle: 'Kötü günlerde eskisi kadar KP kaybetme.',
+    welcomeSub: 'Riot ID’ni gir; günlük takvimini, Stop-Loss sınırını ve son 30 günlük gerçek temponu gör.',
     welcomeFeat1Title: 'Günlük Disiplin & Seri',
     welcomeFeat1Desc: 'Hedefi tuttur, masadan zamanında kalk ve serini uzat.',
     welcomeFeat2Title: 'Hedef Rank Geri Sayımı',
@@ -726,7 +726,7 @@ const DICT = {
 
     plannerTitle: 'Target Rank Planner',
     plannerTargetShort: 'Target Rank',
-    plannerSub: 'Estimated active days based on your current RR and daily goal',
+    plannerSub: 'Estimated pace based on your actual last 30 days',
     plannerReached: 'Target Rank Reached!',
     plannerKpNeeded: '<strong>{kp} RR</strong> to reach target',
     plannerAtGoal: 'At +{goal} RR/day: <strong>~{days} active days</strong>',
@@ -801,7 +801,7 @@ const DICT = {
     tiltStreakTitle: 'WARNING — {n} LOSSES IN A ROW',
     tiltStreakMsg: 'Consecutive losses increase tilt risk. Take a 15-minute break or play a quick deathmatch before queuing again.',
     goalHitTitle: 'DAILY +{goal} RR GOAL COMPLETE!',
-    goalHitMsg: 'You reached +{net} RR today. Ending on a high note is the most consistent way to climb.',
+    goalHitMsg: 'You reached +{net} RR today. Logging off on a high note protects the RR you earned.',
     btnDismiss: 'Dismiss',
 
     tag_solo: 'Solo',
@@ -976,8 +976,8 @@ const DICT = {
 
     // Welcome Hero & Zero-Friction Quick Start
     welcomeBadge: '30-DAY +25 RR PROTOCOL',
-    welcomeTitle: 'Climb without tilting — lock in +25 RR daily.',
-    welcomeSub: 'Enter your Riot ID to track your daily discipline calendar and target rank countdown.',
+    welcomeTitle: 'Stop losing extra RR on bad days.',
+    welcomeSub: 'Enter your Riot ID to see your daily calendar, Stop-Loss guard, and real 30-day pace.',
     welcomeFeat1Title: 'Daily Discipline & Streak',
     welcomeFeat1Desc: 'Hit +25 RR, stop before tilt kicks in, and extend your streak.',
     welcomeFeat2Title: 'Target Rank Countdown',

@@ -7,9 +7,9 @@ function copyForLang(isTr, hasRiot) {
   if (isTr) {
     return {
       heroBadge: 'PROTOCOL // RR',
-      heroTitle: 'Mentalin bozulmadan istikrarlı rank çık.',
+      heroTitle: 'Mentalin bozulduğunda gereksiz KP kaybetme.',
       heroSub:
-        'Tracker.gg sadece geçmişi gösterir — PROTOCOL // RR günlük hedef ve Stop-Loss disipliniyle kayıpları sınırlayıp tırmanışını ölçülebilir kılar.',
+        'Çoğu oyuncu rankını tek kötü maçta değil, mental bozulduktan sonra maça devam ettiği için kaybeder. PROTOCOL // RR nerede durman gerektiğini gösterir.',
       ctaPrimary: hasRiot ? 'Takvime Git' : 'Hemen Başla',
       ctaPrimaryAction: hasRiot ? 'go-calendar' : 'start-now',
       ctaPrimaryIcon: hasRiot ? 'calendar' : 'sync',
@@ -18,8 +18,8 @@ function copyForLang(isTr, hasRiot) {
       ctaSecondaryIcon: hasRiot ? 'chart' : 'cloud',
 
       hud: [
-        { tone: 'emerald', val: '+25 KP', label: 'Günlük Hedef', note: 'Hedefi tuttur, masadan kârla kalk' },
-        { tone: 'red', val: '-30 KP', label: 'Stop-Loss', note: 'Mental kırılmadan seriyi koru' },
+        { tone: 'red', val: '-30 KP', label: 'Stop-Loss', note: 'Kayıp büyümeden oturumu kapat' },
+        { tone: 'emerald', val: '+25 KP', label: 'Günlük Hedef', note: 'Kârda kalıp masadan kalk' },
         { tone: 'amber', val: '2 dk', label: 'Otomatik Takip', note: 'Site kapalıyken bile Discord özeti' },
       ],
 
@@ -28,19 +28,19 @@ function copyForLang(isTr, hasRiot) {
           tone: 'red',
           icon: 'shield',
           title: 'Mental Koruması',
-          desc: 'Arka arkaya kayıpta mentalin kırılmadan seni uyarır. Bir gecede 150 KP yakmazsın.',
+          desc: 'Arka arkaya kayıpta mentalin kırıldığında seni uyarır; kötü bir oturumda eskisi kadar KP kaybetmeni engeller.',
         },
         {
           tone: 'cyan',
           icon: 'target',
-          title: 'Hedef Rank Geri Sayımı',
-          desc: 'Gerçek günlük hızına göre hedef rankına kaç gün kaldığını ve en iyi harita/ajanını görürsün.',
+          title: 'Gerçek 30 Günlük Tempo',
+          desc: 'Hayali vaatler yerine son 30 gündeki gerçek performansına göre temponu, en iyi haritanı ve ajanını gösterir.',
         },
         {
           tone: 'emerald',
           icon: 'bell',
           title: 'Kapalıyken Bile 2 Dk Takip',
-          desc: 'Tarayıcı kapalıyken her 2 dk yeni maçını çeker, Discord’a özet ve hedef bildirimi atar.',
+          desc: 'Tarayıcı kapalıyken her 2 dk yeni maçını çeker, Discord’a özet ve Stop-Loss bildirimi atar.',
         },
       ],
 
@@ -83,9 +83,9 @@ function copyForLang(isTr, hasRiot) {
 
   return {
     heroBadge: 'PROTOCOL // RR',
-    heroTitle: 'Climb ranked steadily without tilting.',
+    heroTitle: 'Stop giving back RR after your mental drops.',
     heroSub:
-      'Tracker.gg only shows the past — PROTOCOL // RR pairs daily goals with Stop-Loss discipline to protect your rank and track real progress.',
+      'Most players don\'t lose rank from one bad game — they lose it by queueing tilted. PROTOCOL // RR helps you track sessions and stop on time.',
     ctaPrimary: hasRiot ? 'Open Calendar' : 'Get Started',
     ctaPrimaryAction: hasRiot ? 'go-calendar' : 'start-now',
     ctaPrimaryIcon: hasRiot ? 'calendar' : 'sync',
@@ -94,9 +94,9 @@ function copyForLang(isTr, hasRiot) {
     ctaSecondaryIcon: hasRiot ? 'chart' : 'cloud',
 
     hud: [
-      { tone: 'emerald', val: '+25 RR', label: 'Daily Goal', note: 'Lock gains & end on a high note' },
-      { tone: 'red', val: '-30 RR', label: 'Stop-Loss', note: 'Cut losses before tilt kicks in' },
-      { tone: 'amber', val: '2 min', label: 'Auto-Sync', note: 'Discord alerts even when closed' },
+      { tone: 'red', val: '-30 RR', label: 'Stop-Loss', note: 'Cut bad sessions before tilt spirals' },
+      { tone: 'emerald', val: '+25 RR', label: 'Daily Goal', note: 'Lock in gains & end on a high note' },
+      { tone: 'amber', val: '2 min', label: 'Auto-Sync', note: 'Discord recaps even when closed' },
     ],
 
     pillars: [
@@ -104,19 +104,19 @@ function copyForLang(isTr, hasRiot) {
         tone: 'red',
         icon: 'shield',
         title: 'Tilt Guard & Stop-Loss',
-        desc: 'Alerts you before a losing streak snowballs. No more -150 RR nights.',
+        desc: 'Alerts you when a session turns south so you stop queueing tilted and lose less RR.',
       },
       {
         tone: 'cyan',
         icon: 'target',
-        title: 'Live Rank Countdown',
-        desc: 'Shows exact days left to your dream rank from your real pace, plus your best maps & agents.',
+        title: 'Real 30-Day Pace',
+        desc: 'No unrealistic promises — tracks your actual last-30-day pace, best maps, and agents.',
       },
       {
         tone: 'emerald',
         icon: 'bell',
         title: '2-Min Offline Discord Sync',
-        desc: 'Auto-syncs every 2 min even when closed and sends instant match & goal recaps to Discord.',
+        desc: 'Auto-syncs every 2 min even when closed and sends match & Stop-Loss recaps to Discord.',
       },
     ],
 
