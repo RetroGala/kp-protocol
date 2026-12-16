@@ -12,7 +12,10 @@ function copyForLang(isTr, hasRiot) {
         'Tracker.gg sadece geçmişi gösterir — KP // PROTOCOL seni günde +25 KP hedefiyle adım adım hedefine taşır.',
       ctaPrimary: hasRiot ? 'Takvime Git' : 'Hemen Başla',
       ctaPrimaryAction: hasRiot ? 'go-calendar' : 'start-now',
-      ctaWatch: '30g Simülasyonu İzle',
+      ctaPrimaryIcon: hasRiot ? 'calendar' : 'sync',
+      ctaSecondary: hasRiot ? 'Analitiğe Git' : 'Bulutu Aç',
+      ctaSecondaryAction: hasRiot ? 'go-analytics' : 'open-cloud',
+      ctaSecondaryIcon: hasRiot ? 'chart' : 'cloud',
 
       hud: [
         { tone: 'emerald', val: '+25 KP', label: 'Günlük Hedef', note: 'Yeşil gün & seri' },
@@ -85,7 +88,10 @@ function copyForLang(isTr, hasRiot) {
       'Tracker.gg only shows the past — KP // PROTOCOL keeps you on a disciplined +25 RR daily climb.',
     ctaPrimary: hasRiot ? 'Open Calendar' : 'Get Started',
     ctaPrimaryAction: hasRiot ? 'go-calendar' : 'start-now',
-    ctaWatch: 'Watch 30d Climb',
+    ctaPrimaryIcon: hasRiot ? 'calendar' : 'sync',
+    ctaSecondary: hasRiot ? 'Open Analytics' : 'Enable Cloud',
+    ctaSecondaryAction: hasRiot ? 'go-analytics' : 'open-cloud',
+    ctaSecondaryIcon: hasRiot ? 'chart' : 'cloud',
 
     hud: [
       { tone: 'emerald', val: '+25 RR', label: 'Daily Goal', note: 'Lock green day' },
@@ -234,12 +240,12 @@ export function renderGuideView({ container, profile, user, hasPersonalApi }) {
           <p class="guide-hero-sub">${copy.heroSub}</p>
           <div class="guide-hero-actions">
             <button type="button" class="btn btn-primary btn-rounded" data-guide-action="${copy.ctaPrimaryAction}">
-              <span class="icon-slot" style="width:15px;height:15px;">${ICONS.sync}</span>
+              <span class="icon-slot" style="width:15px;height:15px;">${ICONS[copy.ctaPrimaryIcon]}</span>
               <span>${copy.ctaPrimary}</span>
             </button>
-            <button type="button" class="btn btn-secondary btn-rounded" data-guide-action="watch-intro">
-              <span class="icon-slot" style="width:15px;height:15px;">${ICONS.play}</span>
-              <span>${copy.ctaWatch}</span>
+            <button type="button" class="btn btn-secondary btn-rounded" data-guide-action="${copy.ctaSecondaryAction}">
+              <span class="icon-slot" style="width:15px;height:15px;">${ICONS[copy.ctaSecondaryIcon]}</span>
+              <span>${copy.ctaSecondary}</span>
             </button>
           </div>
         </div>

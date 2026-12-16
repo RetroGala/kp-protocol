@@ -13,7 +13,6 @@ import {
 } from './constants.js';
 import { loadValorantAssets } from './assets.js';
 import { initMagneticCursor } from './cursor.js';
-import { openIntroShowcase } from './introShowcase.js';
 import {
   enrichMissingMatchesById,
   formatApiValidationMessage,
@@ -2044,10 +2043,6 @@ function bindEvents() {
     }
   };
 
-  document.getElementById('btnReplayIntro')?.addEventListener('click', () => {
-    openIntroShowcase({ forceManual: true, onStartClick: focusQuickConnect });
-  });
-
   const quickForm = document.getElementById('quickConnectForm');
   const quickErrEl = document.getElementById('quickConnectError');
   const setQuickErr = (msg = '') => {
@@ -2661,7 +2656,6 @@ function bindEvents() {
   });
 
   document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
-    if (backdrop.id === 'introShowcaseModal') return;
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) backdrop.hidden = true;
     });
@@ -2669,9 +2663,6 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (!document.getElementById('introShowcaseModal')?.hidden) {
-        return;
-      }
       const popoverOpen =
         !document.getElementById('inlineTargetRankPopover')?.hidden ||
         Boolean(document.querySelector('.kp-select-popover:not([hidden])'));
@@ -3170,9 +3161,7 @@ function bindEvents() {
       const actionBtn = e.target.closest('[data-guide-action]');
       if (!actionBtn) return;
       const action = actionBtn.dataset.guideAction;
-      if (action === 'watch-intro') {
-        openIntroShowcase({ forceManual: true, onStartClick: focusQuickConnect });
-      } else if (action === 'start-now') {
+      if (action === 'start-now') {
         focusQuickConnect();
       } else if (action === 'go-calendar') {
         switchView('calendar');
