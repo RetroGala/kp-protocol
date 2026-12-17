@@ -1406,6 +1406,57 @@ function buildDiscordEmbed(profile, { isStopLoss = false, latestMatch = null } =
   };
 }
 
+const DISCORD_DEDUP_STORAGE_KEY = 'kp_discord_sent_v1';
+const DISCORD_DEDUP_TTL_MS = 24 * 60 * 60 * 1000;
+
+function readDiscordDedupCache() {
+  try {
+    const raw = localStorage.getItem(DISCORD_DEDUP_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const now = Date.now();
+    const cleaned = {};
+    for (const [k, ts] of Object.entries(parsed)) {
+      if (typeof ts === 'number' && now - ts < DISCORD_DEDUP_TTL_MS) {
+        cleaned[k] = ts;
+      }
+    }
+    return cleaned;
+  } catch {
+    return {};
+  }
+}
+
+function claimDiscordDedupKey(key) {
+  if (!key) return true;
+  try {
+    const cache = readDiscordDedupCache();
+    if (cache[key]) return false;
+    cache[key] = Date.now();
+    const entries = Object.entries(cache)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 60);
+    localStorage.setItem(DISCORD_DEDUP_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+function releaseDiscordDedupKey(key) {
+  if (!key) return;
+  try {
+    const cache = readDiscordDedupCache();
+    if (key in cache) {
+      delete cache[key];
+      localStorage.setItem(DISCORD_DEDUP_STORAGE_KEY, JSON.stringify(cache));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 async function checkMilestonesAndNotify(
   profile,
   { newlyAddedTodayMatches = [], hadPriorBaseline = false } = {}
@@ -1461,46 +1512,55 @@ async function checkMilestonesAndNotify(
   const webhookUrl = (profile.settings.discordWebhookUrl || '').trim();
   if (!isValidDiscordWebhookUrl(webhookUrl)) return;
 
+  const profileDedupScope = profile.id || `${profile.settings.riotName || ''}#${profile.settings.riotTag || ''}` || 'default';
   let discordSentThisSync = false;
   if (profile.settings.discordAutoSendOnGoal) {
     if (sum.goalReached && profile.settings.lastDiscordGoalDate !== todayKey) {
+      const goalDedupKey = `${profileDedupScope}:goal:${todayKey}`;
       profile.settings.lastDiscordGoalDate = todayKey;
       saveRootState(rootState);
       discordSentThisSync = true;
-      try {
-        await sendDiscordWebhook({
-          webhookUrl,
-          embed: buildDiscordEmbed(profile),
-        });
-        showToast(
-          isEn
-            ? 'Daily goal reached — Discord summary sent!'
-            : 'Günlük hedef tamamlandı — Discord özet raporu gönderildi!',
-          'success'
-        );
-      } catch (err) {
-        console.warn('Otomatik Discord gönderimi başarısız:', err.message);
+      if (claimDiscordDedupKey(goalDedupKey)) {
+        try {
+          await sendDiscordWebhook({
+            webhookUrl,
+            embed: buildDiscordEmbed(profile),
+          });
+          showToast(
+            isEn
+              ? 'Daily goal reached — Discord summary sent!'
+              : 'Günlük hedef tamamlandı — Discord özet raporu gönderildi!',
+            'success'
+          );
+        } catch (err) {
+          releaseDiscordDedupKey(goalDedupKey);
+          console.warn('Otomatik Discord gönderimi başarısız:', err.message);
+        }
       }
     } else if (
       tilt.level === 'stop_loss' &&
       profile.settings.lastDiscordStopLossDate !== todayKey
     ) {
+      const slDedupKey = `${profileDedupScope}:stoploss:${todayKey}`;
       profile.settings.lastDiscordStopLossDate = todayKey;
       saveRootState(rootState);
       discordSentThisSync = true;
-      try {
-        await sendDiscordWebhook({
-          webhookUrl,
-          embed: buildDiscordEmbed(profile, { isStopLoss: true }),
-        });
-        showToast(
-          isEn
-            ? 'Stop-Loss alert sent to Discord.'
-            : 'Stop-Loss uyarısı Discord kanalına gönderildi.',
-          'warn'
-        );
-      } catch (err) {
-        console.warn('Otomatik Discord Stop-Loss gönderimi başarısız:', err.message);
+      if (claimDiscordDedupKey(slDedupKey)) {
+        try {
+          await sendDiscordWebhook({
+            webhookUrl,
+            embed: buildDiscordEmbed(profile, { isStopLoss: true }),
+          });
+          showToast(
+            isEn
+              ? 'Stop-Loss alert sent to Discord.'
+              : 'Stop-Loss uyarısı Discord kanalına gönderildi.',
+            'warn'
+          );
+        } catch (err) {
+          releaseDiscordDedupKey(slDedupKey);
+          console.warn('Otomatik Discord Stop-Loss gönderimi başarısız:', err.message);
+        }
       }
     }
   }
@@ -1513,15 +1573,19 @@ async function checkMilestonesAndNotify(
   ) {
     const latest = newlyAddedTodayMatches[0];
     if (latest?.matchId && profile.settings.lastDiscordMatchId !== latest.matchId) {
+      const matchDedupKey = `${profileDedupScope}:match:${latest.matchId}`;
       profile.settings.lastDiscordMatchId = latest.matchId;
       saveRootState(rootState);
-      try {
-        await sendDiscordWebhook({
-          webhookUrl,
-          embed: buildDiscordEmbed(profile, { latestMatch: latest }),
-        });
-      } catch (err) {
-        console.warn('Otomatik maç Discord gönderimi başarısız:', err.message);
+      if (claimDiscordDedupKey(matchDedupKey)) {
+        try {
+          await sendDiscordWebhook({
+            webhookUrl,
+            embed: buildDiscordEmbed(profile, { latestMatch: latest }),
+          });
+        } catch (err) {
+          releaseDiscordDedupKey(matchDedupKey);
+          console.warn('Otomatik maç Discord gönderimi başarısız:', err.message);
+        }
       }
     }
   }
@@ -2004,6 +2068,7 @@ function setupBackgroundSyncTimer() {
   const mins = canAutoSync ? 2 : 0;
   if (mins > 0) {
     backgroundSyncTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       handleApiSync({ silent: true });
     }, mins * 60 * 1000);
   }

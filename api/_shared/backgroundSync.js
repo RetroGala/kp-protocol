@@ -538,7 +538,7 @@ async function processSingleAccount(acc) {
     const todayCount = combinedToday.length;
 
     const dailyGoal = Math.max(20, Math.min(200, Math.round(Number(settings.dailyGoal) || 25)));
-    const stopLossLimit = Math.max(10, Math.min(30, Math.round(Math.abs(Number(settings.stopLossLimit) || 30))));
+    const stopLossLimit = Math.max(10, Math.min(100, Math.round(Math.abs(Number(settings.stopLossLimit) || 30))));
     const ruleHistory = normalizeServerRuleHistory(settings.ruleHistory, dailyGoal, stopLossLimit);
     const todayRule = getServerRuleForDate(ruleHistory, todayKey, dailyGoal, stopLossLimit);
     const todayDailyGoal = todayRule.dailyGoal;
@@ -573,6 +573,8 @@ async function processSingleAccount(acc) {
 
     const lastGoalDate = acc.last_discord_goal_date || settings.lastDiscordGoalDate || '';
     const lastStopLossDate = acc.last_discord_stoploss_date || settings.lastDiscordStopLossDate || '';
+    const lastMatchId = String(settings.lastDiscordMatchId || '');
+    const latestTodayMatchId = String(newTodayMatches[0]?.match_id || '');
 
     let sentGoalDate = '';
     let sentStopLossDate = '';
@@ -592,11 +594,14 @@ async function processSingleAccount(acc) {
         kindToSend = 'stoploss';
         sentStopLossDate = todayKey;
         settingsPatch.lastDiscordStopLossDate = todayKey;
-      } else if (allowMatchNotify) {
+      } else if (allowMatchNotify && (!latestTodayMatchId || lastMatchId !== latestTodayMatchId)) {
         kindToSend = 'match';
       }
 
       if (kindToSend) {
+        if (latestTodayMatchId) {
+          settingsPatch.lastDiscordMatchId = latestTodayMatchId;
+        }
         const embed = buildBackgroundDiscordEmbed({
           kind: kindToSend,
           lang,
@@ -622,6 +627,7 @@ async function processSingleAccount(acc) {
           sentStopLossDate = '';
           delete settingsPatch.lastDiscordGoalDate;
           delete settingsPatch.lastDiscordStopLossDate;
+          delete settingsPatch.lastDiscordMatchId;
         }
       }
     }
