@@ -304,7 +304,7 @@ const DICT = {
     btnDeleteProfile: 'Bu Profili Sil',
 
     secHenrik: 'Riot Hesabı & API',
-    henrikInfo: 'Kendi anahtarını eklediğinde maçların <strong>2 dakikada bir otomatik güncellenir</strong> ve paylaşımlı limitlere takılmazsın. <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ~30 saniyede ücretsiz alınır.',
+    henrikInfo: 'Kendi anahtarını eklediğinde maçların <strong>dakikada bir otomatik güncellenir</strong> ve paylaşımlı limitlere takılmazsın. <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a> üzerinden ~30 saniyede ücretsiz alınır.',
     btnGetApiKey: 'Ücretsiz API Anahtarı Al (HenrikDev)',
     btnDiscordKey: 'Discord (#get-a-key)',
     lblRiotId: 'Riot ID',
@@ -318,8 +318,8 @@ const DICT = {
 
     secAutomation: 'Bildirimler & Discord',
     byokBannerTitle: 'Kendi Anahtarın Girilmemiş — Kısıtlı Paylaşımlı Mod',
-    byokBannerShort: '2 dk otomatik senkronizasyon için ücretsiz HenrikDev API anahtarını ekleyebilirsin.',
-    byokBannerDesc: 'Kendi ücretsiz anahtarını eklediğinde maçların <strong>2 dakikada bir otomatik güncellenir</strong>, limitlere takılmazsın ve <strong>site kapalıyken Discord bildirimi</strong> açılır. Riot şifreni istemez.',
+    byokBannerShort: '1 dk otomatik senkronizasyon için ücretsiz HenrikDev API anahtarını ekleyebilirsin.',
+    byokBannerDesc: 'Kendi ücretsiz anahtarını eklediğinde maçların <strong>dakikada bir otomatik güncellenir</strong>, limitlere takılmazsın ve <strong>site kapalıyken Discord bildirimi</strong> açılır. Riot şifreni istemez.',
     byokBannerBtnGet: 'Ücretsiz API Al',
     byokBannerBtnEnter: 'API Ekle',
     lblNotifications: 'Tarayıcı Bildirimleri (Hedef & Stop-Loss uyarısı)',
@@ -449,7 +449,7 @@ const DICT = {
     btnQuickStart: 'Hemen Başla & Maçlarımı Çek',
     btnQuickCloudAuth: 'Discord / Google ile Bulut Aç',
     btnClearDemoManual: 'Manuel Başla (Örnek Veriyi Sil)',
-    henrikByokSummary: 'Kendi Ücretsiz Anahtarını Bağla (2 dk Otomatik Senkronizasyon)',
+    henrikByokSummary: 'Kendi Ücretsiz Anahtarını Bağla (1 dk Otomatik Senkronizasyon)',
 
     // Squads, Challenge Badges & Public Profile
     challengeTitle: '1 Yıllık Disiplin Protokolü',
@@ -849,7 +849,7 @@ const DICT = {
     btnDeleteProfile: 'Delete Profile',
 
     secHenrik: 'Riot Account & API',
-    henrikInfo: 'When you connect your own free key, matches <strong>auto-update every 2 minutes</strong> with zero shared rate limits. Get yours in ~30 seconds from the <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a>.',
+    henrikInfo: 'When you connect your own free key, matches <strong>auto-update every minute</strong> with zero shared rate limits. Get yours in ~30 seconds from the <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">HenrikDev Dashboard</a>.',
     btnGetApiKey: 'Get Free API Key (HenrikDev)',
     btnDiscordKey: 'Discord (#get-a-key)',
     lblRiotId: 'Riot ID',
@@ -863,8 +863,8 @@ const DICT = {
 
     secAutomation: 'Notifications & Discord',
     byokBannerTitle: 'No Personal Key Connected — Limited Shared Mode',
-    byokBannerShort: 'Add your free HenrikDev API key to enable 2-min automatic background sync.',
-    byokBannerDesc: 'Add your own free key so your matches <strong>auto-update every 2 minutes</strong> with zero limits and <strong>offline Discord alerts</strong> enabled. Never asks for your Riot password.',
+    byokBannerShort: 'Add your free HenrikDev API key to enable 1-min automatic background sync.',
+    byokBannerDesc: 'Add your own free key so your matches <strong>auto-update every minute</strong> with zero limits and <strong>offline Discord alerts</strong> enabled. Never asks for your Riot password.',
     byokBannerBtnGet: 'Get Free API Key',
     byokBannerBtnEnter: 'Add Key',
     lblNotifications: 'Browser Desktop Notifications (Goal & Stop-Loss)',
@@ -992,7 +992,7 @@ const DICT = {
     btnQuickStart: 'Start & Sync Matches',
     btnQuickCloudAuth: 'Open Cloud (Discord / Google)',
     btnClearDemoManual: 'Start Manual (Clear Sample)',
-    henrikByokSummary: 'Connect Your Free Personal Key (2-Min Auto-Sync)',
+    henrikByokSummary: 'Connect Your Free Personal Key (1-Min Auto-Sync)',
 
     // Squads, Challenge Badges & Public Profile
     challengeTitle: '1-Year Discipline Protocol',
