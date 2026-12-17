@@ -2065,7 +2065,7 @@ function setupBackgroundSyncTimer() {
   }
   const profile = activeProfile();
   const canAutoSync = hasPersonalApiKey(profile);
-  const mins = canAutoSync ? 2 : 0;
+  const mins = canAutoSync ? 1 : 0;
   if (mins > 0) {
     backgroundSyncTimer = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;

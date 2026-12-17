@@ -1038,13 +1038,13 @@ export function formatApiValidationMessage(result, isTr = true) {
   const code = result?.code || 'NETWORK';
   if (code === 'VALID') {
     return isTr
-      ? 'Bağlandı! Verilerin artık 2 dakikada bir otomatik senkronize edilecek.'
-      : 'Connected! Your matches will now sync automatically every 2 minutes.';
+      ? 'Bağlandı! Verilerin artık dakikada bir otomatik senkronize edilecek.'
+      : 'Connected! Your matches will now sync automatically every minute.';
   }
   if (code === 'RATE_LIMITED') {
     return isTr
-      ? 'Bağlandı! Anahtar doğrulandı (şu an kısa limit beklemesinde), verilerin 2 dakikada bir otomatik senkronize edilecek.'
-      : 'Connected! Key verified (briefly rate-limited), auto-sync every 2 minutes is active.';
+      ? 'Bağlandı! Anahtar doğrulandı (şu an kısa limit beklemesinde), verilerin dakikada bir otomatik senkronize edilecek.'
+      : 'Connected! Key verified (briefly rate-limited), auto-sync every minute is active.';
   }
   if (code === 'EMPTY') {
     return isTr

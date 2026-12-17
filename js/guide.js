@@ -20,7 +20,7 @@ function copyForLang(isTr, hasRiot) {
       hud: [
         { tone: 'red', val: '-30 KP', label: 'Stop-Loss', note: 'Kendi kayıp sınırını belirle' },
         { tone: 'emerald', val: '+25 KP', label: 'Günlük Hedef', note: 'Kârda kalıp masadan kalk' },
-        { tone: 'amber', val: '2 dk', label: 'Otomatik Takip', note: 'Site kapalıyken bile Discord özeti' },
+        { tone: 'amber', val: '1 dk', label: 'Otomatik Takip', note: 'Site kapalıyken bile Discord özeti' },
       ],
 
       pillars: [
@@ -39,8 +39,8 @@ function copyForLang(isTr, hasRiot) {
         {
           tone: 'emerald',
           icon: 'bell',
-          title: 'Kapalıyken Bile 2 Dk Takip',
-          desc: 'Tarayıcı kapalıyken her 2 dk yeni maçını çeker, Discord’a özet ve Stop-Loss bildirimi atar.',
+          title: 'Kapalıyken Bile 1 Dk Takip',
+          desc: 'Tarayıcı kapalıyken her 1 dk yeni maçını çeker, Discord’a özet ve Stop-Loss bildirimi atar.',
         },
       ],
 
@@ -67,7 +67,7 @@ function copyForLang(isTr, hasRiot) {
           num: '03',
           key: 'api',
           title: 'Ücretsiz API & Discord',
-          desc: '2 dk otomatik kontrol ve Harita/Ajan analitiği.',
+          desc: '1 dk otomatik kontrol ve Harita/Ajan analitiği.',
           cta: 'Ayarlar',
           action: 'open-settings',
         },
@@ -96,7 +96,7 @@ function copyForLang(isTr, hasRiot) {
     hud: [
       { tone: 'red', val: '-30 RR', label: 'Stop-Loss', note: 'Set your own daily loss cap' },
       { tone: 'emerald', val: '+25 RR', label: 'Daily Goal', note: 'Lock in gains & end on a high note' },
-      { tone: 'amber', val: '2 min', label: 'Auto-Sync', note: 'Discord recaps even when closed' },
+      { tone: 'amber', val: '1 min', label: 'Auto-Sync', note: 'Discord recaps even when closed' },
     ],
 
     pillars: [
@@ -115,8 +115,8 @@ function copyForLang(isTr, hasRiot) {
       {
         tone: 'emerald',
         icon: 'bell',
-        title: '2-Min Offline Discord Sync',
-        desc: 'Auto-syncs every 2 min even when closed and sends match & Stop-Loss recaps to Discord.',
+        title: '1-Min Offline Discord Sync',
+        desc: 'Auto-syncs every minute even when closed and sends match & Stop-Loss recaps to Discord.',
       },
     ],
 
@@ -143,7 +143,7 @@ function copyForLang(isTr, hasRiot) {
         num: '03',
         key: 'api',
         title: 'Free API & Discord',
-        desc: 'Unlock 2-min auto-sync and Map & Agent analytics.',
+        desc: 'Unlock 1-min auto-sync and Map & Agent analytics.',
         cta: 'Settings',
         action: 'open-settings',
       },
