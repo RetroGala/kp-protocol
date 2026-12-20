@@ -65,6 +65,14 @@ function makeProfile(id, label, { settings = {}, matches = [], isDemoMode = fals
 
 function detectInitialLang() {
   try {
+    if (typeof window !== 'undefined') {
+      if (window.__INITIAL_LANG__ === 'tr' || window.__INITIAL_LANG__ === 'en') {
+        return window.__INITIAL_LANG__;
+      }
+      if (window.location?.pathname === '/tr' || window.location?.pathname?.startsWith('/tr/')) {
+        return 'tr';
+      }
+    }
     const langs =
       Array.isArray(navigator?.languages) && navigator.languages.length
         ? navigator.languages
