@@ -1,7 +1,20 @@
 {
   "version": 2,
   "outputDirectory": "public",
+  "functions": {
+    "api/tr.js": {
+      "includeFiles": "public/index.html"
+    }
+  },
   "rewrites": [
+    {
+      "source": "/tr",
+      "destination": "/api/tr"
+    },
+    {
+      "source": "/tr/",
+      "destination": "/api/tr"
+    },
     {
       "source": "/api/henrik/(.*)",
       "destination": "/api/henrik?path=$1"
