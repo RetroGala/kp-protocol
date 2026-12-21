@@ -107,8 +107,8 @@ export function initMagneticCursor() {
       return;
     }
     if (!visible && mx >= 0 && my >= 0) {
-      cx = mx + 0.5 - IDLE_SIZE / 2;
-      cy = my + 0.5 - IDLE_SIZE / 2;
+      cx = mx - IDLE_SIZE / 2;
+      cy = my - IDLE_SIZE / 2;
       cw = IDLE_SIZE;
       ch = IDLE_SIZE;
       cr = IDLE_RADIUS;
@@ -129,8 +129,8 @@ export function initMagneticCursor() {
       cursorEl.classList.remove('is-hover');
     }
 
-    let tx = mx + 0.5 - IDLE_SIZE / 2;
-    let ty = my + 0.5 - IDLE_SIZE / 2;
+    let tx = mx - IDLE_SIZE / 2;
+    let ty = my - IDLE_SIZE / 2;
     let tw = IDLE_SIZE;
     let th = IDLE_SIZE;
     let tr = IDLE_RADIUS;
