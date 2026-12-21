@@ -7987,3 +7987,87 @@ body {
   width: 13px;
   height: 13px;
 }
+
+/* ─── Compact SEO & Onboarding FAQ Accordion ─── */
+.seo-faq-section {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.seo-faq-header {
+  margin-bottom: 12px;
+}
+
+.seo-faq-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.seo-faq-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.seo-faq-item {
+  background: rgba(19, 30, 42, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.seo-faq-item:hover,
+.seo-faq-item[open] {
+  border-color: rgba(255, 70, 85, 0.34);
+  background: rgba(22, 34, 48, 0.85);
+}
+
+.seo-faq-q {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.seo-faq-q::-webkit-details-marker {
+  display: none;
+}
+
+.seo-faq-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.seo-faq-item[open] .seo-faq-chevron {
+  transform: rotate(180deg);
+  color: var(--val-red);
+}
+
+.seo-faq-a {
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 760px) {
+  .seo-faq-list {
+    grid-template-columns: 1fr;
+  }
+}
