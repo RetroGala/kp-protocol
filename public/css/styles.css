@@ -56,8 +56,40 @@ html, body {
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: clip;
+}
+
+*, *::before, *::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+summary,
+[role="button"],
+[role="tab"],
+.btn,
+.nav-tab,
+.subtab-btn,
+.seg-btn,
+.cal-day,
+.tag-chip,
+.profile-pill-btn,
+.cloud-pill-btn,
+.season-pill-btn,
+.lang-toggle,
+.topbar-circle-btn,
+.seo-faq-q {
+  touch-action: manipulation;
+}
+
+img,
+canvas {
+  max-width: 100%;
 }
 
 input[type="checkbox"] {
@@ -8069,5 +8101,276 @@ body {
 @media (max-width: 760px) {
   .seo-faq-list {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== MOBILE TOUCH & LAYOUT OPTIMIZATION ==================== */
+@media (hover: none) and (pointer: coarse) {
+  /* Replace browser blue tap flash with crisp tactile press feedback */
+  .btn:active,
+  .nav-tab:active,
+  .subtab-btn:active,
+  .seg-btn:active,
+  .profile-pill-btn:active,
+  .cloud-pill-btn:active,
+  .season-pill-btn:active,
+  .lang-toggle:active,
+  .topbar-circle-btn:active,
+  .target-rank-trigger:active,
+  .tag-chip:active,
+  .cal-day:not(.cal-blank):not(.is-future):active,
+  .seo-faq-q:active {
+    transform: scale(0.97);
+    opacity: 0.9;
+    transition: transform 0.08s ease, opacity 0.08s ease;
+  }
+
+  /* Prevent sticky desktop hover states from lingering after tap */
+  .btn:hover,
+  .nav-tab:hover,
+  .subtab-btn:hover,
+  .cal-day:hover,
+  .kpi-card:hover,
+  .badge-card:hover {
+    transform: none;
+  }
+
+  /* Clean keyboard-only focus ring instead of tap focus outlines */
+  button:focus:not(:focus-visible),
+  a:focus:not(:focus-visible),
+  summary:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Prevent iOS Safari auto-zoom on form inputs */
+  input[type="text"],
+  input[type="number"],
+  input[type="email"],
+  input[type="password"],
+  input[type="url"],
+  input[type="search"],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* Balanced Topbar buttons with comfortable touch targets */
+  .topbar {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .topbar-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .topbar-actions {
+    gap: 6px;
+    align-items: center;
+  }
+  .topbar-utility-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .profile-pill-btn {
+    height: 36px;
+    padding: 0 10px;
+    max-width: 116px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .cloud-pill-btn,
+  .topbar-circle-btn,
+  .topbar-sync-btn,
+  #btnSync,
+  #btnSettings {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+  }
+  .lang-toggle {
+    height: 36px;
+    min-width: 48px;
+    padding: 0 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+  }
+
+  /* Balanced 4-tab navigation strip */
+  .nav-tabs {
+    padding: 4px;
+    gap: 4px;
+    border-radius: 12px;
+  }
+  .nav-tab {
+    min-height: 38px;
+    padding: 6px 4px;
+    justify-content: center;
+    text-align: center;
+    font-size: 11.5px;
+    border-radius: 9px;
+  }
+
+  /* Welcome hero: balanced full-width inputs & equal-height action buttons */
+  .welcome-hero-main {
+    padding-right: 0;
+  }
+  .welcome-search-row {
+    gap: 8px;
+  }
+  .welcome-riot-pair {
+    width: 100%;
+    gap: 6px;
+  }
+  .welcome-search-input,
+  .welcome-tag-input {
+    min-height: 44px;
+  }
+  .welcome-tag-input {
+    width: 96px;
+    flex-shrink: 0;
+  }
+  .welcome-search-row .btn {
+    min-height: 44px;
+    width: 100%;
+    justify-content: center;
+    font-size: 13.5px;
+  }
+
+  /* Calendar nav & day detail balanced buttons */
+  .calendar-header .month-nav .btn-icon-sm {
+    width: 36px;
+    height: 36px;
+  }
+  .day-actions,
+  .day-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .day-actions .btn,
+  .day-detail-actions .btn {
+    flex: 1 1 auto;
+    min-height: 38px;
+    justify-content: center;
+  }
+
+  /* Analytics header & controls */
+  .analytics-header-bar {
+    gap: 8px;
+  }
+  .analytics-right-controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .season-pill-btn,
+  #btnOpenShareCard {
+    min-height: 38px;
+    justify-content: center;
+  }
+  .subtab-btn {
+    min-height: 62px;
+    padding: 8px 6px;
+  }
+
+  /* Settings, Verification & Modals: equal balanced button widths */
+  .modal-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .modal-footer .btn {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+  }
+  .modal-footer .btn:only-child {
+    grid-column: 1 / -1;
+  }
+  .api-shortcuts-row,
+  .verify-actions,
+  .guide-cta-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .api-shortcuts-row .btn,
+  .verify-actions .btn,
+  .guide-cta-row .btn {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+  }
+
+  /* Guide & FAQ touch spacing */
+  .seo-faq-q {
+    min-height: 46px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+  }
+  .seo-faq-a {
+    font-size: 13px;
+  }
+
+  /* Safe-area footer padding */
+  .site-footer {
+    padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+  .footer-feedback-btn {
+    min-height: 38px;
+    padding: 0 16px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 430px) {
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  .brand-title {
+    font-size: 14px;
+    letter-spacing: 0.4px;
+  }
+  .topbar-actions,
+  .topbar-utility-group {
+    gap: 5px;
+  }
+  .profile-pill-btn {
+    height: 34px;
+    max-width: 92px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  .cloud-pill-btn,
+  .topbar-circle-btn,
+  .topbar-sync-btn,
+  #btnSync,
+  #btnSettings,
+  .lang-toggle {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+  .nav-tab {
+    min-height: 36px;
+    font-size: 11px;
+    padding: 6px 2px;
   }
 }
