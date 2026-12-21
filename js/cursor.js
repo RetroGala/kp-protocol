@@ -107,8 +107,8 @@ export function initMagneticCursor() {
       return;
     }
     if (!visible && mx >= 0 && my >= 0) {
-      cx = mx - IDLE_SIZE / 2;
-      cy = my - IDLE_SIZE / 2;
+      cx = mx + 0.5 - IDLE_SIZE / 2;
+      cy = my + 0.5 - IDLE_SIZE / 2;
       cw = IDLE_SIZE;
       ch = IDLE_SIZE;
       cr = IDLE_RADIUS;
@@ -129,8 +129,8 @@ export function initMagneticCursor() {
       cursorEl.classList.remove('is-hover');
     }
 
-    let tx = mx - IDLE_SIZE / 2;
-    let ty = my - IDLE_SIZE / 2;
+    let tx = mx + 0.5 - IDLE_SIZE / 2;
+    let ty = my + 0.5 - IDLE_SIZE / 2;
     let tw = IDLE_SIZE;
     let th = IDLE_SIZE;
     let tr = IDLE_RADIUS;
@@ -171,6 +171,18 @@ export function initMagneticCursor() {
       Math.abs(tw - cw) < 0.25 &&
       Math.abs(th - ch) < 0.25 &&
       Math.abs(tr - cr) < 0.15;
+
+    if (settled && !hoverEl) {
+      cx = tx;
+      cy = ty;
+      cw = tw;
+      ch = th;
+      cr = tr;
+      cursorEl.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
+      cursorEl.style.width = `${cw.toFixed(2)}px`;
+      cursorEl.style.height = `${ch.toFixed(2)}px`;
+      cursorEl.style.borderRadius = `${cr.toFixed(2)}px`;
+    }
 
     if (visible && (!settled || hoverEl)) {
       rafId = requestAnimationFrame(tick);
