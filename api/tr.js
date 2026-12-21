@@ -69,6 +69,62 @@ function buildTurkishHtml() {
     'Maçlarımı Getir'
   );
 
+  // Localize FAQ accordion & FAQPage JSON-LD for Turkish Google Search indexing
+  const trReplacements = [
+    ['Frequently Asked Questions', 'Sıkça Sorulan Sorular'],
+    [
+      'How do I track my daily Valorant RR (Rank Rating)?',
+      'Valorant KP (RR) günlük olarak nasıl takip edilir?',
+    ],
+    [
+      'Enter your Riot ID and Tag to see your recent competitive matches on a daily calendar. Connect your free personal HenrikDev API key to auto-sync every minute, even while the site is closed.',
+      'Riot ID ve Tag bilginle son dereceli maçlarını günlük takvimde anında görürsün. Ücretsiz kişisel HenrikDev API anahtarını bağladığında maçların site kapalıyken bile her dakika otomatik senkronize olur.',
+    ],
+    [
+      'How does Stop-Loss help you rank up in Valorant?',
+      'Valorant\'ta rank atlamak için Stop-Loss ne işe yarar?',
+    ],
+    [
+      'Queueing tilted during a losing streak can wipe out a week of RR gains in one night. Setting your own daily Stop-Loss limit reminds you when to stop so you lose less RR on bad days.',
+      'Kaybetme serisinde mental bozulduğunda oynanan ekstra maçlar haftalık KP kazancını tek gecede silebilir. Kendi günlük Stop-Loss sınırını belirleyerek sınırına ulaştığında durmanı hatırlatır ve kötü günlerde eskisi kadar KP kaybetmeni engeller.',
+    ],
+    [
+      'Is it safe? Do I need to enter my Riot Games password?',
+      'Riot şifremi vermem gerekiyor mu, güvenli mi?',
+    ],
+    [
+      'No, your Riot password is never requested. Match history is read using only your public Riot ID and Tag, and optional account ownership verification works without a password via your in-game player card.',
+      'Hayır, Riot şifren asla istenmez. Maç geçmişin yalnızca herkese açık Riot ID ve Tag bilginle okunur; isteğe bağlı hesap sahipliği doğrulaması da oyun içi oyuncu kartı ile şifresiz yapılır.',
+    ],
+    [
+      'How does the 30-day rank up pace estimate work?',
+      '30 günlük rank atlama tahmini nasıl hesaplanır?',
+    ],
+    [
+      'Instead of unrealistic promises, the planner calculates your actual net RR average over the last 30 days and estimates how long your target rank would take at your real current pace.',
+      'Gerçekçi olmayan vaatler yerine son 30 gündeki gerçek net KP ortalamanı hesaplar ve hedef rankına mevcut temponla tahmini ne kadar sürede ulaşabileceğini gösterir.',
+    ],
+    [
+      'How can I see my best Valorant maps, agents, and playing hours?',
+      'Valorant en iyi harita, ajan ve oynama saatlerimi nasıl görürüm?',
+    ],
+    [
+      'Open the Analytics tab to view season-based map win rates, agent and role performance, time-of-day and weekday win breakdowns, and habit insights in your local time.',
+      'Analitik sekmesinde sezon bazlı harita kazanma oranlarını, ajan ve rol performansını, kendi yerel saatine göre en verimli oynama saatlerini ve gün bazlı istatistiklerini inceleyebilirsin.',
+    ],
+    [
+      'How do offline Discord match and Stop-Loss alerts work?',
+      'Site kapalıyken Discord maç ve Stop-Loss bildirimi nasıl çalışır?',
+    ],
+    [
+      'Add your Discord Webhook URL and free personal API key in Settings. The server checks for new competitive matches every minute and sends match recaps, daily goal completions, and Stop-Loss warnings to your Discord channel.',
+      'Ayarlar bölümünden Discord Webhook bağlantını ve ücretsiz kişisel API anahtarını eklediğinde sunucu her dakika yeni dereceli maçlarını kontrol eder; maç özetini, günlük hedefini ve Stop-Loss uyarısını otomatik olarak Discord kanalına gönderir.',
+    ],
+  ];
+  for (const [enText, trText] of trReplacements) {
+    html = html.split(enText).join(trText);
+  }
+
   cachedTrHtml = html;
   return html;
 }

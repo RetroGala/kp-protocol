@@ -45,6 +45,59 @@
         "name": "PROTOCOL // RR",
         "url": "https://protocolrr.com/",
         "logo": "https://protocolrr.com/icons/icon-512.png"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I track my daily Valorant RR (Rank Rating)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Enter your Riot ID and Tag to see your recent competitive matches on a daily calendar. Connect your free personal HenrikDev API key to auto-sync every minute, even while the site is closed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does Stop-Loss help you rank up in Valorant?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Queueing tilted during a losing streak can wipe out a week of RR gains in one night. Setting your own daily Stop-Loss limit reminds you when to stop so you lose less RR on bad days."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is it safe? Do I need to enter my Riot Games password?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No, your Riot password is never requested. Match history is read using only your public Riot ID and Tag, and optional account ownership verification works without a password via your in-game player card."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the 30-day rank up pace estimate work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Instead of unrealistic promises, the planner calculates your actual net RR average over the last 30 days and estimates how long your target rank would take at your real current pace."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I see my best Valorant maps, agents, and playing hours?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open the Analytics tab to view season-based map win rates, agent and role performance, time-of-day and weekday win breakdowns, and habit insights in your local time."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do offline Discord match and Stop-Loss alerts work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Add your Discord Webhook URL and free personal API key in Settings. The server checks for new competitive matches every minute and sends match recaps, daily goal completions, and Stop-Loss warnings to your Discord channel."
+            }
+          }
+        ]
       }
     ]
   }
@@ -327,6 +380,57 @@
 
     <!-- VIEW 4: How It Works / Guide -->
     <section id="viewGuide" class="view-section" hidden aria-label="Ne İşe Yarıyor"></section>
+
+    <!-- Compact SEO & Onboarding FAQ Accordion -->
+    <section id="faqSection" class="seo-faq-section" aria-labelledby="faqHeading">
+      <div class="seo-faq-header">
+        <h2 id="faqHeading" class="seo-faq-title" data-i18n="faqTitle">Frequently Asked Questions</h2>
+      </div>
+      <div class="seo-faq-list">
+        <details class="seo-faq-item">
+          <summary class="seo-faq-q">
+            <span data-i18n="faqQ1">How do I track my daily Valorant RR (Rank Rating)?</span>
+            <span class="icon-slot seo-faq-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <p class="seo-faq-a" data-i18n="faqA1">Enter your Riot ID and Tag to see your recent competitive matches on a daily calendar. Connect your free personal HenrikDev API key to auto-sync every minute, even while the site is closed.</p>
+        </details>
+        <details class="seo-faq-item">
+          <summary class="seo-faq-q">
+            <span data-i18n="faqQ2">How does Stop-Loss help you rank up in Valorant?</span>
+            <span class="icon-slot seo-faq-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <p class="seo-faq-a" data-i18n="faqA2">Queueing tilted during a losing streak can wipe out a week of RR gains in one night. Setting your own daily Stop-Loss limit reminds you when to stop so you lose less RR on bad days.</p>
+        </details>
+        <details class="seo-faq-item">
+          <summary class="seo-faq-q">
+            <span data-i18n="faqQ3">Is it safe? Do I need to enter my Riot Games password?</span>
+            <span class="icon-slot seo-faq-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <p class="seo-faq-a" data-i18n="faqA3">No, your Riot password is never requested. Match history is read using only your public Riot ID and Tag, and optional account ownership verification works without a password via your in-game player card.</p>
+        </details>
+        <details class="seo-faq-item">
+          <summary class="seo-faq-q">
+            <span data-i18n="faqQ4">How does the 30-day rank up pace estimate work?</span>
+            <span class="icon-slot seo-faq-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <p class="seo-faq-a" data-i18n="faqA4">Instead of unrealistic promises, the planner calculates your actual net RR average over the last 30 days and estimates how long your target rank would take at your real current pace.</p>
+        </details>
+        <details class="seo-faq-item">
+          <summary class="seo-faq-q">
+            <span data-i18n="faqQ5">How can I see my best Valorant maps, agents, and playing hours?</span>
+            <span class="icon-slot seo-faq-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <p class="seo-faq-a" data-i18n="faqA5">Open the Analytics tab to view season-based map win rates, agent and role performance, time-of-day and weekday win breakdowns, and habit insights in your local time.</p>
+        </details>
+        <details class="seo-faq-item">
+          <summary class="seo-faq-q">
+            <span data-i18n="faqQ6">How do offline Discord match and Stop-Loss alerts work?</span>
+            <span class="icon-slot seo-faq-chevron" data-icon="chevronDown"></span>
+          </summary>
+          <p class="seo-faq-a" data-i18n="faqA6">Add your Discord Webhook URL and free personal API key in Settings. The server checks for new competitive matches every minute and sends match recaps, daily goal completions, and Stop-Loss warnings to your Discord channel.</p>
+        </details>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer" role="contentinfo">
