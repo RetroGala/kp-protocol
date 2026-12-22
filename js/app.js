@@ -39,9 +39,11 @@ import {
   deleteCloudAccount,
   fetchMySnapshot,
   fetchMySquadsWithMembers,
+  fetchMonthlyLeague,
   fetchPendingVerification,
   fetchPublicSnapshotBySlug,
   getCloudConfig,
+  joinOrRefreshMonthlyLeague,
   getCloudSyncStatus,
   getCloudUser,
   initCloud,
@@ -127,6 +129,9 @@ let mySquads = [];
 let activeSquadId = null;
 let squadSortBy = 'week_kp';
 let squadLoading = false;
+let leagueData = null;
+let leagueLoading = false;
+let leagueBusy = false;
 let activePublicProfileSlug = null;
 let publicViewState = { loading: false, snapshot: null, error: '' };
 let publicSearchQuery = '';
@@ -555,9 +560,52 @@ function switchView(nextView) {
     if (getCloudUser()) {
       loadSquadAndSnapshotData({ refreshSnapshot: false });
     }
+    loadMonthlyLeagueData();
     if (!publicSearchHasRun) {
       runPublicProfileSearch('');
     }
+  }
+}
+
+async function loadMonthlyLeagueData({ silent = false } = {}) {
+  if (!silent) {
+    leagueLoading = true;
+    if (currentView === 'squad') renderAll();
+  }
+  try {
+    leagueData = await fetchMonthlyLeague();
+  } catch (err) {
+    console.warn('Aylık lig yüklenemedi:', err?.message || err);
+  } finally {
+    leagueLoading = false;
+    if (currentView === 'squad') renderAll();
+  }
+}
+
+async function handleJoinOrRefreshLeague() {
+  if (leagueBusy) return;
+  const profile = activeProfile();
+  leagueBusy = true;
+  if (currentView === 'squad') renderAll();
+  try {
+    const res = await joinOrRefreshMonthlyLeague({
+      dailyGoal: profile?.settings?.dailyGoal || 25,
+      stopLossLimit: profile?.settings?.stopLossLimit || 30,
+      apiKey: profile?.settings?.apiKey || rootState?.sharedApiKey || '',
+    });
+    leagueData = res;
+    showToast(t('leagueJoinSuccess'), 'success');
+  } catch (err) {
+    if (err?.code === 'VERIFICATION_REQUIRED') {
+      showToast(t('leagueErrVerifyRequired'), 'warn');
+    } else if (err?.code === 'RIOT_ACCOUNT_ALREADY_ENTERED') {
+      showToast(t('leagueErrAlreadyEntered'), 'warn');
+    } else {
+      showToast(err?.message || t('leagueErrGeneric'), 'error');
+    }
+  } finally {
+    leagueBusy = false;
+    if (currentView === 'squad') renderAll();
   }
 }
 
@@ -1003,6 +1051,9 @@ function renderAll() {
       activeSquadId,
       sortBy: squadSortBy,
       loading: squadLoading,
+      leagueData,
+      leagueLoading,
+      leagueBusy,
       searchQuery: publicSearchQuery,
       searchResults: publicSearchResults,
       searchLoading: publicSearchLoading,
@@ -3019,6 +3070,19 @@ function bindEvents() {
     viewSquadEl.addEventListener('click', async (e) => {
       if (e.target.closest('[data-open-auth-modal]')) {
         openAuthModal();
+        return;
+      }
+      if (e.target.closest('#btnJoinLeague') || e.target.closest('#btnRefreshLeague')) {
+        await handleJoinOrRefreshLeague();
+        return;
+      }
+      if (e.target.closest('[data-scroll-verify]')) {
+        const verifyEl = viewSquadEl.querySelector('.verify-box') || viewSquadEl.querySelector('.public-share-panel');
+        if (verifyEl) {
+          verifyEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          verifyEl.classList.add('is-flash-highlight');
+          setTimeout(() => verifyEl.classList.remove('is-flash-highlight'), 1400);
+        }
         return;
       }
 
