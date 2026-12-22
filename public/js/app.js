@@ -2857,6 +2857,16 @@ function bindEvents() {
   });
 
   // Feedback modal wiring
+  const brandHomeLink = document.getElementById('brandHomeLink');
+  if (brandHomeLink) {
+    brandHomeLink.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      const targetPath = window.location.pathname.startsWith('/tr') ? '/tr' : '/';
+      window.location.assign(targetPath);
+    });
+  }
+
   document.getElementById('btnOpenLegal')?.addEventListener('click', () => {
     const legalModal = document.getElementById('legalModal');
     if (legalModal) legalModal.hidden = false;
