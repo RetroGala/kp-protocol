@@ -537,7 +537,7 @@ async function processSingleAccount(acc) {
     const todayLosses = combinedToday.filter((m) => m.result === 'loss').length;
     const todayCount = combinedToday.length;
 
-    const dailyGoal = Math.max(20, Math.min(200, Math.round(Number(settings.dailyGoal) || 25)));
+    const dailyGoal = Math.max(10, Math.min(200, Math.round(Number(settings.dailyGoal) || 25)));
     const stopLossLimit = Math.max(10, Math.min(100, Math.round(Math.abs(Number(settings.stopLossLimit) || 30))));
     const ruleHistory = normalizeServerRuleHistory(settings.ruleHistory, dailyGoal, stopLossLimit);
     const todayRule = getServerRuleForDate(ruleHistory, todayKey, dailyGoal, stopLossLimit);

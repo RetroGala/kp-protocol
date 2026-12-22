@@ -62,7 +62,7 @@ async function fetchPublicRest(path) {
 }
 
 function computeMonthlyDisciplineScore({ historyRows, seasonKey, dailyGoal, stopLossLimit, tzOffsetMinutes }) {
-  const goal = Math.max(20, Math.min(200, Math.round(Number(dailyGoal) || 25)));
+  const goal = Math.max(10, Math.min(200, Math.round(Number(dailyGoal) || 25)));
   const stopLoss = Math.max(10, Math.min(100, Math.round(Math.abs(Number(stopLossLimit) || 30))));
 
   const monthPrefix = `${seasonKey}-`;

@@ -127,7 +127,7 @@ export const DAYS_FULL_EN = [
 ];
 
 export const PROTOCOL_LIMITS = {
-  DAILY_GOAL_MIN: 20,
+  DAILY_GOAL_MIN: 10,
   DAILY_GOAL_MAX: 200,
   STOP_LOSS_MIN: 10,
   STOP_LOSS_MAX: 100,
