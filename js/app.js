@@ -570,7 +570,7 @@ function switchView(nextView) {
 function updateLeaguePromoStrip() {
   const strip = document.getElementById('leaguePromoStrip');
   if (!strip) return;
-  const hide = currentView === 'squad' || Boolean(publicProfileSlug);
+  const hide = currentView === 'squad' || Boolean(activePublicProfileSlug);
   strip.hidden = hide;
   if (hide) return;
 
