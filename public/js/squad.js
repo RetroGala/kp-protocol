@@ -159,7 +159,10 @@ function renderMonthlyLeaguePanel({ user, mySnapshot, leagueData, leagueLoading,
   const me = leagueData?.me || null;
   const isVerified = Boolean(me?.isVerified || mySnapshot?.is_verified);
   const winnerSlots = Number(season?.winner_slots) || 3;
-  const minMatches = Number(season?.min_matches) || 10;
+  const minMatches = Number(season?.min_matches) || 6;
+  const minParticipants = Number(season?.min_participants) || 5;
+  const totalParticipants = Number(leagueData?.totalParticipants ?? entries.length) || 0;
+  const prizeUnlocked = totalParticipants >= minParticipants;
 
   const monthLabel = season?.season_key ? formatLeagueMonthLabel(season.season_key) : '';
   const prizeText = isEn
@@ -310,9 +313,14 @@ function renderMonthlyLeaguePanel({ user, mySnapshot, leagueData, leagueLoading,
           <h3 class="panel-title">${esc(isEn ? season?.title_en || t('leagueTitle') : season?.title_tr || t('leagueTitle'))}</h3>
           <p class="panel-sub">${esc(t('leagueSub'))}</p>
         </div>
-        <div class="league-prize-box">
+        <div class="league-prize-box ${prizeUnlocked ? 'is-unlocked' : ''}">
           <span class="league-prize-label">${esc(t('leaguePrizeLabel', { top: winnerSlots }))}</span>
           <strong class="league-prize-value">${esc(prizeText)}</strong>
+          <span class="league-prize-gate ${prizeUnlocked ? 'is-ok' : ''}">${esc(
+            prizeUnlocked
+              ? t('leaguePrizeUnlocked', { cur: totalParticipants })
+              : t('leaguePrizeGateProgress', { cur: totalParticipants, min: minParticipants })
+          )}</span>
         </div>
       </div>
 
