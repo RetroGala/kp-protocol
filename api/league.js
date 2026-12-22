@@ -140,11 +140,14 @@ function computeMonthlyDisciplineScore({ historyRows, seasonKey, dailyGoal, stop
 }
 
 async function loadBoardPayload(seasonKey, optionalAuth = null) {
-  const [seasons, entries] = await Promise.all([
+  const [seasons, entries, pastSeasons] = await Promise.all([
     fetchPublicRest(`league_seasons?season_key=eq.${encodeURIComponent(seasonKey)}&select=*`),
     fetchPublicRest(
       `league_entries?season_key=eq.${encodeURIComponent(seasonKey)}&select=user_id,riot_id,slug,current_rank_id,current_kp,discipline_points,goal_days,stop_loss_saved_days,active_days,matches_played,month_net_kp,best_streak,qualified,joined_at,updated_at&order=qualified.desc,discipline_points.desc,goal_days.desc,matches_played.desc,joined_at.asc&limit=50`
     ),
+    fetchPublicRest(
+      `league_seasons?winner_riot_id=neq.&select=season_key,prize_summary_tr,prize_summary_en,winner_riot_id,winner_note_tr,winner_note_en&order=season_key.desc&limit=3`
+    ).catch(() => []),
   ]);
 
   const seasonRow = Array.isArray(seasons) && seasons[0]
@@ -219,6 +222,7 @@ async function loadBoardPayload(seasonKey, optionalAuth = null) {
     },
     entries: board,
     totalParticipants: board.length,
+    pastWinners: Array.isArray(pastSeasons) ? pastSeasons : [],
     me,
   };
 }

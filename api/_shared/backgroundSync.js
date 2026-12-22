@@ -679,6 +679,94 @@ async function processSingleAccount(acc) {
       p_snapshot_payload: snapshotPayload,
     });
 
+    // Auto-refresh Monthly Discipline League score if this verified user is already entered this month
+    if (acc.is_verified && puuid && newMatches.length > 0) {
+      try {
+        const nowUtc = new Date();
+        const seasonKey = `${nowUtc.getUTCFullYear()}-${String(nowUtc.getUTCMonth() + 1).padStart(2, '0')}`;
+        const hasEntry = await callServerRpc('bg_has_league_entry', {
+          p_season_key: seasonKey,
+          p_user_id: userId,
+        });
+        if (hasEntry) {
+          const monthPrefix = `${seasonKey}-`;
+          const byDay = new Map();
+          let matchesPlayed = 0;
+          let monthNetKp = 0;
+          for (const row of liveHist) {
+            const epoch = Number(row?.date_raw || 0);
+            if (!epoch) continue;
+            const shifted = new Date(epoch * 1000 - offsetMin * 60_000);
+            const dk = `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}-${String(shifted.getUTCDate()).padStart(2, '0')}`;
+            if (!dk.startsWith(monthPrefix)) continue;
+            const kp = Number(row?.mmr_change_to_last_game ?? 0);
+            if (!Number.isFinite(kp)) continue;
+            matchesPlayed += 1;
+            monthNetKp += kp;
+            if (!byDay.has(dk)) byDay.set(dk, []);
+            byDay.get(dk).push({ epoch, kp });
+          }
+          const sortedDays = [...byDay.keys()].sort();
+          let goalDays = 0;
+          let stopLossSavedDays = 0;
+          let curStreak = 0;
+          let bestStreak = 0;
+          for (const dk of sortedDays) {
+            const dm = byDay.get(dk).sort((a, b) => a.epoch - b.epoch);
+            const dayNet = dm.reduce((s, m) => s + m.kp, 0);
+            let disciplined = false;
+            if (dayNet >= dailyGoal) {
+              goalDays += 1;
+              disciplined = true;
+            } else if (dayNet < 0) {
+              let run = 0;
+              let violated = false;
+              for (let i = 0; i < dm.length; i += 1) {
+                if (i > 0 && run <= -stopLossLimit) {
+                  violated = true;
+                  break;
+                }
+                run += dm[i].kp;
+              }
+              if (!violated) {
+                stopLossSavedDays += 1;
+                disciplined = true;
+              }
+            }
+            if (disciplined) {
+              curStreak += 1;
+              if (curStreak > bestStreak) bestStreak = curStreak;
+            } else {
+              curStreak = 0;
+            }
+          }
+          const disciplinePoints =
+            goalDays * 15 + stopLossSavedDays * 10 + sortedDays.length * 3 + Math.min(50, bestStreak * 5);
+
+          await callServerRpc('server_upsert_league_entry', {
+            p_payload: {
+              season_key: seasonKey,
+              user_id: userId,
+              riot_id: `${riotName}#${riotTag}`,
+              riot_puuid: puuid,
+              slug: acc.is_public ? snapshotPayload?.slug || '' : '',
+              current_rank_id: newRankId,
+              current_kp: newKp,
+              discipline_points: disciplinePoints,
+              goal_days: goalDays,
+              stop_loss_saved_days: stopLossSavedDays,
+              active_days: sortedDays.length,
+              matches_played: matchesPlayed,
+              month_net_kp: monthNetKp,
+              best_streak: bestStreak,
+            },
+          });
+        }
+      } catch (leagueErr) {
+        console.warn(`Background league refresh skipped for ${riotName}#${riotTag}:`, leagueErr?.message || leagueErr);
+      }
+    }
+
     return {
       synced: Number(applyRes?.inserted_count) || 0,
       notified,

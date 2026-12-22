@@ -2857,6 +2857,11 @@ function bindEvents() {
   });
 
   // Feedback modal wiring
+  document.getElementById('btnOpenLegal')?.addEventListener('click', () => {
+    const legalModal = document.getElementById('legalModal');
+    if (legalModal) legalModal.hidden = false;
+  });
+
   let feedbackCategory = 'idea';
   document.getElementById('btnOpenFeedback')?.addEventListener('click', () => {
     const form = document.getElementById('feedbackForm');

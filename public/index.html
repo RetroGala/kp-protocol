@@ -485,6 +485,10 @@
           <span class="icon-slot" data-icon="send"></span>
           <span data-i18n="btnFeedback">Geri Bildirim</span>
         </button>
+        <button type="button" id="btnOpenLegal" class="btn btn-xs btn-ghost btn-rounded footer-feedback-btn">
+          <span class="icon-slot" data-icon="shield"></span>
+          <span data-i18n="btnLegalRules">Gizlilik &amp; Kurallar</span>
+        </button>
       </div>
       <p class="site-footer-legal" data-i18n="footerRiotDisclaimer">PROTOCOL // RR, Riot Games tarafından desteklenmez; Riot Games veya Valorant'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.'in ticari markalarıdır.</p>
     </div>
@@ -884,6 +888,46 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Privacy Policy & Monthly League Rules -->
+  <div id="legalModal" class="modal-backdrop" hidden>
+    <div class="modal modal-rounded" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="legalModalTitle" class="modal-title" data-i18n="legalTitle">Gizlilik &amp; Lig Kuralları</h3>
+          <p class="modal-sub" data-i18n="legalSub">Veri güvenliği ve Aylık Disiplin Ligi şartları</p>
+        </div>
+        <button class="btn btn-icon-sm btn-rounded-sm modal-close" data-close="legalModal" aria-label="Close">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div class="modal-body legal-modal-body">
+        <div class="legal-block">
+          <h4 data-i18n="legalPrivacyHead">Gizlilik &amp; Hesap Güvenliği</h4>
+          <ul>
+            <li data-i18n="legalPrivacy1">Riot Games şifren, e-posta şifren veya giriş kodların asla istenmez.</li>
+            <li data-i18n="legalPrivacy2">Yalnızca herkese açık Riot ID, Tag ve dereceli maç istatistiklerin okunur.</li>
+            <li data-i18n="legalPrivacy3">Kişisel HenrikDev API anahtarın ve Discord Webhook bağlantın sunucuda şifreli saklanır ve üçüncü taraflarla paylaşılmaz.</li>
+            <li data-i18n="legalPrivacy4">Oyuncu Kartı doğrulaması yalnızca herkese açık kart kimliğini kontrol eder; doğrulama sonrası hemen eski kartına dönebilirsin.</li>
+          </ul>
+        </div>
+        <div class="legal-block">
+          <h4 data-i18n="legalLeagueHead">Aylık Disiplin Ligi Kuralları</h4>
+          <ul>
+            <li data-i18n="legalLeague1">Katılım tamamen ücretsizdir; yalnızca Oyuncu Kartı ile doğrulanmış hesaplar katılabilir.</li>
+            <li data-i18n="legalLeague2">Her Riot hesabı aynı ay içinde yalnızca tek bir oturumla lige kayıt olabilir.</li>
+            <li data-i18n="legalLeague3">Ödül havuzu, ilgili ayın minimum katılımcı barajına ulaşıldığında aktif olur ve kişisel eleme maç sayısını tamamlayanlar ödül adayı sayılır.</li>
+            <li data-i18n="legalLeague4">Puan eşitliğinde kazanan, eşit puanlı adaylar arasında şeffaf kura ile belirlenir.</li>
+            <li data-i18n="legalLeague5">VP e-pin ödülleri TR ve EU Riot hesapları için geçerlidir.</li>
+          </ul>
+        </div>
+        <p class="form-hint" data-i18n="footerRiotDisclaimer">PROTOCOL // RR, Riot Games tarafından desteklenmez; Riot Games veya Valorant'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.'in ticari markalarıdır.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary btn-rounded" data-close="legalModal" data-i18n="btnClose">Kapat</button>
+      </div>
     </div>
   </div>
 
