@@ -298,6 +298,35 @@ function renderMonthlyLeaguePanel({ user, mySnapshot, leagueData, leagueLoading,
     `;
   }
 
+  const pastWinners = Array.isArray(leagueData?.pastWinners) ? leagueData.pastWinners : [];
+  const pastWinnersHtml = pastWinners.length > 0
+    ? `
+      <div class="league-winners-archive">
+        <div class="league-winners-head">
+          <span class="icon-slot" style="width:14px;height:14px;">${ICONS.crown}</span>
+          <span>${esc(t('leaguePastWinnersTitle'))}</span>
+        </div>
+        <div class="league-winners-list">
+          ${pastWinners
+            .map((w) => {
+              const mLabel = formatLeagueMonthLabel(w.season_key);
+              const note = isEn
+                ? w.winner_note_en || w.prize_summary_en
+                : w.winner_note_tr || w.prize_summary_tr;
+              return `
+                <div class="league-winner-pill">
+                  <span class="league-winner-month">${esc(mLabel)}</span>
+                  <strong>${esc(w.winner_riot_id)}</strong>
+                  <span class="league-winner-note">${esc(note)}</span>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+    `
+    : '';
+
   return `
     <div class="panel league-panel">
       <div class="league-header">
@@ -334,6 +363,7 @@ function renderMonthlyLeaguePanel({ user, mySnapshot, leagueData, leagueLoading,
 
       ${ctaHtml}
       ${boardHtml}
+      ${pastWinnersHtml}
     </div>
   `;
 }
