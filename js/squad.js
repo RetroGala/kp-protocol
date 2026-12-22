@@ -338,6 +338,10 @@ function renderMonthlyLeaguePanel({ user, mySnapshot, leagueData, leagueLoading,
             </span>
             ${countdownText ? `<span class="league-countdown-pill">${esc(countdownText)}</span>` : ''}
             ${sponsorText ? `<span class="league-sponsor-pill">${esc(sponsorText)}</span>` : ''}
+            <a href="https://discord.gg/s23f6rrxV" target="_blank" rel="noopener noreferrer" class="league-discord-pill">
+              <span class="icon-slot" style="width:12px;height:12px;">${ICONS.externalLink}</span>
+              <span>${esc(t('leagueDiscordPill'))}</span>
+            </a>
           </div>
           <h3 class="panel-title">${esc(isEn ? season?.title_en || t('leagueTitle') : season?.title_tr || t('leagueTitle'))}</h3>
           <p class="panel-sub">${esc(t('leagueSub'))}</p>
