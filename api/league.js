@@ -39,13 +39,13 @@ function toLocalDateKeyFromEpochSec(epochSec, tzOffsetMinutes = -180) {
 }
 
 async function fetchPublicRest(path) {
-  const { url, anonKey } = getSupabaseEnv();
-  if (!url || !anonKey) throw new Error('Supabase env not configured.');
+  const { url, publishableKey } = getSupabaseEnv();
+  if (!url || !publishableKey) throw new Error('Supabase env not configured.');
   const resp = await fetch(`${url}/rest/v1/${path}`, {
     method: 'GET',
     headers: {
-      apikey: anonKey,
-      Authorization: `Bearer ${anonKey}`,
+      apikey: publishableKey,
+      Authorization: `Bearer ${publishableKey}`,
     },
   });
   const text = await resp.text();
