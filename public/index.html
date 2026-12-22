@@ -153,6 +153,7 @@
         <button class="nav-tab" data-view="squad" role="tab" aria-selected="false">
           <span class="icon-slot" data-icon="users"></span>
           <span data-i18n="navSquad">Ekip &amp; Profil</span>
+          <span class="nav-vp-pill">VP</span>
         </button>
         <button class="nav-tab" data-view="guide" role="tab" aria-selected="false">
           <span class="icon-slot" data-icon="helpCircle"></span>
@@ -201,6 +202,20 @@
   </header>
 
   <main class="container">
+    <!-- Top Monthly VP League Promo Strip (direct 1-click entry to Monthly Discipline League) -->
+    <div id="leaguePromoStrip" class="league-promo-strip" role="region" aria-label="Monthly VP League">
+      <div class="league-promo-left">
+        <span class="league-promo-badge">
+          <span class="icon-slot" data-icon="trophy"></span>
+          <span data-i18n="leaguePromoBadge">AYLIK VP ÖDÜLÜ</span>
+        </span>
+        <span id="leaguePromoText" class="league-promo-text" data-i18n="leaguePromoDefault">1.ye Battle Pass (1.000 VP) • Ücretsiz katılım, sadece doğrulanmış hesaplar</span>
+      </div>
+      <button type="button" id="btnGoToLeague" class="btn btn-xs btn-league-promo btn-rounded">
+        <span data-i18n="leaguePromoBtn">Lige Git →</span>
+      </button>
+    </div>
+
     <!-- 5-Second Value Proposition & Instant Quick-Start Onboarding -->
     <section id="welcomeHero" class="welcome-hero" hidden aria-label="Quick Start">
       <div class="welcome-hero-main">
