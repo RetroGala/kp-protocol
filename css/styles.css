@@ -8948,3 +8948,56 @@ body {
   background: rgba(88, 101, 242, 0.34);
   border-color: rgba(129, 140, 248, 0.72);
 }
+
+/* ─── Clickable Tactical Wordmark Logo ─── */
+a.brand {
+  text-decoration: none;
+  color: inherit;
+  user-select: none;
+  padding: 4px 8px 4px 4px;
+  margin: -4px 0 -4px -4px;
+  border-radius: 10px;
+  transition: opacity 0.16s ease, transform 0.14s ease;
+}
+
+a.brand .brand-mark {
+  transition: filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+a.brand:hover .brand-mark {
+  filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 22px rgba(255, 70, 85, 0.55);
+}
+
+a.brand:active {
+  transform: scale(0.98);
+}
+
+.brand-title {
+  gap: 5px;
+  font-size: 21px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+.brand-word-main {
+  background: linear-gradient(180deg, #FFFFFF 0%, #D1DBE6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+}
+
+.brand-word-sep {
+  color: var(--val-red);
+  font-weight: 800;
+  letter-spacing: -1px;
+  opacity: 0.92;
+}
+
+.brand-word-accent {
+  color: #FFFFFF;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-shadow: 0 0 14px rgba(255, 70, 85, 0.38);
+}
