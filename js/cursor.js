@@ -83,6 +83,9 @@ export function initMagneticCursor() {
   let cw = IDLE_SIZE;
   let ch = IDLE_SIZE;
   let cr = IDLE_RADIUS;
+  let lastWrittenW = '';
+  let lastWrittenH = '';
+  let lastWrittenR = '';
   let hoverEl = null;
   let rafId = null;
   let lastTs = 0;
@@ -161,9 +164,21 @@ export function initMagneticCursor() {
     cr += (tr - cr) * radAlpha;
 
     cursorEl.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
-    cursorEl.style.width = `${cw.toFixed(2)}px`;
-    cursorEl.style.height = `${ch.toFixed(2)}px`;
-    cursorEl.style.borderRadius = `${cr.toFixed(2)}px`;
+    const nextW = `${cw.toFixed(2)}px`;
+    const nextH = `${ch.toFixed(2)}px`;
+    const nextR = `${cr.toFixed(2)}px`;
+    if (nextW !== lastWrittenW) {
+      cursorEl.style.width = nextW;
+      lastWrittenW = nextW;
+    }
+    if (nextH !== lastWrittenH) {
+      cursorEl.style.height = nextH;
+      lastWrittenH = nextH;
+    }
+    if (nextR !== lastWrittenR) {
+      cursorEl.style.borderRadius = nextR;
+      lastWrittenR = nextR;
+    }
 
     const settled =
       Math.abs(tx - cx) < 0.25 &&
@@ -179,9 +194,12 @@ export function initMagneticCursor() {
       ch = th;
       cr = tr;
       cursorEl.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
-      cursorEl.style.width = `${cw.toFixed(2)}px`;
-      cursorEl.style.height = `${ch.toFixed(2)}px`;
-      cursorEl.style.borderRadius = `${cr.toFixed(2)}px`;
+      const snapW = `${cw.toFixed(2)}px`;
+      const snapH = `${ch.toFixed(2)}px`;
+      const snapR = `${cr.toFixed(2)}px`;
+      if (snapW !== lastWrittenW) { cursorEl.style.width = snapW; lastWrittenW = snapW; }
+      if (snapH !== lastWrittenH) { cursorEl.style.height = snapH; lastWrittenH = snapH; }
+      if (snapR !== lastWrittenR) { cursorEl.style.borderRadius = snapR; lastWrittenR = snapR; }
     }
 
     if (visible && (!settled || hoverEl)) {

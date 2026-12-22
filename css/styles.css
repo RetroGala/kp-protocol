@@ -1758,8 +1758,7 @@ body::-webkit-scrollbar-thumb:hover,
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(5, 10, 16, 0.76);
-  backdrop-filter: blur(6px);
+  background: rgba(5, 10, 16, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1790,8 +1789,7 @@ body::-webkit-scrollbar-thumb:hover,
   top: 0;
   z-index: 6;
   padding: 15px 20px;
-  background: rgba(20, 32, 44, 0.94);
-  backdrop-filter: blur(12px);
+  background: rgba(20, 32, 44, 0.98);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -1824,8 +1822,7 @@ body::-webkit-scrollbar-thumb:hover,
   gap: 10px;
   margin: 4px -20px -20px;
   padding: 14px 20px;
-  background: rgba(20, 32, 44, 0.95);
-  backdrop-filter: blur(12px);
+  background: rgba(20, 32, 44, 0.98);
   border-top: 1px solid var(--border);
 }
 
@@ -6318,8 +6315,8 @@ body {
 
 /* Modals & Frosted Toasts */
 .modal-backdrop {
-  background: rgba(4, 8, 14, 0.78);
-  backdrop-filter: blur(10px);
+  background: rgba(4, 8, 14, 0.84);
+  backdrop-filter: none;
 }
 
 @keyframes modalSlideIn {
@@ -7126,7 +7123,8 @@ body {
     pointer-events: none;
     z-index: 9999;
     opacity: 0;
-    will-change: transform, width, height;
+    contain: layout style;
+    will-change: transform;
     transition: opacity 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
   }
 
