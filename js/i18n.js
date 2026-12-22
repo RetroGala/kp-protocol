@@ -621,6 +621,9 @@ const DICT = {
     leagueErrVerifyRequired: 'Lige katılmak için önce Oyuncu Kartı ile hesabını doğrulaman gerekir.',
     leagueErrAlreadyEntered: 'Bu Riot hesabı bu ay başka bir oturumla lige zaten kayıtlı.',
     leagueErrGeneric: 'Lig puanı güncellenemedi. Biraz sonra tekrar dene.',
+    leaguePromoBadge: 'AYLIK VP ÖDÜLÜ',
+    leaguePromoDefault: '1.ye Battle Pass (1.000 VP) • Ücretsiz katılım, sadece doğrulanmış hesaplar',
+    leaguePromoBtn: 'Lige Git →',
   },
 
   en: {
@@ -1220,6 +1223,9 @@ const DICT = {
     leagueErrVerifyRequired: 'Please verify your Riot account via Player Card first.',
     leagueErrAlreadyEntered: 'This Riot account is already entered in this month\'s league.',
     leagueErrGeneric: 'Could not update league score. Please try again shortly.',
+    leaguePromoBadge: 'MONTHLY VP PRIZE',
+    leaguePromoDefault: '1st Place: Battle Pass (1,000 VP) • Free entry for verified accounts',
+    leaguePromoBtn: 'Join League →',
   },
 };
 

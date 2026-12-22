@@ -8722,3 +8722,113 @@ body {
     justify-content: center;
   }
 }
+
+/* ─── Nav VP Pill & Top Monthly VP Promo Strip ─── */
+.nav-vp-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  margin-left: 2px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  color: #0B1219;
+  background: linear-gradient(135deg, #FACC15, #F59E0B);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+  flex-shrink: 0;
+}
+
+.league-promo-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 6% 50%, rgba(255, 184, 0, 0.16), transparent 44%),
+    linear-gradient(90deg, rgba(24, 34, 46, 0.96), rgba(16, 26, 36, 0.96));
+  border: 1px solid rgba(255, 184, 0, 0.32);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+
+.league-promo-strip:hover {
+  border-color: rgba(255, 184, 0, 0.58);
+}
+
+.league-promo-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.league-promo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #0B1219;
+  background: linear-gradient(135deg, #FACC15, #F59E0B);
+  flex-shrink: 0;
+}
+
+.league-promo-badge .icon-slot {
+  width: 12px;
+  height: 12px;
+  color: #0B1219;
+}
+
+.league-promo-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.btn-league-promo {
+  flex-shrink: 0;
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0B1219;
+  background: linear-gradient(135deg, #FACC15, #F59E0B);
+  border: none;
+  box-shadow: 0 2px 12px rgba(250, 204, 21, 0.24);
+}
+
+.btn-league-promo:hover {
+  filter: brightness(1.06);
+}
+
+@media (max-width: 720px) {
+  .league-promo-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .league-promo-text {
+    font-size: 12px;
+  }
+  .btn-league-promo {
+    width: 100%;
+    min-height: 36px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 430px) {
+  .nav-vp-pill {
+    font-size: 8.5px;
+    padding: 1px 4px;
+  }
+}

@@ -567,6 +567,31 @@ function switchView(nextView) {
   }
 }
 
+function updateLeaguePromoStrip() {
+  const strip = document.getElementById('leaguePromoStrip');
+  if (!strip) return;
+  const hide = currentView === 'squad' || Boolean(publicProfileSlug);
+  strip.hidden = hide;
+  if (hide) return;
+
+  const textEl = document.getElementById('leaguePromoText');
+  if (!textEl) return;
+  const isEn = getLang() === 'en';
+  const season = leagueData?.season;
+  if (season) {
+    const prize = isEn ? season.prize_summary_en : season.prize_summary_tr;
+    const minP = Number(season.min_participants) || 5;
+    const curP = Number(leagueData?.totalParticipants ?? leagueData?.entries?.length) || 0;
+    const gate =
+      curP >= minP
+        ? t('leaguePrizeUnlocked', { cur: curP })
+        : t('leaguePrizeGateProgress', { cur: curP, min: minP });
+    textEl.textContent = `${prize} • ${gate}`;
+  } else {
+    textEl.textContent = t('leaguePromoDefault');
+  }
+}
+
 async function loadMonthlyLeagueData({ silent = false } = {}) {
   if (!silent) {
     leagueLoading = true;
@@ -578,6 +603,7 @@ async function loadMonthlyLeagueData({ silent = false } = {}) {
     console.warn('Aylık lig yüklenemedi:', err?.message || err);
   } finally {
     leagueLoading = false;
+    updateLeaguePromoStrip();
     if (currentView === 'squad') renderAll();
   }
 }
@@ -1031,6 +1057,7 @@ function renderAll() {
   if (squadSection) squadSection.hidden = currentView !== 'squad';
   if (guideSection) guideSection.hidden = currentView !== 'guide';
 
+  updateLeaguePromoStrip();
   if (currentView === 'calendar') {
     renderCalendar(profile, viewYear, viewMonth, selectedDate);
     renderDayDetail(profile, selectedDate, { autoResumeState });
@@ -3064,6 +3091,22 @@ function bindEvents() {
     }
   });
 
+  const btnGoToLeague = document.getElementById('btnGoToLeague');
+  const leaguePromoStrip = document.getElementById('leaguePromoStrip');
+  const openLeagueTarget = () => {
+    switchView('squad');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  if (btnGoToLeague) {
+    btnGoToLeague.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openLeagueTarget();
+    });
+  }
+  if (leaguePromoStrip) {
+    leaguePromoStrip.addEventListener('click', openLeagueTarget);
+  }
+
   // Squad & Public Profile interactive wiring
   const viewSquadEl = document.getElementById('viewSquad');
   if (viewSquadEl) {
@@ -3920,6 +3963,7 @@ async function init() {
   } else if (currentView === 'squad' && !publicSearchHasRun) {
     runPublicProfileSearch('');
   }
+  loadMonthlyLeagueData({ silent: true });
 
   registerCloudSaveHook((nextState) => {
     const user = getCloudUser();
