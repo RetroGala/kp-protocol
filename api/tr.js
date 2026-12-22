@@ -133,8 +133,8 @@ function buildTurkishHtml() {
       'Aylık Disiplin Ligi nedir, katılım ücretli mi?',
     ],
     [
-      'The Monthly Discipline League is a free-to-enter, rank-independent monthly leaderboard for verified accounts. Points come purely from hitting daily goals, respecting your Stop-Loss limit, and staying consistent — giving every rank an equal shot.',
-      'Aylık Disiplin Ligi, oyuncu kartıyla doğrulanmış hesapların tamamen ücretsiz katılabildiği rank bağımsız bir sıralamadır. Puanlar sadece günlük hedef, Stop-Loss disiplini ve düzenli oyun üzerinden hesaplanır; her ranktan oyuncu eşit şartlarda yarışır.',
+      'The Monthly Discipline League is a free-to-enter, rank-independent monthly leaderboard for verified accounts. Points come purely from hitting daily goals, respecting your Stop-Loss limit, and staying consistent; tied scores are decided by a draw.',
+      'Aylık Disiplin Ligi, oyuncu kartıyla doğrulanmış hesapların tamamen ücretsiz katılabildiği rank bağımsız bir sıralamadır. Puanlar sadece günlük hedef, Stop-Loss disiplini ve düzenli oyun üzerinden hesaplanır; puan eşitliğinde kazananlar arasında kura çekilir.',
     ],
   ];
   for (const [enText, trText] of trReplacements) {

@@ -161,10 +161,20 @@ async function loadBoardPayload(seasonKey, optionalAuth = null) {
         status: 'active',
       };
 
-  const board = (Array.isArray(entries) ? entries : []).map((e, idx) => ({
-    rank: idx + 1,
-    ...e,
-  }));
+  const rawEntries = Array.isArray(entries) ? entries : [];
+  let currentRank = 0;
+  const board = rawEntries.map((e, idx) => {
+    const prev = idx > 0 ? rawEntries[idx - 1] : null;
+    const isTie =
+      prev &&
+      Boolean(prev.qualified) === Boolean(e.qualified) &&
+      Number(prev.discipline_points) === Number(e.discipline_points);
+    if (!isTie) currentRank = idx + 1;
+    return {
+      rank: currentRank,
+      ...e,
+    };
+  });
 
   let me = null;
   if (optionalAuth?.user?.id) {
