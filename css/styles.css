@@ -7046,47 +7046,53 @@ body {
   :root {
     --cursor-dot-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='3.1' fill='%230B1219' fill-opacity='0.88'/%3E%3Ccircle cx='16' cy='16' r='1.9' fill='%23FFFFFF'/%3E%3C/svg%3E") 16 16, default;
     --cursor-dot-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='3.3' fill='%230B1219' fill-opacity='0.92'/%3E%3Ccircle cx='16' cy='16' r='2.1' fill='%2300E5A0'/%3E%3C/svg%3E") 16 16, pointer;
+    --cursor-dot-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M13 8h6M13 24h6M16 8v16' stroke='%230B1219' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M13.5 8.5h5M13.5 23.5h5M16 8.5v15' stroke='%23FFFFFF' stroke-width='1.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='1.3' fill='%23FF4655'/%3E%3C/svg%3E") 16 16, text;
+    --cursor-dot-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='3.1' fill='%230B1219' fill-opacity='0.82'/%3E%3Ccircle cx='16' cy='16' r='1.9' fill='%23FF4655' fill-opacity='0.65'/%3E%3C/svg%3E") 16 16, default;
   }
 
   html,
   body,
-  .modal {
-    cursor: var(--cursor-dot-default);
+  body * {
+    cursor: var(--cursor-dot-default) !important;
   }
 
-  a,
-  button,
-  summary,
+  a, a *,
+  button, button *,
+  summary, summary *,
   select,
-  label.checkbox-row,
-  [role="button"],
-  [role="tab"],
+  label, label *,
+  [role="button"], [role="button"] *,
+  [role="tab"], [role="tab"] *,
   input[type="checkbox"],
   input[type="radio"],
-  .btn,
-  .nav-tab,
-  .cal-day:not(.cal-blank):not(.is-future),
-  .profile-pill-btn,
-  .profile-row,
-  .season-pill-btn,
-  .cloud-pill-btn,
-  .settings-rank-card.is-picker,
-  .target-rank-trigger,
-  .rank-grid-opt,
-  .kp-select-trigger:not(:disabled),
-  .kp-select-opt,
-  .tag-chip,
-  .seg-btn,
-  .subtab-btn,
-  .auth-tab,
-  .squad-pill,
-  .squad-code-chip,
-  .pub-search-row,
-  .icon-action,
-  .byok-summary,
-  .modal-close,
-  .lang-toggle {
-    cursor: var(--cursor-dot-pointer);
+  .btn, .btn *,
+  .nav-tab, .nav-tab *,
+  .cal-day:not(.cal-blank):not(.is-future), .cal-day:not(.cal-blank):not(.is-future) *,
+  .profile-pill-btn, .profile-pill-btn *,
+  .profile-row, .profile-row *,
+  .season-pill-btn, .season-pill-btn *,
+  .cloud-pill-btn, .cloud-pill-btn *,
+  .settings-section-summary, .settings-section-summary *,
+  .settings-rank-card.is-picker, .settings-rank-card.is-picker *,
+  .target-rank-trigger, .target-rank-trigger *,
+  .rank-grid-opt, .rank-grid-opt *,
+  .kp-select-trigger:not(:disabled), .kp-select-trigger:not(:disabled) *,
+  .kp-select-opt, .kp-select-opt *,
+  .tag-chip, .tag-chip *,
+  .seg-btn, .seg-btn *,
+  .subtab-btn, .subtab-btn *,
+  .auth-tab, .auth-tab *,
+  .squad-pill, .squad-pill *,
+  .squad-code-chip, .squad-code-chip *,
+  .pub-search-row, .pub-search-row *,
+  .icon-action, .icon-action *,
+  .byok-summary, .byok-summary *,
+  .modal-close, .modal-close *,
+  .lang-toggle, .lang-toggle *,
+  .league-promo-strip, .league-promo-strip *,
+  .league-player-link,
+  .seo-faq-q, .seo-faq-q * {
+    cursor: var(--cursor-dot-pointer) !important;
   }
 
   input[type="text"],
@@ -7096,20 +7102,16 @@ body {
   input[type="url"],
   input[type="search"],
   textarea {
-    cursor: text;
+    cursor: var(--cursor-dot-text) !important;
     caret-color: var(--val-red);
   }
 
-  .has-tip {
-    cursor: help;
-  }
-
-  :disabled,
-  [aria-disabled="true"],
-  .is-future,
-  .is-disabled,
-  .checkbox-row.is-disabled {
-    cursor: not-allowed !important;
+  :disabled, :disabled *,
+  [aria-disabled="true"], [aria-disabled="true"] *,
+  .is-future, .is-future *,
+  .is-disabled, .is-disabled *,
+  .checkbox-row.is-disabled, .checkbox-row.is-disabled * {
+    cursor: var(--cursor-dot-disabled) !important;
   }
 
   .kp-magnetic-cursor {
