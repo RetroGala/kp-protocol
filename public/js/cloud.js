@@ -1205,3 +1205,53 @@ export async function leaveSquad(squadId) {
   if (error) throw error;
   return Boolean(data);
 }
+
+// ==================== MONTHLY DISCIPLINE LEAGUE ====================
+export async function fetchMonthlyLeague() {
+  const token = await resolveBearerToken().catch(() => '');
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const resp = await fetch('/api/league', { method: 'GET', headers });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    throw Object.assign(new Error(data?.error || `HTTP ${resp.status}`), {
+      status: resp.status,
+      code: data?.code || '',
+    });
+  }
+  return data;
+}
+
+export async function joinOrRefreshMonthlyLeague({ dailyGoal = 25, stopLossLimit = 30, apiKey = '' } = {}) {
+  const token = await resolveBearerToken();
+  if (!token) {
+    throw Object.assign(
+      new Error(trEn('Bulut oturumu bulunamadı. Önce giriş yap.', 'Cloud session not found. Please sign in first.')),
+      { code: 'AUTH_REQUIRED' }
+    );
+  }
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+  if (apiKey && String(apiKey).trim()) {
+    headers['X-Henrik-Key'] = String(apiKey).trim();
+  }
+  const resp = await fetch('/api/league', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      dailyGoal,
+      stopLossLimit,
+      tzOffsetMinutes: new Date().getTimezoneOffset(),
+    }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    throw Object.assign(new Error(data?.error || `HTTP ${resp.status}`), {
+      status: resp.status,
+      code: data?.code || '',
+    });
+  }
+  return data;
+}

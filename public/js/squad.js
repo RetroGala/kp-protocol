@@ -125,6 +125,211 @@ function renderBadgesHtml(unlockedSet, progressMap = null) {
     .join('');
 }
 
+function formatLeagueMonthLabel(seasonKey) {
+  const [yStr, mStr] = String(seasonKey || '').split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!y || !m) return seasonKey || '';
+  try {
+    const d = new Date(Date.UTC(y, m - 1, 15));
+    return d.toLocaleDateString(getLang() === 'en' ? 'en-US' : 'tr-TR', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  } catch {
+    return seasonKey;
+  }
+}
+
+function formatLeagueCountdown(endsAtIso) {
+  if (!endsAtIso) return '';
+  const diffMs = Math.max(0, new Date(endsAtIso).getTime() - Date.now());
+  const totalHours = Math.floor(diffMs / 3600000);
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  if (days > 0) return t('leagueCountdownDays', { d: days, h: hours });
+  return t('leagueCountdownHours', { h: Math.max(1, hours) });
+}
+
+function renderMonthlyLeaguePanel({ user, mySnapshot, leagueData, leagueLoading, leagueBusy }) {
+  const isEn = getLang() === 'en';
+  const season = leagueData?.season || null;
+  const entries = Array.isArray(leagueData?.entries) ? leagueData.entries : [];
+  const me = leagueData?.me || null;
+  const isVerified = Boolean(me?.isVerified || mySnapshot?.is_verified);
+  const winnerSlots = Number(season?.winner_slots) || 3;
+  const minMatches = Number(season?.min_matches) || 10;
+
+  const monthLabel = season?.season_key ? formatLeagueMonthLabel(season.season_key) : '';
+  const prizeText = isEn
+    ? season?.prize_summary_en || t('leaguePrizeFallback')
+    : season?.prize_summary_tr || t('leaguePrizeFallback');
+  const countdownText = season?.ends_at ? formatLeagueCountdown(season.ends_at) : '';
+  const sponsorText = season?.sponsor_name
+    ? t('leagueSponsorTag', { name: season.sponsor_name })
+    : '';
+
+  let ctaHtml = '';
+  if (!user) {
+    ctaHtml = `
+      <div class="league-cta-bar">
+        <div class="league-cta-copy">
+          <strong>${esc(t('leagueCtaSignInTitle'))}</strong>
+          <span>${esc(t('leagueCtaSignInDesc'))}</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary btn-rounded" data-open-auth-modal>
+          <span class="icon-slot" style="width:14px;height:14px;">${ICONS.cloud}</span>
+          <span>${esc(t('btnCloudSignIn'))}</span>
+        </button>
+      </div>
+    `;
+  } else if (!isVerified) {
+    ctaHtml = `
+      <div class="league-cta-bar is-verify">
+        <div class="league-cta-copy">
+          <strong>${esc(t('leagueCtaVerifyTitle'))}</strong>
+          <span>${esc(t('leagueCtaVerifyDesc'))}</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary btn-rounded" data-scroll-verify>
+          <span class="icon-slot" style="width:14px;height:14px;">${ICONS.shield}</span>
+          <span>${esc(t('leagueBtnVerifyFirst'))}</span>
+        </button>
+      </div>
+    `;
+  } else if (!me?.joined) {
+    ctaHtml = `
+      <div class="league-cta-bar is-ready">
+        <div class="league-cta-copy">
+          <strong>${esc(t('leagueCtaJoinTitle'))}</strong>
+          <span>${esc(t('leagueCtaJoinDesc', { min: minMatches }))}</span>
+        </div>
+        <button type="button" id="btnJoinLeague" class="btn btn-sm btn-primary btn-rounded" ${leagueBusy ? 'disabled' : ''}>
+          <span class="icon-slot" style="width:14px;height:14px;">${ICONS.trophy}</span>
+          <span>${esc(leagueBusy ? t('leagueBtnBusy') : t('leagueBtnJoin'))}</span>
+        </button>
+      </div>
+    `;
+  } else {
+    const myE = me.entry;
+    const myQualText = myE.qualified
+      ? t('leagueStatusQualified')
+      : t('leagueStatusNeedMatches', { cur: myE.matches_played, min: minMatches });
+    const chaseText =
+      myE.rank <= winnerSlots
+        ? t('leagueInPrizeZone', { top: winnerSlots })
+        : me.pointsToTop > 0
+          ? t('leaguePointsToTop', { top: winnerSlots, pts: me.pointsToTop })
+          : '';
+    ctaHtml = `
+      <div class="league-cta-bar is-joined">
+        <div class="league-my-stats">
+          <span class="league-my-rank">#${myE.rank}</span>
+          <div class="league-my-meta">
+            <strong>${esc(myE.riot_id)} • ${myE.discipline_points} ${esc(t('leaguePtsShort'))}</strong>
+            <span>${esc(myQualText)}${chaseText ? ` • ${esc(chaseText)}` : ''}</span>
+          </div>
+        </div>
+        <button type="button" id="btnRefreshLeague" class="btn btn-sm btn-secondary btn-rounded" ${leagueBusy ? 'disabled' : ''}>
+          <span class="icon-slot" style="width:14px;height:14px;">${ICONS.sync}</span>
+          <span>${esc(leagueBusy ? t('leagueBtnBusy') : t('leagueBtnRefresh'))}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  let boardHtml = '';
+  if (leagueLoading && !leagueData) {
+    boardHtml = `<div class="empty-state">${esc(t('leagueLoading'))}</div>`;
+  } else if (entries.length === 0) {
+    boardHtml = `<div class="empty-state">${esc(t('leagueEmpty'))}</div>`;
+  } else {
+    const kpUnit = getKpUnit();
+    boardHtml = `
+      <div class="league-board">
+        ${entries
+          .slice(0, 20)
+          .map((e) => {
+            const isMe = Boolean(user && e.user_id === user.id);
+            const inPrize = e.rank <= winnerSlots && e.qualified;
+            const rankClass =
+              e.rank === 1 ? 'is-gold' : e.rank === 2 ? 'is-silver' : e.rank === 3 ? 'is-bronze' : '';
+            const rankObj = getRankById(e.current_rank_id || 0);
+            const rankBadge = renderRankVisual(e.current_rank_id || 0, { size: 22 });
+            const nameTag = e.slug
+              ? `<button type="button" class="league-player-link" data-open-public-slug="${esc(e.slug)}">${esc(e.riot_id)}</button>`
+              : `<span class="league-player-name">${esc(e.riot_id)}</span>`;
+            const qualBadge = e.qualified
+              ? `<span class="league-qual-chip is-ok">${esc(t('leagueQualShort'))}</span>`
+              : `<span class="league-qual-chip">${e.matches_played}/${minMatches}</span>`;
+            return `
+              <div class="league-row ${isMe ? 'is-me' : ''} ${inPrize ? 'is-prize' : ''}">
+                <span class="league-pos ${rankClass}">#${e.rank}</span>
+                <div class="league-player-cell">
+                  ${rankBadge}
+                  <div class="league-player-copy">
+                    <div class="league-player-top">
+                      ${nameTag}
+                      ${qualBadge}
+                    </div>
+                    <div class="league-player-sub">
+                      <span>${esc(getRankLabel(rankObj))}</span>
+                      <span>•</span>
+                      <span>${e.goal_days} ${esc(t('leagueGoalDaysShort'))}</span>
+                      <span>•</span>
+                      <span>${e.stop_loss_saved_days} ${esc(t('leagueSlDaysShort'))}</span>
+                      <span>•</span>
+                      <span>${fmtSigned(e.month_net_kp)} ${esc(kpUnit)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="league-pts-cell">
+                  <strong>${e.discipline_points}</strong>
+                  <span>${esc(t('leaguePtsShort'))}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="panel league-panel">
+      <div class="league-header">
+        <div class="league-title-wrap">
+          <div class="league-kicker-row">
+            <span class="league-live-pill">
+              <span class="icon-slot" style="width:13px;height:13px;">${ICONS.trophy}</span>
+              <span>${esc(t('leagueBadgeLabel'))}${monthLabel ? ` • ${esc(monthLabel)}` : ''}</span>
+            </span>
+            ${countdownText ? `<span class="league-countdown-pill">${esc(countdownText)}</span>` : ''}
+            ${sponsorText ? `<span class="league-sponsor-pill">${esc(sponsorText)}</span>` : ''}
+          </div>
+          <h3 class="panel-title">${esc(isEn ? season?.title_en || t('leagueTitle') : season?.title_tr || t('leagueTitle'))}</h3>
+          <p class="panel-sub">${esc(t('leagueSub'))}</p>
+        </div>
+        <div class="league-prize-box">
+          <span class="league-prize-label">${esc(t('leaguePrizeLabel', { top: winnerSlots }))}</span>
+          <strong class="league-prize-value">${esc(prizeText)}</strong>
+        </div>
+      </div>
+
+      <div class="league-rules-strip">
+        <span><strong>+15</strong> ${esc(t('leagueRuleGoal'))}</span>
+        <span><strong>+10</strong> ${esc(t('leagueRuleStopLoss'))}</span>
+        <span><strong>+3</strong> ${esc(t('leagueRuleActiveDay'))}</span>
+        <span><strong>+5×</strong> ${esc(t('leagueRuleStreak'))}</span>
+        <span class="league-rule-note">${esc(t('leagueRuleVerifiedNote', { min: minMatches }))}</span>
+      </div>
+
+      ${ctaHtml}
+      ${boardHtml}
+    </div>
+  `;
+}
+
 export function renderSquadView({
   container,
   profile,
@@ -138,6 +343,9 @@ export function renderSquadView({
   searchResults = [],
   searchLoading = false,
   searchHasRun = false,
+  leagueData = null,
+  leagueLoading = false,
+  leagueBusy = false,
   pendingVerification = null,
   verifyBusy = false,
   verifyMessage = '',
@@ -473,6 +681,9 @@ export function renderSquadView({
 
   container.innerHTML = `
     <div class="squad-layout">
+      <!-- Band 0: Monthly Discipline League (Verified Free-to-Enter Monthly Competition) -->
+      ${renderMonthlyLeaguePanel({ user, mySnapshot, leagueData, leagueLoading, leagueBusy })}
+
       <!-- Band 1: Full-width 1-Year Discipline Protocol & Milestone Board -->
       <div class="panel challenge-panel">
         <div class="panel-header">
