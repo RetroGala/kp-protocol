@@ -120,6 +120,22 @@ function buildTurkishHtml() {
       'Add your Discord Webhook URL and free personal API key in Settings. The server checks for new competitive matches every minute and sends match recaps, daily goal completions, and Stop-Loss warnings to your Discord channel.',
       'Ayarlar bölümünden Discord Webhook bağlantını ve ücretsiz kişisel API anahtarını eklediğinde sunucu her dakika yeni dereceli maçlarını kontrol eder; maç özetini, günlük hedefini ve Stop-Loss uyarısını otomatik olarak Discord kanalına gönderir.',
     ],
+    [
+      'How does Player Card verification work? Is my Riot account safe?',
+      'Oyuncu Kartı ile hesap doğrulaması nasıl çalışır, hesabım güvende mi?',
+    ],
+    [
+      'Your Riot password, email, or login code is never requested. You temporarily equip a free default Valorant player card and finish 1 short match (Deathmatch, Swiftplay, or Ranked) so Riot\'s public API reflects the change. Once verified, you can switch back immediately — the site has zero access or control over your account.',
+      'Hesap doğrulaması için Riot şifren, e-postan veya giriş kodun asla istenmez. Sistem senden Valorant\'taki ücretsiz temel kartlardan birini seçip 1 kısa maç (Ölüm Kalım, Tam Gaz veya Dereceli) tamamlamanı ister; ardından Riot\'un herkese açık API\'sinden yalnızca kartının değiştiği kontrol edilir. Doğrulama bittiği anda eski kartına dönebilirsin — site hesabına hiçbir erişim veya işlem yetkisi almaz.',
+    ],
+    [
+      'What is the Monthly Discipline League and is it free to join?',
+      'Aylık Disiplin Ligi nedir, katılım ücretli mi?',
+    ],
+    [
+      'The Monthly Discipline League is a free-to-enter, rank-independent monthly leaderboard for verified accounts. Points come purely from hitting daily goals, respecting your Stop-Loss limit, and staying consistent — giving every rank an equal shot.',
+      'Aylık Disiplin Ligi, oyuncu kartıyla doğrulanmış hesapların tamamen ücretsiz katılabildiği rank bağımsız bir sıralamadır. Puanlar sadece günlük hedef, Stop-Loss disiplini ve düzenli oyun üzerinden hesaplanır; her ranktan oyuncu eşit şartlarda yarışır.',
+    ],
   ];
   for (const [enText, trText] of trReplacements) {
     html = html.split(enText).join(trText);
