@@ -6,6 +6,18 @@
       "includeFiles": "public/index.html"
     }
   },
+  "redirects": [
+    {
+      "source": "/discord",
+      "destination": "https://discord.gg/s23f6rrxV",
+      "permanent": false
+    },
+    {
+      "source": "/dc",
+      "destination": "https://discord.gg/s23f6rrxV",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/tr",
