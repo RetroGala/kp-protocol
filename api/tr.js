@@ -18,11 +18,11 @@ function buildTurkishHtml() {
   );
   html = html.replace(
     /<title>[\s\S]*?<\/title>/,
-    '<title>PROTOCOL // RR — Valorant Günlük KP &amp; Stop-Loss Takipçisi</title>'
+    '<title>Protocol RR — Valorant Günlük KP &amp; Stop-Loss Takipçisi</title>'
   );
   html = html.replace(
     /<meta name="description" content="[^"]*" \/>/,
-    '<meta name="description" content="Kötü günlerde eskisi kadar KP kaybetme. Valorant günlük dereceli takvimi, Stop-Loss uyarısı, 30 günlük gerçek tempo, Harita &amp; Ajan analitiği ve 1 dk çevrimdışı Discord özeti." />'
+    '<meta name="description" content="Protocol RR ile kötü günlerde eskisi kadar KP kaybetme. Valorant günlük dereceli takvimi, Stop-Loss uyarısı, 30 günlük gerçek tempo, Harita &amp; Ajan analitiği ve 1 dk çevrimdışı Discord özeti." />'
   );
   html = html.replace(
     '<link rel="canonical" href="https://protocolrr.com/" />',
