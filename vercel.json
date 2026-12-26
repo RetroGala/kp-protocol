@@ -23,14 +23,25 @@
   ],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/",
       "has": [
         {
           "type": "host",
           "value": "kp-protocol.vercel.app"
         }
       ],
-      "destination": "https://protocolrr.com/:path*",
+      "destination": "https://protocolrr.com/",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "kp-protocol.vercel.app"
+        }
+      ],
+      "destination": "https://protocolrr.com/$1",
       "permanent": true
     },
     {
