@@ -42,43 +42,60 @@ function buildTurkishHtml() {
   );
   html = html.replace(
     /<meta property="og:title" content="[^"]*" \/>/,
-    '<meta property="og:title" content="PROTOCOL // RR — Valorant Günlük KP &amp; Stop-Loss Takipçisi" />'
+    '<meta property="og:title" content="Protocol RR — Valorant Günlük KP &amp; Stop-Loss Takipçisi" />'
   );
   html = html.replace(
     /<meta property="og:description" content="[^"]*" \/>/,
-    '<meta property="og:description" content="Kötü günlerde eskisi kadar KP kaybetme. Günlük dereceli takvimi, Stop-Loss uyarısı, 30 günlük gerçek tempo, Harita &amp; Ajan analitiği ve 1 dk Discord özeti." />'
+    '<meta property="og:description" content="Protocol RR ile kötü günlerde eskisi kadar KP kaybetme. Günlük dereceli takvimi, Stop-Loss uyarısı, 30 günlük gerçek tempo, Harita &amp; Ajan analitiği ve 1 dk Discord özeti." />'
   );
   html = html.replace(
     /<meta name="twitter:title" content="[^"]*" \/>/,
-    '<meta name="twitter:title" content="PROTOCOL // RR — Valorant Günlük KP &amp; Stop-Loss Takipçisi" />'
+    '<meta name="twitter:title" content="Protocol RR — Valorant Günlük KP &amp; Stop-Loss Takipçisi" />'
   );
   html = html.replace(
     /<meta name="twitter:description" content="[^"]*" \/>/,
     '<meta name="twitter:description" content="Kötü günlerde eskisi kadar KP kaybetme. Günlük dereceli takvimi, Stop-Loss uyarısı, 30 günlük gerçek tempo ve Discord özeti." />'
   );
   html = html.replace(
-    'Lose less RR on bad days.',
+    'Stop losing extra RR on bad days.',
     'Kötü günlerde eskisi kadar KP kaybetme.'
   );
   html = html.replace(
-    'Enter your Riot ID to see your daily calendar, Stop-Loss limit, and real 30-day pace.',
-    'Riot ID’ni gir; günlük takvimini, Stop-Loss sınırını ve son 30 günlük gerçek temponu gör.'
+    'Protocol RR tracks your daily Valorant calendar, Stop-Loss guard, and real 30-day pace — just enter your Riot ID.',
+    'Protocol RR ile günlük Valorant KP takvimini, Stop-Loss sınırını ve son 30 günlük gerçek temponu gör — Riot ID’ni girmen yeterli.'
   );
   html = html.replace(
     'Fetch My Matches',
     'Maçlarımı Getir'
   );
 
-  // Localize FAQ accordion & FAQPage JSON-LD for Turkish Google Search indexing
+  // Localize static shell, FAQ accordion & FAQPage JSON-LD for Turkish Google Search indexing
   const trReplacements = [
+    ['>Calendar<', '>Takvim<'],
+    ['>Analytics<', '>Analitik<'],
+    ['>Squad &amp; Profile<', '>Ekip &amp; Profil<'],
+    ['>How It Works<', '>Ne İşe Yarıyor?<'],
+    ['>MONTHLY VP PRIZE<', '>AYLIK VP ÖDÜLÜ<'],
+    [
+      '1st Place: Battle Pass (1,000 VP) • Free entry for verified accounts',
+      '1.ye Battle Pass (1.000 VP) • Ücretsiz katılım, sadece doğrulanmış hesaplar',
+    ],
+    ['>Join League →<', '>Lige Git →<'],
+    ['>Discord Community<', '>Discord Topluluğu<'],
+    ['>Feedback<', '>Geri Bildirim<'],
+    ['>Privacy &amp; Rules<', '>Gizlilik &amp; Kurallar<'],
+    [
+      "Protocol RR isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Valorant and Riot Games are trademarks or registered trademarks of Riot Games, Inc.",
+      "Protocol RR, Riot Games tarafından desteklenmez; Riot Games veya Valorant'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.'in ticari markalarıdır.",
+    ],
     ['Frequently Asked Questions', 'Sıkça Sorulan Sorular'],
     [
       'How do I track my daily Valorant RR (Rank Rating)?',
       'Valorant KP (RR) günlük olarak nasıl takip edilir?',
     ],
     [
-      'Enter your Riot ID and Tag to see your recent competitive matches on a daily calendar. Connect your free personal HenrikDev API key to auto-sync every minute, even while the site is closed.',
-      'Riot ID ve Tag bilginle son dereceli maçlarını günlük takvimde anında görürsün. Ücretsiz kişisel HenrikDev API anahtarını bağladığında maçların site kapalıyken bile her dakika otomatik senkronize olur.',
+      'Enter your Riot ID and Tag in Protocol RR to see your recent competitive matches on a daily calendar. Connect your free personal HenrikDev API key to auto-sync every minute, even while the site is closed.',
+      'Protocol RR üzerinden Riot ID ve Tag bilginle son dereceli maçlarını günlük takvimde anında görürsün. Ücretsiz kişisel HenrikDev API anahtarını bağladığında maçların site kapalıyken bile her dakika otomatik senkronize olur.',
     ],
     [
       'How does Stop-Loss help you rank up in Valorant?',

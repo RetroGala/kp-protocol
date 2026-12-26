@@ -23,6 +23,17 @@
   ],
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "kp-protocol.vercel.app"
+        }
+      ],
+      "destination": "https://protocolrr.com/:path*",
+      "permanent": true
+    },
+    {
       "source": "/discord",
       "destination": "https://discord.gg/s23f6rrxV",
       "permanent": false
