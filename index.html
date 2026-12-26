@@ -11,6 +11,7 @@
   <link rel="alternate" hreflang="x-default" href="https://protocolrr.com/" />
   <meta name="google-site-verification" content="cPec9K9SFBJfpPN-0nbfE40-GwymXN4dT3fIC_BmEKY" />
   <meta name="theme-color" content="#0F1923" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png" />
@@ -19,12 +20,12 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="tr_TR" />
   <meta property="og:url" content="https://protocolrr.com/" />
-  <meta property="og:title" content="PROTOCOL // RR — Valorant Session &amp; Stop-Loss Tracker" />
+  <meta property="og:title" content="Protocol RR — Valorant Session &amp; Stop-Loss Tracker" />
   <meta property="og:description" content="Lose less RR on bad days. Daily ranked calendar, Stop-Loss reminders, real 30-day pace, Map &amp; Agent stats, and 1-min offline Discord recaps." />
   <meta property="og:image" content="https://protocolrr.com/og-image.png?v=2" />
-  <meta property="og:image:alt" content="PROTOCOL // RR — Valorant Session &amp; Stop-Loss Tracker" />
+  <meta property="og:image:alt" content="Protocol RR — Valorant Session &amp; Stop-Loss Tracker" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="PROTOCOL // RR — Valorant Session &amp; Stop-Loss Tracker" />
+  <meta name="twitter:title" content="Protocol RR — Valorant Session &amp; Stop-Loss Tracker" />
   <meta name="twitter:description" content="Lose less RR on bad days. Daily ranked calendar, Stop-Loss reminders, real 30-day pace, and Discord recaps." />
   <meta name="twitter:image" content="https://protocolrr.com/og-image.png?v=2" />
   <script type="application/ld+json">
@@ -52,7 +53,7 @@
             "name": "How do I track my daily Valorant RR (Rank Rating)?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Enter your Riot ID and Tag to see your recent competitive matches on a daily calendar. Connect your free personal HenrikDev API key to auto-sync every minute, even while the site is closed."
+              "text": "Enter your Riot ID and Tag in Protocol RR to see your recent competitive matches on a daily calendar. Connect your free personal HenrikDev API key to auto-sync every minute, even while the site is closed."
             }
           },
           {
@@ -128,7 +129,7 @@
   <!-- Top Navigation -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="/" id="brandHomeLink" class="brand" aria-label="PROTOCOL // RR">
+      <a href="/" id="brandHomeLink" class="brand" aria-label="Protocol RR">
         <div class="brand-mark" aria-hidden="true">
           <span>RR</span>
         </div>
@@ -141,31 +142,31 @@
         </div>
       </a>
 
-      <nav class="nav-tabs" role="tablist" aria-label="Görünüm Seçimi">
+      <nav class="nav-tabs" role="tablist" aria-label="View Switcher">
         <button class="nav-tab active" data-view="calendar" role="tab" aria-selected="true">
           <span class="icon-slot" data-icon="calendar"></span>
-          <span data-i18n="navCalendar">Takvim</span>
+          <span data-i18n="navCalendar">Calendar</span>
         </button>
         <button class="nav-tab" data-view="analytics" role="tab" aria-selected="false">
           <span class="icon-slot" data-icon="chart"></span>
-          <span data-i18n="navAnalytics">Analitik</span>
+          <span data-i18n="navAnalytics">Analytics</span>
         </button>
         <button class="nav-tab" data-view="squad" role="tab" aria-selected="false">
           <span class="icon-slot" data-icon="users"></span>
-          <span data-i18n="navSquad">Ekip &amp; Profil</span>
+          <span data-i18n="navSquad">Squad &amp; Profile</span>
           <span class="nav-vp-pill">VP</span>
         </button>
         <button class="nav-tab" data-view="guide" role="tab" aria-selected="false">
           <span class="icon-slot" data-icon="helpCircle"></span>
-          <span data-i18n="navGuide">Ne İşe Yarıyor?</span>
+          <span data-i18n="navGuide">How It Works</span>
         </button>
       </nav>
 
       <div class="topbar-actions">
-        <button id="btnSync" class="btn btn-primary topbar-sync-btn" data-i18n-title="btnSyncTitle" title="HenrikDev API ile son dereceli maçları çek">
-          <span class="sync-live-dot" id="autoSyncDot" hidden data-i18n-title="autoSyncDotTitle" title="Arka plan otomatik kontrol aktif"></span>
+        <button id="btnSync" class="btn btn-primary topbar-sync-btn" data-i18n-title="btnSyncTitle" title="Fetch latest ranked matches from HenrikDev API">
+          <span class="sync-live-dot" id="autoSyncDot" hidden data-i18n-title="autoSyncDotTitle" title="Background auto-sync active"></span>
           <span class="icon-slot" data-icon="sync"></span>
-          <span class="btn-label" data-i18n="btnSync">API Senkronize</span>
+          <span class="btn-label" data-i18n="btnSync">Sync</span>
           <span class="sync-warn-badge" id="syncWarnBadge" hidden aria-live="polite">!</span>
         </button>
 
@@ -207,20 +208,20 @@
       <div class="league-promo-left">
         <span class="league-promo-badge">
           <span class="icon-slot" data-icon="trophy"></span>
-          <span data-i18n="leaguePromoBadge">AYLIK VP ÖDÜLÜ</span>
+          <span data-i18n="leaguePromoBadge">MONTHLY VP PRIZE</span>
         </span>
-        <span id="leaguePromoText" class="league-promo-text" data-i18n="leaguePromoDefault">1.ye Battle Pass (1.000 VP) • Ücretsiz katılım, sadece doğrulanmış hesaplar</span>
+        <span id="leaguePromoText" class="league-promo-text" data-i18n="leaguePromoDefault">1st Place: Battle Pass (1,000 VP) • Free entry for verified accounts</span>
       </div>
       <button type="button" id="btnGoToLeague" class="btn btn-xs btn-league-promo btn-rounded">
-        <span data-i18n="leaguePromoBtn">Lige Git →</span>
+        <span data-i18n="leaguePromoBtn">Join League →</span>
       </button>
     </div>
 
     <!-- 5-Second Value Proposition & Instant Quick-Start Onboarding -->
     <section id="welcomeHero" class="welcome-hero" hidden aria-label="Quick Start">
       <div class="welcome-hero-main">
-        <h1 class="welcome-title" data-i18n="welcomeTitle">Lose less RR on bad days.</h1>
-        <p class="welcome-sub" data-i18n="welcomeSub">Enter your Riot ID to see your daily calendar, Stop-Loss limit, and real 30-day pace.</p>
+        <h1 class="welcome-title" data-i18n="welcomeTitle">Stop losing extra RR on bad days.</h1>
+        <p class="welcome-sub" data-i18n="welcomeSub">Protocol RR tracks your daily Valorant calendar, Stop-Loss guard, and real 30-day pace — just enter your Riot ID.</p>
       </div>
 
       <form id="quickConnectForm" class="welcome-connect-card">
@@ -423,7 +424,7 @@
             <span data-i18n="faqQ1">How do I track my daily Valorant RR (Rank Rating)?</span>
             <span class="icon-slot seo-faq-chevron" data-icon="chevronDown"></span>
           </summary>
-          <p class="seo-faq-a" data-i18n="faqA1">Enter your Riot ID and Tag to see your recent competitive matches on a daily calendar. Connect your free personal HenrikDev API key to auto-sync every minute, even while the site is closed.</p>
+          <p class="seo-faq-a" data-i18n="faqA1">Enter your Riot ID and Tag in Protocol RR to see your recent competitive matches on a daily calendar. Connect your free personal HenrikDev API key to auto-sync every minute, even while the site is closed.</p>
         </details>
         <details class="seo-faq-item">
           <summary class="seo-faq-q">
@@ -483,18 +484,23 @@
       <div class="site-footer-actions">
         <a href="https://discord.gg/s23f6rrxV" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-discord-footer btn-rounded footer-feedback-btn">
           <span class="icon-slot" data-icon="users"></span>
-          <span data-i18n="btnDiscordCommunity">Discord Topluluğu</span>
+          <span data-i18n="btnDiscordCommunity">Discord Community</span>
         </a>
         <button type="button" id="btnOpenFeedback" class="btn btn-xs btn-secondary btn-rounded footer-feedback-btn">
           <span class="icon-slot" data-icon="send"></span>
-          <span data-i18n="btnFeedback">Geri Bildirim</span>
+          <span data-i18n="btnFeedback">Feedback</span>
         </button>
         <button type="button" id="btnOpenLegal" class="btn btn-xs btn-ghost btn-rounded footer-feedback-btn">
           <span class="icon-slot" data-icon="shield"></span>
-          <span data-i18n="btnLegalRules">Gizlilik &amp; Kurallar</span>
+          <span data-i18n="btnLegalRules">Privacy &amp; Rules</span>
         </button>
       </div>
-      <p class="site-footer-legal" data-i18n="footerRiotDisclaimer">PROTOCOL // RR, Riot Games tarafından desteklenmez; Riot Games veya Valorant'ın resmi görüşlerini yansıtmaz. Valorant ve Riot Games, Riot Games, Inc.'in ticari markalarıdır.</p>
+      <nav class="site-footer-langs" aria-label="Language versions">
+        <a href="https://protocolrr.com/" hreflang="en" lang="en" data-lang-link="en">English</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://protocolrr.com/tr" hreflang="tr" lang="tr" data-lang-link="tr">Türkçe</a>
+      </nav>
+      <p class="site-footer-legal" data-i18n="footerRiotDisclaimer">Protocol RR isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Valorant and Riot Games are trademarks or registered trademarks of Riot Games, Inc.</p>
     </div>
   </footer>
 

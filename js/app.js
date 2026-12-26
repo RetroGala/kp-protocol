@@ -2395,6 +2395,16 @@ function bindEvents() {
     persistAndRender();
   });
 
+  // Footer crawlable language links (/ <-> /tr): persist chosen language before navigating
+  document.querySelectorAll('.site-footer-langs a[data-lang-link]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const targetLang = link.dataset.langLink === 'tr' ? 'tr' : 'en';
+      rootState.lang = targetLang;
+      setLang(targetLang);
+      saveRootState(rootState, { skipCloudSync: true });
+    });
+  });
+
   // Profile Pill Popover & Menu Actions
   document.getElementById('profileMenuBtn').addEventListener('click', (e) => {
     e.stopPropagation();

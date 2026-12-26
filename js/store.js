@@ -120,9 +120,16 @@ export function loadRootState() {
           ? parsed.activeProfileId
           : profiles[0].id;
 
+        const forcedRouteLang =
+          typeof window !== 'undefined' &&
+          (window.__INITIAL_LANG__ === 'tr' ||
+            window.location?.pathname === '/tr' ||
+            window.location?.pathname?.startsWith('/tr/'))
+            ? 'tr'
+            : null;
         const state = {
           version: 2,
-          lang: parsed.lang === 'tr' ? 'tr' : 'en',
+          lang: forcedRouteLang || (parsed.lang === 'tr' ? 'tr' : 'en'),
           sharedApiKey: parsed.sharedApiKey || profiles[0].settings.apiKey || '',
           activeProfileId: activeId,
           profiles,
