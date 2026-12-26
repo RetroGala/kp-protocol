@@ -981,8 +981,8 @@ function renderAll() {
 
   document.title =
     activeLang === 'tr'
-      ? 'PROTOCOL // RR — Valorant Günlük KP Takipçisi'
-      : 'PROTOCOL // RR — Valorant Daily RR Tracker';
+      ? 'Protocol RR — Valorant Günlük KP & Stop-Loss Takipçisi'
+      : 'Protocol RR — Valorant Daily RR & Stop-Loss Tracker';
 
   const langLabel = document.getElementById('langToggleLabel');
   if (langLabel) {
